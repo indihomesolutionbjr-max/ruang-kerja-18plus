@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<!-- Ruang Kerja 18+ Final v2 -->
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ruang Kerja 18+ — Mas Rudi</title>
+<meta name="theme-color" content="#0f172a" />
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-card: #111827;
+    --bg-elev: #1e293b;
+    --bg-input: #0f172a;
+    --border: #273549;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --primary: #ef4444;
+    --primary-hover: #dc2626;
+    --primary-soft: rgba(239, 68, 68, 0.15);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.16);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.16);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --purple: #a855f7;
+    --purple-soft: rgba(168, 85, 247, 0.16);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6, 182, 212, 0.16);
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    --radius: 12px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-card: #ffffff;
+    --bg-elev: #e2e8f0;
+    --bg-input: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --primary: #dc2626;
+    --primary-hover: #b91c1c;
+    --primary-soft: rgba(220, 38, 38, 0.1);
+    --blue: #2563eb;
+    --blue-soft: rgba(37, 99, 235, 0.12);
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.12);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.12);
+    --cyan: #0891b2;
+    --cyan-soft: rgba(8, 145, 178, 0.12);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px; line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  /* Sticky Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-dot {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #ef4444, #991b1b);
+    color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* Quick Shortcut Strip */
+  .shortcut-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .shortcut-strip::-webkit-scrollbar { display: none; }
+  .shortcut-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .shortcut-pill:hover { border-color: var(--primary); }
+
+  /* Backup Banner */
+  .backup-banner {
+    margin: 10px 12px 0; padding: 10px 12px; border-radius: 10px;
+    background: var(--amber-soft); border: 1px solid var(--amber);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12.5px;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 920px; margin: 0 auto;
+    padding: 12px 12px 86px;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+    background: var(--bg-card); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 2px; border-radius: 8px; cursor: pointer;
+    font-size: 10.5px; font-weight: 600; position: relative;
+  }
+  .nav-btn .ico { font-size: 18px; line-height: 1.1; }
+  .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+  .nav-badge {
+    position: absolute; top: 1px; right: 14%;
+    background: var(--primary); color: #fff; font-size: 9.5px; font-weight: 700;
+    padding: 1px 5px; border-radius: 999px; min-width: 16px; text-align: center;
+  }
+
+  /* Cards & Layout */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .card-danger { border-left: 4px solid var(--primary); }
+  .card-warn { border-left: 4px solid var(--amber); }
+  .card-ok { border-left: 4px solid var(--green); }
+  .card-info { border-left: 4px solid var(--blue); }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 480px) {
+    .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Stat Box */
+  .stat-box {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+  .stat-val { font-size: 16px; font-weight: 800; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    cursor: pointer; text-decoration: none; white-space: nowrap; transition: 0.15s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-sm { padding: 6px 9px; font-size: 11.5px; border-radius: 8px; }
+  .btn-xs { padding: 4px 7px; font-size: 11px; border-radius: 6px; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-amber { background: var(--amber); border-color: var(--amber); color: #111827; }
+  .btn-purple { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .btn-soft-red { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+  .btn-soft-blue { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+  .btn-soft-green { background: var(--green-soft); border-color: transparent; color: var(--green); }
+  .btn-soft-amber { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+  .btn-soft-purple { background: var(--purple-soft); border-color: transparent; color: var(--purple); }
+  .btn-block { width: 100%; }
+
+  /* Badges & Pills */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .b-red { background: var(--primary-soft); color: var(--primary); }
+  .b-blue { background: var(--blue-soft); color: var(--blue); }
+  .b-green { background: var(--green-soft); color: var(--green); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); }
+  .b-purple { background: var(--purple-soft); color: var(--purple); }
+  .b-cyan { background: var(--cyan-soft); color: var(--cyan); }
+  .b-muted { background: var(--bg-elev); color: var(--text-muted); }
+
+  .pill-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+  .pill-bar::-webkit-scrollbar { display: none; }
+  .pill {
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border);
+    cursor: pointer; white-space: nowrap;
+  }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pill-sub.active { background: var(--amber); color: #111827; border-color: var(--amber); }
+
+  /* Forms */
+  label { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--bg-input); color: var(--text);
+    font-size: 13.5px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+  .field { margin-bottom: 10px; }
+  .input-group { display: flex; gap: 6px; }
+  .input-group input { flex: 1; }
+
+  /* Chip selector for multi-select */
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+  }
+  .chip.selected { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+
+  /* Digipos Copy Grid */
+  .digipos-box {
+    margin-top: 8px; padding: 8px; border-radius: 9px;
+    background: var(--bg-input); border: 1px dashed var(--border);
+  }
+  .digipos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+  .copy-step {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+    background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
+    cursor: pointer; text-align: left; overflow: hidden;
+  }
+  .copy-step:hover { border-color: var(--blue); }
+  .copy-step span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Bill 1-6 Checkboxes */
+  .bill-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0; }
+  .bill-cell {
+    padding: 7px 4px; border-radius: 8px; text-align: center; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg-input);
+    font-size: 11.5px; font-weight: 700; user-select: none;
+  }
+  .bill-cell.paid { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+  .bill-cell.current { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+  .bill-cell.danger { border-color: var(--primary); }
+
+  /* Progress Bar */
+  .prog-track { width: 100%; height: 10px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin: 6px 0; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); border-radius: 999px; transition: width 0.3s; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(0, 0, 0, 0.72);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; padding: 16px; }
+  }
+  .modal {
+    width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0; padding: 14px;
+  }
+  @media (min-width: 640px) { .modal { border-radius: 16px; } }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    position: sticky; top: -14px; background: var(--bg-card); z-index: 2; padding-top: 2px;
+  }
+  .modal-title { font-size: 15px; font-weight: 800; }
+
+  /* Preview Box */
+  .pre-box {
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--text);
+    max-height: 220px; overflow-y: auto;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #10b981; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; z-index: 90; opacity: 0; pointer-events: none;
+    transition: 0.22s; box-shadow: 0 6px 20px rgba(0,0,0,0.4); text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { background: #ef4444; }
+
+  .hidden { display: none !important; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .section-title { font-size: 13px; font-weight: 800; margin: 12px 0 8px; display: flex; align-items: center; justify-content: space-between; }
+  .empty { text-align: center; padding: 28px 14px; color: var(--text-muted); font-size: 13px; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+  .seg-btn {
+    padding: 8px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--text-muted); font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+  .stage-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin: 8px 0; }
+  .stage-btn {
+    padding: 6px; border-radius: 7px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border); background: var(--bg-input); color: var(--text-muted); cursor: pointer;
+  }
+  .stage-btn.active { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+</style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-dot">18+</div>
+    <div style="min-width:0">
+      <div class="brand-title">Ruang Kerja 18+</div>
+      <div class="brand-sub" id="hdr-sub">Mas Rudi • SPXDWO43</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-sm" id="btn-theme" title="Ganti Tema">☀️</button>
+    <button class="btn btn-sm btn-primary" id="btn-new-order">＋ Order</button>
+  </div>
+</header>
+
+<!-- QUICK SHORTCUTS -->
+<div class="shortcut-strip" id="shortcut-strip"></div>
+
+<!-- WEEKLY BACKUP REMINDER -->
+<div class="backup-banner hidden" id="backup-banner">
+  <div>
+    <strong>💾 Waktunya Backup Mingguan</strong>
+    <div class="muted" id="backup-banner-msg">Amankan data WO, fee downline & arsip ke file JSON.</div>
+  </div>
+  <button class="btn btn-sm btn-amber" onclick="exportBackup()">Backup Sekarang</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<main class="container">
+
+  <!-- ==================== TAB 1: RADAR WO ==================== -->
+  <section id="tab-radar" class="tab-view">
+    <div class="row" style="margin-bottom:8px">
+      <input type="search" id="wo-search" placeholder="Cari nama, AOI, ODP, alamat, HP, downline..." style="flex:1;min-width:160px" />
+      <select id="wo-area-filter" style="width:auto;min-width:120px">
+        <option value="all">Semua Wilayah</option>
+        <option value="Banjarnegara">Banjarnegara</option>
+        <option value="Purbalingga">Purbalingga</option>
+        <option value="Wonosobo">Wonosobo</option>
+      </select>
+    </div>
+
+    <!-- 4 Filter Utama + Arsip Cancel -->
+    <div class="pill-bar" id="wo-status-pills"></div>
+    <!-- Sub-filter Kendala -->
+    <div class="pill-bar hidden" id="wo-kendala-pills"></div>
+
+    <div id="wo-list"></div>
+  </section>
+
+  <!-- ==================== TAB 2: KAWAL BILL 1-6 ==================== -->
+  <section id="tab-kawal" class="tab-view hidden">
+    <div class="card card-info">
+      <div class="row-between">
+        <div>
+          <div style="font-weight:800;font-size:14px">🛡️ Radar Kawal Bill 1–6</div>
+          <div class="muted">Cek status bayar di New Indiana sambil split-screen, centang lunas di sini.</div>
+        </div>
+        <div class="row">
+          <a class="btn btn-sm btn-primary" id="kawal-btn-indiana" href="https://indiana-web.com/login" target="_blank" rel="noopener">↗ Buka New Indiana</a>
+          <a class="btn btn-sm btn-blue" id="kawal-btn-finpay" href="https://live.finpay.id/widgetpg/001111" target="_blank" rel="noopener">↗ Buka Finpay</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:10px" id="kawal-stats"></div>
+    <div class="pill-bar" id="kawal-pills"></div>
+    <div id="kawal-list"></div>
+  </section>
+
+  <!-- ==================== TAB 3: GAJI & DOWNLINE ==================== -->
+  <section id="tab-gaji" class="tab-view hidden">
+    <div class="row-between" style="margin-bottom:10px">
+      <div style="font-weight:800;font-size:15px">💰 Rekap Gaji, KPI & Downline</div>
+      <select id="gaji-month-filter" style="width:auto;min-width:145px"></select>
+    </div>
+
+    <div class="card" id="gaji-kpi-card"></div>
+
+    <div class="section-title">
+      <span>🤝 Daftar Fee Downline / Teknisi</span>
+    </div>
+    <div class="pill-bar" id="dl-pay-pills"></div>
+    <div id="dl-orders-list"></div>
+  </section>
+
+  <!-- ==================== TAB 4: LAPORAN, CTB & ZOOM ==================== -->
+  <section id="tab-laporan" class="tab-view hidden">
+    <div class="pill-bar" id="lap-subtabs">
+      <button class="pill active" data-sub="sore">📝 Laporan Sore OT/D2D</button>
+      <button class="pill" data-sub="ctb">✂️ Batch CTB</button>
+      <button class="pill" data-sub="zoom">🎥 Skrip Zoom & Eskalasi</button>
+    </div>
+
+    <!-- Subtab: Laporan Sore -->
+    <div id="sub-sore">
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">📝 Form Laporan Sore (Tanpa Kode ODP)</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Tanggal</label>
+            <input type="date" id="lap-date" />
+          </div>
+          <div class="field">
+            <label>Kecamatan / Desa / Titik Lokasi</label>
+            <input type="text" id="lap-lokasi" placeholder="Misal: Mandiraja, Klampok" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Kegiatan (bisa pilih lebih dari satu)</label>
+          <div class="chip-wrap" id="lap-kegiatan-chips"></div>
+        </div>
+
+        <div class="field">
+          <label>Multi-Wilayah (bisa pilih lebih dari satu)</label>
+          <div class="chip-wrap" id="lap-wilayah-chips"></div>
+        </div>
+
+        <div class="field">
+          <label>Multi-Kompetitor di Lapangan</label>
+          <div class="chip-wrap" id="lap-komp-chips"></div>
+          <input type="text" id="lap-komp-other" placeholder="Kompetitor lain (opsional)..." style="margin-top:6px" />
+        </div>
+
+        <div class="grid-4">
+          <div class="field"><label>Brosur</label><input type="number" id="lap-brosur" value="0" min="0" /></div>
+          <div class="field"><label>Prospek WA</label><input type="number" id="lap-prospek" value="0" min="0" /></div>
+          <div class="field"><label>Deal PSB</label><input type="number" id="lap-psb" value="0" min="0" /></div>
+          <div class="field"><label>Deal Culok</label><input type="number" id="lap-culok" value="0" min="0" /></div>
+        </div>
+
+        <div class="field">
+          <label>Catatan Lapangan / Kendala</label>
+          <textarea id="lap-catatan" rows="2" placeholder="Misal: Antusias warga tinggi, banyak pengguna WiFi lokal ingin pindah..."></textarea>
+        </div>
+
+        <label>Preview Teks Laporan</label>
+        <div class="pre-box" id="lap-preview"></div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-primary" onclick="copyDailyReport()">📋 Salin Laporan</button>
+          <button class="btn btn-blue" onclick="shareDailyReportTg()">✈️ Kirim Telegram</button>
+          <button class="btn btn-green" onclick="shareDailyReportWa()">💬 Kirim WA</button>
+          <button class="btn" onclick="saveDailyReport()">💾 Simpan Arsip</button>
+        </div>
+      </div>
+      <div class="section-title"><span>📚 Riwayat Laporan Sore</span></div>
+      <div id="lap-history"></div>
+    </div>
+
+    <!-- Subtab: Batch CTB -->
+    <div id="sub-ctb" class="hidden">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px">
+          <div style="font-weight:800">✂️ Batch Pengajuan CTB (Sekitar Tgl 6)</div>
+          <button class="btn btn-sm btn-blue" onclick="sendCtbToRin()">✈️ Japri Mbak Rin</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>No. Internet</label><input type="text" id="ctb-noinet" placeholder="143xxxxxxxxx" /></div>
+          <div class="field"><label>Nama Pelanggan</label><input type="text" id="ctb-nama" placeholder="Nama lengkap" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Alasan / Keterangan</label><input type="text" id="ctb-alasan" placeholder="Pindah / Culok / Putus" /></div>
+          <div class="field"><label>Bulan Batch</label><input type="month" id="ctb-bulan" /></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" onclick="addCtbItem()">＋ Tambah ke Batch</button>
+          <button class="btn btn-sm" onclick="copyCtbBatch()">📋 Salin Semua Batch</button>
+        </div>
+      </div>
+      <div id="ctb-list"></div>
+    </div>
+
+    <!-- Subtab: Skrip Zoom & Eskalasi -->
+    <div id="sub-zoom" class="hidden">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px">
+          <div style="font-weight:800">🎥 Skrip Siap Baca Zoom & Eskalasi</div>
+          <button class="btn btn-sm btn-primary" onclick="copyZoomScript()">📋 Salin Skrip</button>
+        </div>
+        <div class="pre-box" id="zoom-script-box" style="max-height:320px"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:800;margin-bottom:8px">✈️ Japri Cepat Kontak Eskalasi (Telegram)</div>
+        <div class="muted" style="margin-bottom:8px">Klik kontak untuk kirim ringkasan eskalasi langsung via Telegram / Plus Messenger.</div>
+        <div class="row" id="zoom-tg-buttons"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: PENGATURAN ==================== -->
+  <section id="tab-pengaturan" class="tab-view hidden">
+    <!-- Backup & Restore -->
+    <div class="card card-warn">
+      <div style="font-weight:800;margin-bottom:4px">💾 Backup & Restore Data (JSON)</div>
+      <div class="muted" id="set-last-backup" style="margin-bottom:8px">Belum pernah backup.</div>
+      <div class="row">
+        <button class="btn btn-amber btn-sm" onclick="exportBackup()">⬇️ Download Backup JSON</button>
+        <label class="btn btn-sm" style="margin:0;cursor:pointer">
+          ⬆️ Import Restore JSON
+          <input type="file" accept=".json" id="import-json-file" style="display:none" onchange="importBackup(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Link Kerja & Grup -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px">🔗 Link Kerja & Grup Telegram</div>
+      <div class="field"><label>Link New Indiana</label><input type="url" id="set-link-indiana" /></div>
+      <div class="field"><label>Link Finpay (Cek Tagihan)</label><input type="url" id="set-link-finpay" placeholder="https://..." /></div>
+      <div class="field"><label>Link Grup Khusus Order Offline SMS</label><input type="text" id="set-link-offline" /></div>
+      <div class="field"><label>Link Grup TANAM TIANG BANJAR</label><input type="text" id="set-link-tanamtiang" /></div>
+      <div class="field"><label>Link Ulasan Google Maps (Pasang WiFi IndiHome - Mas Rudi)</label><input type="url" id="set-link-review" placeholder="https://g.page/r/..." /></div>
+      <div class="grid-2">
+        <div class="field"><label>Link Peta ODP Wo-Ban (Opsional)</label><input type="url" id="set-link-petaodp" placeholder="https://www.google.com/maps/d/..." /></div>
+        <div class="field"><label>Link Absen / Zoom Pagi (Opsional)</label><input type="url" id="set-link-absen" placeholder="https://..." /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Target KPI Sales Fee (Rp)</label><input type="number" id="set-kpi-target" /></div>
+        <div class="field"><label>No. WA Sales (Mas Rudi)</label><input type="text" id="set-sales-wa" /></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveLinksSettings()">💾 Simpan Link & Profil</button>
+    </div>
+
+    <!-- Kontak Telegram Eskalasi -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px">✈️ Username Telegram Kontak Eskalasi (tanpa @)</div>
+      <div class="grid-2" id="set-tg-grid"></div>
+      <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="saveTgSettings()">💾 Simpan Kontak Telegram</button>
+    </div>
+
+    <!-- Database ODP (KML/CSV) -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:4px">📍 Database ODP Otomatis (Import KML / CSV)</div>
+      <div class="muted" style="margin-bottom:8px">
+        Ekspor peta <b>ODP Wo-Ban (2026)</b> dari Google My Maps sebagai <code>.kml</code> (atau <code>.csv</code> dengan kolom nama,lat,lng), lalu unggah di sini agar aplikasi otomatis mencari <b>ODP terdekat + ODP alternatif + jarak udara (meter)</b>!
+      </div>
+      <div class="row-between">
+        <span class="badge b-cyan" id="set-odp-count">0 titik ODP tersimpan</span>
+        <div class="row">
+          <label class="btn btn-sm btn-blue" style="margin:0;cursor:pointer">
+            📂 Import KML / CSV
+            <input type="file" accept=".kml,.csv,.txt" style="display:none" onchange="importOdpFile(event)" />
+          </label>
+          <button class="btn btn-sm btn-soft-red" onclick="clearOdpDb()">🗑️ Kosongkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daftar Paket & Fee (Siap 2027) -->
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px">
+        <div>
+          <div style="font-weight:800">📦 Daftar Paket & Fee (Bebas Edit 2027)</div>
+          <div class="muted">Ubah tarif, Sales Fee asli, atau jatah Fee Downline kapan saja.</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm btn-primary" onclick="openPkgModal()">＋ Tambah Paket</button>
+          <button class="btn btn-sm" onclick="resetDefaultPackages()">↺ Default</button>
+        </div>
+      </div>
+      <div id="set-pkg-list"></div>
+    </div>
+
+    <!-- Teknisi Langganan -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px">🔧 Daftar Teknisi Langganan (Untuk Japri Cepat)</div>
+      <div class="grid-3">
+        <input type="text" id="new-tek-nama" placeholder="Nama Teknisi" />
+        <input type="text" id="new-tek-wa" placeholder="No. WA (08xxx)" />
+        <input type="text" id="new-tek-area" placeholder="Area (BJR/PBG/WSB)" />
+      </div>
+      <button class="btn btn-sm btn-blue" style="margin-top:6px" onclick="addTechnician()">＋ Tambah Teknisi</button>
+      <div id="set-tek-list" style="margin-top:8px"></div>
+    </div>
+
+    <!-- Downline Langganan -->
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px">🤝 Daftar Downline Langganan (Auto-Isi Rekening)</div>
+      <div class="grid-2" style="margin-bottom:6px">
+        <input type="text" id="new-dl-nama" placeholder="Nama Downline / Teknisi" />
+        <input type="text" id="new-dl-wa" placeholder="No. WA (08xxx)" />
+      </div>
+      <div class="grid-2">
+        <input type="text" id="new-dl-bank" placeholder="Bank / E-Wallet (BRI/BCA/DANA)" />
+        <input type="text" id="new-dl-norek" placeholder="No. Rekening / HP" />
+      </div>
+      <button class="btn btn-sm btn-green" style="margin-top:6px" onclick="addSavedDownline()">＋ Simpan Downline</button>
+      <div id="set-dl-list" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="radar"><span class="ico">📡</span><span>Radar WO</span><span class="nav-badge hidden" id="badge-radar">0</span></button>
+  <button class="nav-btn" data-tab="kawal"><span class="ico">🛡️</span><span>Bill 1–6</span><span class="nav-badge hidden" id="badge-kawal">0</span></button>
+  <button class="nav-btn" data-tab="gaji"><span class="ico">💰</span><span>Gaji & DL</span><span class="nav-badge hidden" id="badge-gaji">0</span></button>
+  <button class="nav-btn" data-tab="laporan"><span class="ico">📋</span><span>Laporan</span></button>
+  <button class="nav-btn" data-tab="pengaturan"><span class="ico">⚙️</span><span>Atur</span></button>
+</nav>
+
+<!-- ==================== MODAL: INPUT / EDIT ORDER ==================== -->
+<div class="modal-backdrop" id="modal-order">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="order-modal-title">＋ Input Order Baru</div>
+      <button class="btn btn-xs" onclick="closeModal('modal-order')">✕</button>
+    </div>
+    <input type="hidden" id="ord-id" />
+
+    <div class="grid-2">
+      <div>
+        <label>Tipe Order</label>
+        <div class="seg">
+          <button type="button" class="seg-btn active" id="seg-psb" onclick="setOrderType('PSB')">PSB</button>
+          <button type="button" class="seg-btn" id="seg-culok" onclick="setOrderType('Culok')">Culok</button>
+        </div>
+      </div>
+      <div>
+        <label>Sumber Order</label>
+        <div class="seg">
+          <button type="button" class="seg-btn active" id="seg-sendiri" onclick="setOrderSource('Sendiri')">Sendiri</button>
+          <button type="button" class="seg-btn" id="seg-downline" onclick="setOrderSource('Downline')">Downline</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Blok Downline (tampil hanya saat sumber = Downline) -->
+    <div id="ord-downline-box" class="card hidden" style="background:var(--bg-input);margin-bottom:10px;padding:10px">
+      <div style="font-weight:700;font-size:12.5px;margin-bottom:6px;color:var(--amber)">🤝 Detail Downline / Teknisi</div>
+      <div class="field">
+        <label>Pilih Downline Langganan (Opsional)</label>
+        <select id="ord-dl-select" onchange="pickSavedDownline()">
+          <option value="">-- Ketik Baru / Pilih Tersimpan --</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Nama Downline / Teknisi</label><input type="text" id="ord-dl-nama" placeholder="Nama lengkap / panggilan" /></div>
+        <div class="field"><label>No. HP / WA Downline</label><input type="text" id="ord-dl-wa" placeholder="08xxxxxxxxxx" /></div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Bank / E-Wallet</label><input type="text" id="ord-dl-bank" placeholder="BRI/BCA/DANA" /></div>
+        <div class="field"><label>No. Rekening (Ops.)</label><input type="text" id="ord-dl-norek" placeholder="Boleh kosong dulu" /></div>
+        <div class="field"><label>Fee Downline (Rp)</label><input type="number" id="ord-dl-fee" placeholder="Otomatis dari paket" /></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
+        <input type="checkbox" id="ord-dl-save" style="width:auto" /> Simpan ke daftar Downline Langganan
+      </label>
+    </div>
+
+    <!-- Lokasi & Auto-Baca Maps Netlify Function -->
+    <div class="field">
+      <label>Link Google Maps Pelanggan (tempel link pendek WA `maps.app.goo.gl/...`)</label>
+      <div class="input-group">
+        <input type="text" id="ord-maps" placeholder="https://maps.app.goo.gl/..." />
+        <button type="button" class="btn btn-blue btn-sm" id="btn-resolve-maps" onclick="resolveMapsLink()">⚡ Baca</button>
+      </div>
+      <div class="muted" id="ord-maps-status" style="margin-top:4px">Link asli disimpan untuk teknisi; koordinat (Lat, Long) otomatis disiapkan untuk Digipos.</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Koordinat untuk Digipos (Lat, Long)</label><input type="text" id="ord-coords" placeholder="-7.397123, 109.697456" onchange="onManualCoordsChange()" /></div>
+      <div class="field"><label>STO Terdekat (Otomatis)</label><input type="text" id="ord-sto" placeholder="Terisi otomatis dari koordinat" readonly /></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="field"><label>Kode ODP Utama</label><input type="text" id="ord-odp" placeholder="ODP-BJR-FA/01" /></div>
+      <div class="field"><label>Jarak Udara ODP (m)</label><input type="number" id="ord-odp-dist" placeholder="Misal: 90" min="0" /></div>
+      <div class="field"><label>ODP Alternatif</label><input type="text" id="ord-odp-alt" placeholder="Opsional" /></div>
+    </div>
+
+    <!-- Paket -->
+    <div class="field">
+      <label>Pilih Paket</label>
+      <select id="ord-pkg" onchange="onOrderPkgChange()"></select>
+      <div class="muted" id="ord-pkg-info" style="margin-top:4px"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Nomor AOI / SC (Boleh menyusul)</label><input type="text" id="ord-aoi" placeholder="AOI / SC..." /></div>
+      <div class="field"><label>Wilayah</label>
+        <select id="ord-wilayah">
+          <option value="Banjarnegara">Banjarnegara</option>
+          <option value="Purbalingga">Purbalingga</option>
+          <option value="Wonosobo">Wonosobo</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field"><label>Nama Lengkap Pelanggan</label><input type="text" id="ord-nama" placeholder="Sesuai KTP" /></div>
+    <div class="field"><label>Alamat Pemasangan (Patokan jelas)</label><textarea id="ord-alamat" rows="2" placeholder="Desa, RT/RW, Kecamatan, patokan rumah..."></textarea></div>
+
+    <div class="grid-2">
+      <div class="field"><label>Email Pelanggan (Untuk Digipos)</label><input type="email" id="ord-email" placeholder="nama@gmail.com" /></div>
+      <div class="field"><label>No. HP / WA Pelanggan</label><input type="text" id="ord-hp" placeholder="08xxxxxxxxxx" /></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>Bulan Order</label><input type="month" id="ord-month" /></div>
+      <div class="field"><label>Catatan Tambahan</label><input type="text" id="ord-notes" placeholder="Opsional..." /></div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-primary btn-block" onclick="saveOrder()">💾 Simpan Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TANDAI SUDAH PS ==================== -->
+<div class="modal-backdrop" id="modal-ps">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">✅ Konfirmasi Sudah PS</div>
+      <button class="btn btn-xs" onclick="closeModal('modal-ps')">✕</button>
+    </div>
+    <input type="hidden" id="ps-order-id" />
+    <div class="muted" id="ps-order-info" style="margin-bottom:10px"></div>
+    <div class="field"><label>Tanggal PS Aktif</label><input type="date" id="ps-date" /></div>
+    <div class="field"><label>Nomor Internet Aktif (Opsional — bisa diisi nanti)</label><input type="text" id="ps-noinet" placeholder="143xxxxxxxxx" /></div>
+    <button class="btn btn-green btn-block" onclick="confirmMarkPS()">✅ Simpan Status Sudah PS</button>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CANCEL AO / GANTI PAKET ==================== -->
+<div class="modal-backdrop" id="modal-cancel">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">❌ Cancel AO / Ganti Paket</div>
+      <button class="btn btn-xs" onclick="closeModal('modal-cancel')">✕</button>
+    </div>
+    <input type="hidden" id="can-order-id" />
+    <div class="muted" id="can-order-info" style="margin-bottom:8px"></div>
+
+    <label>Pilih Posisi Order Saat Ini</label>
+    <div class="seg">
+      <button type="button" class="seg-btn active" id="can-seg-1" onclick="setCancelStage('baru_input')">1. Baru Input (Blm ke Teknisi)</button>
+      <button type="button" class="seg-btn" id="can-seg-2" onclick="setCancelStage('sudah_teknisi')">2. Sudah Masuk Order Teknisi</button>
+    </div>
+
+    <div class="field">
+      <label>Alasan Cancel / Revisi</label>
+      <select id="can-reason-sel" onchange="renderCancelPreviews()">
+        <option value="salah paket">Salah input paket</option>
+        <option value="pelanggan minta ganti paket">Pelanggan minta ganti paket</option>
+        <option value="pelanggan batal pasang">Pelanggan batal pasang</option>
+        <option value="kendala jaringan / mentok">Kendala jaringan / mentok</option>
+        <option value="custom">Tulis alasan lain...</option>
+      </select>
+      <input type="text" id="can-reason-custom" class="hidden" placeholder="Tulis alasan..." style="margin-top:6px" oninput="renderCancelPreviews()" />
+    </div>
+
+    <!-- Tahap 1 khusus Kondisi 2: Minta Workfall -->
+    <div id="can-workfall-box" class="card hidden" style="background:var(--bg-input);padding:10px;margin-bottom:10px">
+      <div style="font-weight:700;font-size:12.5px;color:var(--amber);margin-bottom:6px">Tahap 1 — Minta Workfall ke TL Teknis</div>
+      <div class="pre-box" id="can-wf-preview" style="margin-bottom:8px"></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn btn-sm btn-blue" onclick="sendCancelWorkfall('farid')">✈️ Japri Mas Farid</button>
+        <button class="btn btn-sm btn-blue" onclick="sendCancelWorkfall('ibnu')">✈️ Japri Mas Ibnu</button>
+        <button class="btn btn-sm" onclick="copyTextById('can-wf-preview')">📋 Salin</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--green);font-weight:700">
+        <input type="checkbox" id="can-wf-done" style="width:auto" onchange="toggleWorkfallDone()" /> ☑ Sudah di-workfall (siap eskalasi ke Moban)
+      </label>
+    </div>
+
+    <!-- Pesan Moban Cancel (Japri Mbak Meylin / Mbak Eka) -->
+    <div class="card" style="background:var(--bg-input);padding:10px;margin-bottom:10px">
+      <div style="font-weight:700;font-size:12.5px;color:var(--primary);margin-bottom:6px" id="can-moban-title">Japri Moban Cancel (Mbak Meylin / Mbak Eka)</div>
+      <div class="pre-box" id="can-moban-preview" style="margin-bottom:8px"></div>
+      <div class="row">
+        <button class="btn btn-sm btn-blue" onclick="sendCancelMoban('meylin')">✈️ Japri Mbak Meylin</button>
+        <button class="btn btn-sm btn-blue" onclick="sendCancelMoban('eka')">✈️ Japri Mbak Eka</button>
+        <button class="btn btn-sm" onclick="copyTextById('can-moban-preview')">📋 Salin</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button class="btn btn-soft-red" onclick="finalizeCancelOrder(false)">❌ Tandai Cancel AO</button>
+      <button class="btn btn-primary" onclick="finalizeCancelOrder(true)">♻️ Cancel & Input Ulang</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: JAPRI TEKNISI ==================== -->
+<div class="modal-backdrop" id="modal-japri">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🔧 Japri Teknisi</div>
+      <button class="btn btn-xs" onclick="closeModal('modal-japri')">✕</button>
+    </div>
+    <input type="hidden" id="japri-order-id" />
+    <div class="field">
+      <label>Pilih Teknisi Langganan atau Isi Manual</label>
+      <select id="japri-tek-sel" onchange="onSelectJapriTek()"></select>
+    </div>
+    <div class="field">
+      <label>No. WA Teknisi (boleh dikosongkan jika hanya mau salin / pilih di WA)</label>
+      <input type="text" id="japri-tek-wa" placeholder="08xxxxxxxxxx" />
+    </div>
+    <label>Preview Pesan (otomatis memuat status PSB / Ini culok + ODP & jarak + shareloc)</label>
+    <div class="pre-box" id="japri-preview" style="margin-bottom:10px"></div>
+    <div class="row">
+      <button class="btn btn-green" onclick="sendJapriTek('wa')">💬 Kirim via WA</button>
+      <button class="btn btn-blue" onclick="sendJapriTek('tg')">✈️ Buka Telegram</button>
+      <button class="btn" onclick="copyTextById('japri-preview')">📋 Salin Saja</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TAMBAH / EDIT PAKET ==================== -->
+<div class="modal-backdrop" id="modal-pkg">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="pkg-modal-title">📦 Edit Paket</div>
+      <button class="btn btn-xs" onclick="closeModal('modal-pkg')">✕</button>
+    </div>
+    <input type="hidden" id="pkg-id" />
+    <div class="field"><label>Nama Paket</label><input type="text" id="pkg-nama" placeholder="Misal: One Dynamic 20 Mbps + 30GB" /></div>
+    <div class="grid-2">
+      <div class="field"><label>Kategori</label>
+        <select id="pkg-kat">
+          <option value="One Dynamic">One Dynamic</option>
+          <option value="IndiHome 1P">IndiHome 1P</option>
+          <option value="EZnet">EZnet</option>
+          <option value="2P Internet + TV">2P Internet + TV</option>
+          <option value="Orbit / Wireless">Orbit / Wireless</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <div class="field"><label>Kecepatan</label><input type="text" id="pkg-speed" placeholder="Misal: 50 Mbps (Boost 75M)" /></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Tarif Net (Rp)</label><input type="number" id="pkg-tarif" min="0" /></div>
+      <div class="field"><label>Sales Fee Asli (Rp)</label><input type="number" id="pkg-fee" min="0" /></div>
+      <div class="field"><label>Fee Downline (Rp)</label><input type="number" id="pkg-dlfee" min="0" /></div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="savePkg()">💾 Simpan Paket</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DEFAULT DATA & CONFIG =====================
+const STORAGE_KEY = 'rk18_state_v2';
+
+const DEFAULT_PACKAGES = [
+  { id: 'ez_promo_20', nama: 'EZnet Promo 20 Mbps', kategori: 'EZnet', speed: '20 Mbps', tarifNet: 131950, salesFee: 31613, downlineFee: 10000 },
+  { id: 'od_promo_161', nama: 'One Dynamic Promo 20M + 30GB (161rb)', kategori: 'One Dynamic', speed: '20 Mbps + 30GB', tarifNet: 161950, salesFee: 68136, downlineFee: 30000 },
+  { id: 'od_promo_171', nama: 'One Dynamic Promo 20M + 30GB (171rb)', kategori: 'One Dynamic', speed: '20 Mbps + 30GB', tarifNet: 171950, salesFee: 68136, downlineFee: 30000 },
+  { id: 'ez_20', nama: 'EZnet 20 Mbps (1P)', kategori: 'EZnet', speed: '20 Mbps', tarifNet: 196200, salesFee: 91214, downlineFee: 40000 },
+  { id: 'od_20', nama: 'One Dynamic 20 Mbps + 30GB', kategori: 'One Dynamic', speed: '20 Mbps + 30GB', tarifNet: 229500, salesFee: 153300, downlineFee: 50000 },
+  { id: 'od_30', nama: 'One Dynamic 30 Mbps + 30GB', kategori: 'One Dynamic', speed: '30 Mbps + 30GB', tarifNet: 246150, salesFee: 165000, downlineFee: 50000 },
+  { id: 'ih_50', nama: 'IndiHome 1P 50 Mbps (Boost 75M)', kategori: 'IndiHome 1P', speed: '50 Mbps', tarifNet: 262800, salesFee: 176295, downlineFee: 50000 },
+  { id: 'ih_75', nama: 'IndiHome 1P 75 Mbps (Boost 200M)', kategori: 'IndiHome 1P', speed: '75 Mbps', tarifNet: 273900, salesFee: 183960, downlineFee: 50000 },
+  { id: 'od_50_30', nama: 'One Dynamic 50 Mbps + 30GB', kategori: 'One Dynamic', speed: '50 Mbps + 30GB', tarifNet: 296100, salesFee: 226118, downlineFee: 50000 },
+  { id: 'od_50_50', nama: 'One Dynamic 50 Mbps + 50GB', kategori: 'One Dynamic', speed: '50 Mbps + 50GB', tarifNet: 307200, salesFee: 226118, downlineFee: 50000 },
+  { id: 'ih_100', nama: 'IndiHome 1P 100 Mbps (Boost 300M)', kategori: 'IndiHome 1P', speed: '100 Mbps', tarifNet: 307200, salesFee: 206955, downlineFee: 60000 },
+  { id: 'od_75_30', nama: 'One Dynamic 75 Mbps + 30GB', kategori: 'One Dynamic', speed: '75 Mbps + 30GB', tarifNet: 318300, salesFee: 214620, downlineFee: 50000 },
+  { id: 'od_75_50', nama: 'One Dynamic 75 Mbps + 50GB', kategori: 'One Dynamic', speed: '75 Mbps + 50GB', tarifNet: 329400, salesFee: 222285, downlineFee: 50000 },
+  { id: 'ih_150', nama: 'IndiHome 1P 150 Mbps (Boost 500M)', kategori: 'IndiHome 1P', speed: '150 Mbps', tarifNet: 340500, salesFee: 229950, downlineFee: 60000 },
+  { id: 'od_100_30', nama: 'One Dynamic 100 Mbps + 30GB', kategori: 'One Dynamic', speed: '100 Mbps + 30GB', tarifNet: 351600, salesFee: 237615, downlineFee: 60000 },
+  { id: 'od_100_50', nama: 'One Dynamic 100 Mbps + 50GB', kategori: 'One Dynamic', speed: '100 Mbps + 50GB', tarifNet: 362700, salesFee: 245280, downlineFee: 60000 },
+  { id: 'ih_200', nama: 'IndiHome 1P 200 Mbps (Boost 500M)', kategori: 'IndiHome 1P', speed: '200 Mbps', tarifNet: 368250, salesFee: 249113, downlineFee: 75000 },
+  { id: 'od_150_30', nama: 'One Dynamic 150 Mbps + 30GB', kategori: 'One Dynamic', speed: '150 Mbps + 30GB', tarifNet: 384900, salesFee: 260610, downlineFee: 60000 },
+  { id: 'od_150_50', nama: 'One Dynamic 150 Mbps + 50GB', kategori: 'One Dynamic', speed: '150 Mbps + 50GB', tarifNet: 396000, salesFee: 295103, downlineFee: 60000 },
+  { id: 'od_200_30', nama: 'One Dynamic 200 Mbps + 30GB', kategori: 'One Dynamic', speed: '200 Mbps + 30GB', tarifNet: 412650, salesFee: 307750, downlineFee: 75000 },
+  { id: 'od_200_50', nama: 'One Dynamic 200 Mbps + 50GB', kategori: 'One Dynamic', speed: '200 Mbps + 50GB', tarifNet: 423750, salesFee: 316181, downlineFee: 75000 },
+  { id: 'ih_300', nama: 'IndiHome 1P 300 Mbps (Boost 500M)', kategori: 'IndiHome 1P', speed: '300 Mbps', tarifNet: 534750, salesFee: 473314, downlineFee: 75000 },
+  { id: 'od_300_30', nama: 'One Dynamic 300 Mbps + 30GB', kategori: 'One Dynamic', speed: '300 Mbps + 30GB', tarifNet: 579150, salesFee: 513172, downlineFee: 75000 },
+  { id: 'od_300_50', nama: 'One Dynamic 300 Mbps + 50GB', kategori: 'One Dynamic', speed: '300 Mbps + 50GB', tarifNet: 590250, salesFee: 523136, downlineFee: 75000 }
+];
+
+const DEFAULT_STOS = [
+  { name: 'STO Banjarnegara', lat: -7.3976, lng: 109.6967 },
+  { name: 'STO Purwareja Klampok', lat: -7.4754, lng: 109.4398 },
+  { name: 'STO Wanadadi', lat: -7.3765, lng: 109.6223 },
+  { name: 'STO Karangkobar', lat: -7.2725, lng: 109.7136 },
+  { name: 'STO Purbalingga', lat: -7.3881, lng: 109.3639 },
+  { name: 'STO Bobotsari', lat: -7.3143, lng: 109.3736 },
+  { name: 'STO Wonosobo', lat: -7.3632, lng: 109.9001 },
+  { name: 'STO Kertek', lat: -7.3865, lng: 109.9562 }
+];
+
+const TG_META = [
+  { key: 'teguh', label: 'Mas Teguh (TL Sales)', def: 'TeguhTrioko' },
+  { key: 'abbas', label: 'Mas Abbas (TL Sales)', def: 'Oppung_naburju' },
+  { key: 'bayu', label: 'Mas Bayu (TL Sales)', def: 'bayu050396' },
+  { key: 'farid', label: 'Mas Farid (TL Teknis)', def: 'BANJARNEGARA_FARID' },
+  { key: 'ibnu', label: 'Mas Ibnu (TL Teknis)', def: 'heheiyayaa' },
+  { key: 'sulis', label: 'Mbak Sulis (SPV)', def: 'mblisss' },
+  { key: 'zaki', label: 'Mas Zaki (Organik)', def: 'ahmadzakky89' },
+  { key: 'niam', label: "Mas Ni'am (Organik)", def: 'ulin_niam' },
+  { key: 'rin', label: 'Mbak Rin (CTB / Moban)', def: 'yustikaah' },
+  { key: 'meylin', label: 'Mbak Meylin (Cancel AO)', def: 'Meylinanan15' },
+  { key: 'eka', label: 'Mbak Eka (Cancel AO)', def: 'ekafredhani' }
+];
+
+const KEGIATAN_OPTS = ['Open Table (OT)', 'Door to Door (D2D)', 'Flyering / Sebar Brosur', 'Canvassing', 'Follow Up Lapangan'];
+const WILAYAH_OPTS = ['Banjarnegara', 'Purbalingga', 'Wonosobo'];
+const KOMPETITOR_OPTS = ['MyRepublic', 'Biznet', 'Iconnet', 'First Media', 'Oxygen', 'MNC Play', 'Starlink', 'RT/RW Net / WiFi Lokal', 'Belum Ada WiFi'];
+
+const KENDALA_LABELS = {
+  estafet: 'Estafet',
+  tanam_tiang: 'Tanam Tiang',
+  odp_pasif: 'ODP Butuh Pasif',
+  mentok: 'Mentok'
+};
+
+const TT_STAGES = [
+  { key: 'izin_belum', label: '1. Izin Blm Clear' },
+  { key: 'izin_clear', label: '2. Izin Clear' },
+  { key: 'sudah_lapor', label: '3. Sdh Lapor Blm Tanam' },
+  { key: 'sudah_ditanam', label: '4. Sdh Tanam Blm Visit' }
+];
+
+function createDefaultState() {
+  const tg = {};
+  TG_META.forEach(t => { tg[t.key] = t.def; });
+  return {
+    meta: { version: 2, lastBackupAt: null, theme: 'dark' },
+    settings: {
+      salesName: 'Rudi Wibowo',
+      salesCall: 'Mas Rudi',
+      sfCode: 'SPXDWO43',
+      salesWa: '081339244525',
+      kpiTarget: 4500000,
+      links: {
+        newIndiana: 'https://indiana-web.com/login',
+        finpay: 'https://live.finpay.id/widgetpg/001111',
+        absenZoom: '',
+        petaOdp: '',
+        mapsReview: 'https://g.page/r/CWU_-Cg_RPzjEBE/review',
+        grupOffline: 'tg://openmessage?chat_id=498557034&message_id=426043',
+        grupTanamTiang: 'https://t.me/c/1518600678/12534',
+        myTelkomselAndroid: 'https://play.google.com/store/apps/details?id=com.telkomsel.telkomselcm',
+        myTelkomselIos: 'https://apps.apple.com/id/app/mytelkomsel/id651412430'
+      },
+      telegram: tg
+    },
+    packages: JSON.parse(JSON.stringify(DEFAULT_PACKAGES)),
+    odps: [],
+    technicians: [],
+    downlines: [],
+    orders: [],
+    ctbList: [],
+    dailyReports: []
+  };
+}
+
+let state = loadState();
+let ui = {
+  tab: 'radar',
+  woFilter: 'all', // all | belum_visit | kendala | sudah_ps | cancel_ao
+  kendalaFilter: 'all', // all | estafet | tanam_tiang | odp_pasif | mentok
+  kawalFilter: 'all', // all | rawan | insentif | unpaid | lulus
+  dlPayFilter: 'all', // all | unpaid | paid
+  gajiMonth: currentYYYYMM(),
+  lapSub: 'sore',
+  lapKegiatan: ['Open Table (OT)', 'Door to Door (D2D)'],
+  lapWilayah: ['Banjarnegara'],
+  lapKomp: [],
+  openDigiposIds: {},
+  orderType: 'PSB',
+  orderSource: 'Sendiri',
+  cancelStage: 'baru_input'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultState();
+    const parsed = JSON.parse(raw);
+    const def = createDefaultState();
+    return {
+      meta: Object.assign(def.meta, parsed.meta || {}),
+      settings: Object.assign(def.settings, parsed.settings || {}, {
+        links: (() => {
+          const savedLinks = (parsed.settings && parsed.settings.links) || {};
+          const merged = Object.assign({}, def.settings.links, savedLinks);
+          if (!merged.finpay) merged.finpay = def.settings.links.finpay;
+          if (!merged.mapsReview) merged.mapsReview = def.settings.links.mapsReview;
+          return merged;
+        })(),
+        telegram: Object.assign(def.settings.telegram, (parsed.settings && parsed.settings.telegram) || {})
+      }),
+      packages: Array.isArray(parsed.packages) && parsed.packages.length ? parsed.packages : def.packages,
+      odps: Array.isArray(parsed.odps) ? parsed.odps : [],
+      technicians: Array.isArray(parsed.technicians) ? parsed.technicians : [],
+      downlines: Array.isArray(parsed.downlines) ? parsed.downlines : [],
+      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+      ctbList: Array.isArray(parsed.ctbList) ? parsed.ctbList : [],
+      dailyReports: Array.isArray(parsed.dailyReports) ? parsed.dailyReports : []
+    };
+  } catch (e) {
+    return createDefaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ===================== HELPERS =====================
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+}
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function currentYYYYMM() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function formatMonthID(ym) {
+  if (!ym || !ym.includes('-')) return ym || '-';
+  const [y, m] = ym.split('-').map(Number);
+  const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  return (bln[(m || 1) - 1] || m) + ' ' + y;
+}
+function formatRp(n) {
+  const num = Number(n) || 0;
+  return 'Rp ' + num.toLocaleString('id-ID');
+}
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function cleanWa(num) {
+  let d = String(num || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) d = '62' + d.slice(1);
+  else if (d.startsWith('8')) d = '62' + d;
+  return d;
+}
+function daysBetween(dateStr) {
+  if (!dateStr) return 0;
+  const d1 = new Date(dateStr);
+  const now = new Date();
+  const diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d1.getFullYear(), d1.getMonth(), d1.getDate())) / 86400000);
+  return Math.max(0, diff);
+}
+function calcBillAge(psDateStr) {
+  if (!psDateStr) return 1;
+  const parts = psDateStr.split('-').map(Number);
+  if (parts.length < 2) return 1;
+  const now = new Date();
+  const months = (now.getFullYear() - parts[0]) * 12 + ((now.getMonth() + 1) - parts[1]);
+  // PS di bulan berjalan atau bulan lalu -> Bill 1
+  return Math.max(1, months + 1);
+}
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function parseCoordsString(str) {
+  if (!str) return null;
+  const m = String(str).match(/(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) return { lat, lng };
+  return null;
+}
+function findNearestSTO(lat, lng) {
+  let best = null;
+  DEFAULT_STOS.forEach(s => {
+    const m = haversineMeters(lat, lng, s.lat, s.lng);
+    if (!best || m < best.distM) best = { name: s.name, distM: m, distKm: (m / 1000).toFixed(1) };
+  });
+  return best;
+}
+function findNearestODPs(lat, lng) {
+  if (!state.odps || !state.odps.length) return [];
+  const list = state.odps.map(o => ({
+    name: o.name,
+    distM: haversineMeters(lat, lng, o.lat, o.lng)
+  }));
+  list.sort((a, b) => a.distM - b.distM);
+  return list.slice(0, 2);
+}
+
+let toastTimer = null;
+function toast(msg, isErr) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function copyText(text, successMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(successMsg || 'Berhasil disalin!');
+    return true;
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(successMsg || 'Berhasil disalin!'); }
+    catch (__) { toast('Gagal menyalin otomatis', true); }
+    document.body.removeChild(ta);
+    return true;
+  }
+}
+
+function copyTextById(id) {
+  const el = document.getElementById(id);
+  if (el) copyText(el.textContent || el.value || '');
+}
+
+function openWa(phone, text) {
+  const wa = cleanWa(phone);
+  const q = encodeURIComponent(text || '');
+  const url = wa ? `https://wa.me/${wa}?text=${q}` : `https://wa.me/?text=${q}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+function openTgUser(keyOrUsername, text) {
+  const uname = (state.settings.telegram[keyOrUsername] || keyOrUsername || '').replace(/^@/, '').trim();
+  if (!uname) { toast('Username Telegram belum diisi di Pengaturan', true); return; }
+  if (text) copyText(text, `Teks disalin & membuka @${uname}...`);
+  const url = `https://t.me/${uname}${text ? '?text=' + encodeURIComponent(text) : ''}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+function openTgGroupWithCopy(groupLink, text, groupLabel) {
+  copyText(text, `Teks tersalin! Tinggal Tempel di ${groupLabel}.`);
+  const link = (groupLink || '').trim();
+  if (!link) {
+    window.open(`https://t.me/share/url?url=&text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return;
+  }
+  setTimeout(() => {
+    if (link.startsWith('tg://')) {
+      window.location.href = link;
+    } else {
+      window.open(link, '_blank', 'noopener');
+    }
+  }, 180);
+}
+
+// ===================== NAVIGATION & THEME =====================
+function applyTheme() {
+  const t = state.meta.theme || 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('btn-theme').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+
+function switchTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById('tab-' + tab);
+  if (target) target.classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  renderAll();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ===================== SHORTCUTS & BACKUP BANNER =====================
+function renderShortcutsAndBanner() {
+  const links = state.settings.links;
+  const items = [];
+  if (links.newIndiana) items.push({ label: '↗ New Indiana', url: links.newIndiana });
+  if (links.finpay) items.push({ label: '↗ Finpay', url: links.finpay });
+  if (links.petaOdp) items.push({ label: '🗺️ Peta ODP', url: links.petaOdp });
+  if (links.absenZoom) items.push({ label: '🎥 Absen / Zoom', url: links.absenZoom });
+  if (links.grupOffline) items.push({ label: '📢 Grup Offline', url: links.grupOffline });
+  if (links.grupTanamTiang) items.push({ label: '🏗️ Grup Tanam Tiang', url: links.grupTanamTiang });
+
+  const strip = document.getElementById('shortcut-strip');
+  strip.innerHTML = items.map(it => {
+    const isTgScheme = it.url.startsWith('tg://');
+    return `<a class="shortcut-pill" href="${esc(it.url)}" ${isTgScheme ? '' : 'target="_blank" rel="noopener"'}>${esc(it.label)}</a>`;
+  }).join('');
+
+  // Weekly Backup Reminder (every 7 days if there are orders)
+  const banner = document.getElementById('backup-banner');
+  const hasData = state.orders.length > 0 || state.ctbList.length > 0;
+  const daysSinceBackup = state.meta.lastBackupAt ? daysBetween(state.meta.lastBackupAt) : 999;
+  if (hasData && daysSinceBackup >= 7) {
+    banner.classList.remove('hidden');
+    document.getElementById('backup-banner-msg').textContent = state.meta.lastBackupAt
+      ? `Terakhir backup ${daysSinceBackup} hari lalu. Amankan data WO & fee downline sekarang.`
+      : 'Belum pernah backup. Amankan data WO & fee downline ke file JSON.';
+  } else {
+    banner.classList.add('hidden');
+  }
+
+  // Nav Badges
+  const activeWo = state.orders.filter(o => o.status === 'belum_visit' || o.status === 'kendala').length;
+  const rawanUnpaid = state.orders.filter(o => {
+    if (o.status !== 'sudah_ps') return false;
+    const age = calcBillAge(o.psDate);
+    return age <= 2 && !(o.billsPaid && o.billsPaid[age]);
+  }).length;
+  const dlUnpaid = state.orders.filter(o => o.status !== 'cancel_ao' && o.source === 'Downline' && !o.downlinePaid && (Number(o.downlineFee) > 0)).length;
+
+  setBadge('badge-radar', activeWo);
+  setBadge('badge-kawal', rawanUnpaid);
+  setBadge('badge-gaji', dlUnpaid);
+}
+
+function setBadge(id, count) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (count > 0) { el.textContent = count; el.classList.remove('hidden'); }
+  else el.classList.add('hidden');
+}
+
+// ===================== TAB 1: RADAR WO =====================
+function formatOdpLine(o) {
+  if (!o.odp && !o.odpAlt) return '-';
+  let s = o.odp || '-';
+  if (o.odpDistM !== '' && o.odpDistM != null && Number(o.odpDistM) > 0) {
+    s += ` (~${o.odpDistM} m)`;
+  }
+  if (o.odpAlt) s += ` | Alt: ${o.odpAlt}`;
+  return s;
+}
+
+function buildShareOfflineText(o) {
+  // Seragam untuk PSB & Culok: langsung AOI + ODP & jarak + shareloc siap klik
+  const loc = (o.mapsLink || '').trim() || (o.coords ? `https://maps.google.com/?q=${encodeURIComponent(o.coords)}` : '-');
+  return [
+    `AOI: ${o.aoi || '-'}`,
+    `Nama: ${o.nama || '-'}`,
+    `Alamat: ${o.alamat || '-'}`,
+    `Paket: ${o.packageName || '-'}`,
+    `ODP: ${formatOdpLine(o)}`,
+    `No. HP: ${o.hp || '-'}`,
+    `Shareloc: ${loc}`
+  ].join('\n');
+}
+
+function buildJapriTeknisiText(o) {
+  const statusLabel = o.type === 'Culok' ? 'Ini culok' : 'PSB';
+  const loc = (o.mapsLink || '').trim() || (o.coords ? `https://maps.google.com/?q=${encodeURIComponent(o.coords)}` : '-');
+  return [
+    `Halo Mas, mohon bantuannya untuk order ini:`,
+    `Status: ${statusLabel}`,
+    `AOI: ${o.aoi || '-'}`,
+    `Nama: ${o.nama || '-'}`,
+    `Alamat: ${o.alamat || '-'}`,
+    `ODP: ${formatOdpLine(o)}`,
+    `No. HP: ${o.hp || '-'}`,
+    `Shareloc: ${loc}`,
+    `Terima kasih Mas 🙏`
+  ].join('\n');
+}
+
+function renderRadarWO() {
+  const q = (document.getElementById('wo-search').value || '').toLowerCase().trim();
+  const area = document.getElementById('wo-area-filter').value;
+
+  const baseList = state.orders.filter(o => {
+    if (area !== 'all' && o.wilayah !== area) return false;
+    if (!q) return true;
+    const hay = [o.nama, o.aoi, o.odp, o.odpAlt, o.alamat, o.hp, o.downlineName, o.packageName, o.noInternet].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  const cAll = baseList.filter(o => o.status !== 'cancel_ao').length;
+  const cBv = baseList.filter(o => o.status === 'belum_visit').length;
+  const cKen = baseList.filter(o => o.status === 'kendala').length;
+  const cPs = baseList.filter(o => o.status === 'sudah_ps').length;
+  const cCan = baseList.filter(o => o.status === 'cancel_ao').length;
+
+  const pills = [
+    { id: 'all', label: `Semua (${cAll})` },
+    { id: 'belum_visit', label: `Belum Visit (${cBv})` },
+    { id: 'kendala', label: `Sudah Visit / Kendala (${cKen})` },
+    { id: 'sudah_ps', label: `Sudah PS (${cPs})` },
+    { id: 'cancel_ao', label: `Arsip Cancel (${cCan})` }
+  ];
+  document.getElementById('wo-status-pills').innerHTML = pills.map(p =>
+    `<button class="pill ${ui.woFilter === p.id ? 'active' : ''}" onclick="setWoFilter('${p.id}')">${p.label}</button>`
+  ).join('');
+
+  const kBar = document.getElementById('wo-kendala-pills');
+  if (ui.woFilter === 'kendala') {
+    kBar.classList.remove('hidden');
+    const kPills = [
+      { id: 'all', label: 'Semua Kendala' },
+      { id: 'estafet', label: 'Estafet' },
+      { id: 'tanam_tiang', label: 'Tanam Tiang' },
+      { id: 'odp_pasif', label: 'ODP Butuh Pasif' },
+      { id: 'mentok', label: 'Mentok' }
+    ];
+    kBar.innerHTML = kPills.map(kp =>
+      `<button class="pill pill-sub ${ui.kendalaFilter === kp.id ? 'active' : ''}" onclick="setKendalaFilter('${kp.id}')">${kp.label}</button>`
+    ).join('');
+  } else {
+    kBar.classList.add('hidden');
+  }
+
+  let filtered = baseList.filter(o => {
+    if (ui.woFilter === 'all') return o.status !== 'cancel_ao';
+    if (ui.woFilter === 'kendala') {
+      if (o.status !== 'kendala') return false;
+      if (ui.kendalaFilter !== 'all' && o.kendalaType !== ui.kendalaFilter) return false;
+      return true;
+    }
+    return o.status === ui.woFilter;
+  });
+
+  // Urutkan terbaru di atas
+  filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const box = document.getElementById('wo-list');
+  if (!filtered.length) {
+    box.innerHTML = `<div class="empty">Belum ada data order pada filter ini.<br/>Ketuk tombol <b>＋ Order</b> di kanan atas untuk input baru.</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(o => renderWoCard(o)).join('');
+}
+
+function renderWoCard(o) {
+  const ageDays = daysBetween(o.createdAt);
+  const ageClass = ageDays >= 2 && o.status !== 'sudah_ps' && o.status !== 'cancel_ao' ? 'b-red' : (ageDays >= 1 && o.status !== 'sudah_ps' ? 'b-amber' : 'b-muted');
+  const statusMap = {
+    belum_visit: { label: 'Belum Visit', cls: 'b-blue', cardCls: 'card-info' },
+    kendala: { label: 'Kendala: ' + (KENDALA_LABELS[o.kendalaType] || 'Lapangan'), cls: 'b-amber', cardCls: 'card-warn' },
+    sudah_ps: { label: 'Sudah PS', cls: 'b-green', cardCls: 'card-ok' },
+    cancel_ao: { label: 'Cancel AO', cls: 'b-red', cardCls: 'card-danger' }
+  };
+  const st = statusMap[o.status] || statusMap.belum_visit;
+  const isDigiposOpen = !!ui.openDigiposIds[o.id];
+
+  // Action buttons bersih sesuai status
+  let actionsHtml = '';
+
+  if (o.status === 'belum_visit') {
+    actionsHtml = `
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-sm btn-primary" onclick="shareGrupOffline('${o.id}')">📢 Share Grup Offline</button>
+        <button class="btn btn-sm btn-blue" onclick="openJapriModal('${o.id}')">🔧 Japri Teknisi</button>
+        <button class="btn btn-sm btn-soft-amber" onclick="setStatusKendala('${o.id}', 'estafet')">⚠️ Kendala</button>
+        <button class="btn btn-sm btn-soft-green" onclick="openPsModal('${o.id}')">✅ Sudah PS</button>
+        <button class="btn btn-sm btn-soft-red" onclick="openCancelModal('${o.id}')">❌ Cancel AO</button>
+      </div>`;
+  } else if (o.status === 'kendala') {
+    const kSelector = `
+      <div class="row" style="margin-top:8px">
+        <span class="muted" style="font-weight:700">Kendala:</span>
+        ${Object.keys(KENDALA_LABELS).map(k =>
+          `<button class="btn btn-xs ${o.kendalaType === k ? 'btn-amber' : ''}" onclick="setStatusKendala('${o.id}','${k}')">${KENDALA_LABELS[k]}</button>`
+        ).join('')}
+      </div>`;
+
+    let kActions = '';
+    if (o.kendalaType === 'tanam_tiang') {
+      const stage = o.tanamTiangStage || 'izin_belum';
+      const stageBtns = `<div class="stage-bar">${TT_STAGES.map(s =>
+        `<button class="stage-btn ${stage === s.key ? 'active' : ''}" onclick="setTanamTiangStage('${o.id}','${s.key}')">${s.label}</button>`
+      ).join('')}</div>`;
+      let stageAct = '';
+      if (stage === 'izin_belum') {
+        stageAct = `<button class="btn btn-sm btn-green" onclick="waIzinTanamTiang('${o.id}')">💬 WA Pelanggan (Izin Tiang)</button>`;
+      } else if (stage === 'izin_clear') {
+        stageAct = `<button class="btn btn-sm btn-amber" onclick="laporGrupTanamTiang('${o.id}', false)">📢 Lapor Grup Tanam Tiang (+ Bukti Izin)</button>`;
+      } else if (stage === 'sudah_lapor') {
+        stageAct = `
+          <button class="btn btn-sm btn-amber" onclick="laporGrupTanamTiang('${o.id}', true)">📢 FU Grup Tanam Tiang</button>
+          <button class="btn btn-sm btn-blue" onclick="fuTlTeknis('${o.id}','farid')">✈️ FU Mas Farid</button>
+          <button class="btn btn-sm btn-blue" onclick="fuTlTeknis('${o.id}','ibnu')">✈️ FU Mas Ibnu</button>`;
+      } else if (stage === 'sudah_ditanam') {
+        stageAct = `
+          <button class="btn btn-sm btn-purple" onclick="dorongSpvSulis('${o.id}')">🚀 Dorong SPV (Mbak Sulis)</button>
+          <button class="btn btn-sm btn-blue" onclick="openJapriModal('${o.id}')">🔧 Japri Teknisi</button>`;
+      }
+      kActions = stageBtns + `<div class="row" style="margin-top:6px">${stageAct}</div>`;
+    } else if (o.kendalaType === 'odp_pasif') {
+      kActions = `
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-sm btn-blue" onclick="openJapriModal('${o.id}')">🔧 Japri Teknisi</button>
+          <button class="btn btn-sm btn-purple" onclick="fuTlTeknis('${o.id}','farid')">✈️ FU Mas Farid</button>
+          <button class="btn btn-sm btn-purple" onclick="fuTlTeknis('${o.id}','ibnu')">✈️ FU Mas Ibnu</button>
+        </div>`;
+    } else if (o.kendalaType === 'mentok') {
+      kActions = `
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-sm btn-green" onclick="waMentokPelanggan('${o.id}')">💬 WA Pelanggan (Info Mentok)</button>
+          <button class="btn btn-sm btn-soft-red" onclick="openCancelModal('${o.id}')">❌ Cancel AO</button>
+        </div>`;
+    } else {
+      // Estafet
+      kActions = `
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-sm btn-blue" onclick="openJapriModal('${o.id}')">🔧 Japri Teknisi</button>
+          <button class="btn btn-sm btn-purple" onclick="fuTlTeknis('${o.id}','farid')">✈️ FU Mas Farid</button>
+          <button class="btn btn-sm btn-purple" onclick="fuTlTeknis('${o.id}','ibnu')">✈️ FU Mas Ibnu</button>
+          <button class="btn btn-sm btn-green" onclick="waUpdatePelanggan('${o.id}')">💬 WA Pelanggan</button>
+        </div>`;
+    }
+
+    actionsHtml = kSelector + kActions + `
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-xs btn-soft-green" onclick="openPsModal('${o.id}')">✅ Sudah PS</button>
+        <button class="btn btn-xs" onclick="setStatusBelumVisit('${o.id}')">↩️ Ke Belum Visit</button>
+        ${o.kendalaType !== 'mentok' ? `<button class="btn btn-xs btn-soft-red" onclick="openCancelModal('${o.id}')">❌ Cancel AO</button>` : ''}
+      </div>`;
+  } else if (o.status === 'sudah_ps') {
+    actionsHtml = `
+      <div class="row" style="margin-top:8px;padding:7px 9px;background:var(--bg-input);border-radius:8px;justify-content:space-between">
+        <div>
+          <span class="muted">Tgl PS:</span> <b>${esc(o.psDate || '-')}</b> •
+          <span class="muted">No. Internet:</span> <b>${esc(o.noInternet || 'Belum diisi')}</b>
+        </div>
+        ${o.noInternet
+          ? `<button class="btn btn-xs btn-soft-blue" onclick="copyText('${esc(o.noInternet)}','No. Internet disalin!')">📋 Salin</button>`
+          : `<button class="btn btn-xs btn-soft-amber" onclick="openPsModal('${o.id}')">＋ Isi No. Inet</button>`}
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-sm btn-green" onclick="waTanyaBayar('${o.id}')">💳 Tanya / Panduan Bayar</button>
+        <button class="btn btn-sm btn-amber" onclick="waMintaUlasan('${o.id}')">⭐ Minta Ulasan Maps</button>
+        <button class="btn btn-sm btn-blue" onclick="waInstallMyTelkomsel('${o.id}')">📱 Install MyTelkomsel</button>
+      </div>`;
+  } else if (o.status === 'cancel_ao') {
+    actionsHtml = `
+      <div class="muted" style="margin-top:6px">Alasan: <b>${esc(o.cancelReason || '-')}</b> ${o.workfallDone ? '• ✅ Sudah di-workfall' : ''}</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-sm btn-primary" onclick="duplicateForReinput('${o.id}')">♻️ Duplikasi untuk Input Ulang</button>
+        <button class="btn btn-sm btn-soft-red" onclick="deleteOrder('${o.id}')">🗑️ Hapus</button>
+      </div>`;
+  }
+
+  // Asisten Salin Digipos (urutan persis 1-6)
+  const digiposHtml = o.status !== 'cancel_ao' ? `
+    <div style="margin-top:8px">
+      <button class="btn btn-xs btn-soft-blue" onclick="toggleDigipos('${o.id}')">
+        ${isDigiposOpen ? '▾ Tutup' : '▸ Buka'} Asisten Salin Digipos (1–6)
+      </button>
+      ${isDigiposOpen ? `
+        <div class="digipos-box">
+          <div class="muted" style="font-size:11px">Urutan input split-screen Digipos (ketuk untuk salin):</div>
+          <div class="digipos-grid">
+            <button class="copy-step" onclick="copyWoField('${o.id}','coords','1. Koordinat')"><span>1. 📍 ${esc(o.coords || 'Belum ada')}</span><span>📋</span></button>
+            <button class="copy-step" onclick="copyWoField('${o.id}','alamat','2. Alamat')"><span>2. 🏠 ${esc(o.alamat || '-')}</span><span>📋</span></button>
+            <button class="copy-step" style="border-color:var(--amber)" onclick="copyWoField('${o.id}','packageName','3. Paket')"><span>3. 📦 ${esc(o.packageName || '-')}</span><span>📋</span></button>
+            <button class="copy-step" onclick="copyWoField('${o.id}','nama','4. Nama')"><span>4. 👤 ${esc(o.nama || '-')}</span><span>📋</span></button>
+            <button class="copy-step" onclick="copyWoField('${o.id}','email','5. Email')"><span>5. ✉️ ${esc(o.email || 'Belum diisi')}</span><span>📋</span></button>
+            <button class="copy-step" onclick="copyWoField('${o.id}','hp','6. No. HP')"><span>6. 📱 ${esc(o.hp || '-')}</span><span>📋</span></button>
+          </div>
+        </div>` : ''}
+    </div>` : '';
+
+  return `
+    <div class="card ${st.cardCls}">
+      <div class="row-between">
+        <div class="row" style="gap:5px">
+          <span class="badge ${o.type === 'Culok' ? 'b-purple' : 'b-cyan'}">${esc(o.type)}</span>
+          <span class="badge ${st.cls}">${esc(st.label)}</span>
+          ${o.status !== 'sudah_ps' && o.status !== 'cancel_ao' ? `<span class="badge ${ageClass}">H+${ageDays}</span>` : ''}
+          ${o.source === 'Downline' ? `<span class="badge b-amber">🤝 ${esc(o.downlineName || 'Downline')} (${formatRp(o.downlineFee)})</span>` : ''}
+        </div>
+        <div class="row" style="gap:4px">
+          <button class="btn btn-xs" onclick="openOrderModal('${o.id}')" title="Edit">✏️</button>
+          <button class="btn btn-xs" onclick="deleteOrder('${o.id}')" title="Hapus">🗑️</button>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <div class="row-between">
+          <div style="font-weight:800;font-size:15px">${esc(o.nama || '(Tanpa Nama)')}</div>
+          <span class="badge b-muted">${esc(o.wilayah || '')}</span>
+        </div>
+        <div class="row" style="margin-top:3px;gap:6px">
+          <span class="muted">AOI: <b style="color:var(--text)">${esc(o.aoi || '-')}</b></span>
+          ${o.aoi ? `<button class="btn btn-xs" onclick="copyText('${esc(o.aoi)}','AOI disalin!')">📋</button>` : ''}
+          <span class="muted">• ${esc(o.packageName || '-')} (${formatRp(o.tarifNet)})</span>
+        </div>
+        <div style="margin-top:4px;font-size:13px">🏠 ${esc(o.alamat || '-')}</div>
+        <div style="margin-top:3px;font-size:12.5px;color:var(--cyan);font-weight:600">
+          📡 ODP: ${esc(formatOdpLine(o))} ${o.stoNearest ? `<span class="muted">• ${esc(o.stoNearest)}</span>` : ''}
+        </div>
+        ${o.notes ? `<div class="muted" style="margin-top:3px">📝 ${esc(o.notes)}</div>` : ''}
+      </div>
+
+      ${digiposHtml}
+      ${actionsHtml}
+    </div>`;
+}
+
+function setWoFilter(f) { ui.woFilter = f; renderRadarWO(); }
+function setKendalaFilter(kf) { ui.kendalaFilter = kf; renderRadarWO(); }
+function toggleDigipos(id) { ui.openDigiposIds[id] = !ui.openDigiposIds[id]; renderRadarWO(); }
+function copyWoField(id, field, label) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const val = o[field] || '';
+  if (!val) { toast(label + ' masih kosong', true); return; }
+  copyText(val, `${label} disalin!`);
+}
+
+// ===================== WO STATUS & SHARE ACTIONS =====================
+function shareGrupOffline(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  openTgGroupWithCopy(state.settings.links.grupOffline, buildShareOfflineText(o), 'Grup Khusus Order Offline SMS');
+}
+
+function setStatusBelumVisit(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.status = 'belum_visit';
+  saveState(); renderAll(); toast('Status dikembalikan ke Belum Visit');
+}
+
+function setStatusKendala(id, kendalaType) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.status = 'kendala';
+  o.kendalaType = kendalaType || 'estafet';
+  if (o.kendalaType === 'tanam_tiang' && !o.tanamTiangStage) o.tanamTiangStage = 'izin_belum';
+  saveState(); renderAll();
+  toast('Status kendala: ' + (KENDALA_LABELS[o.kendalaType] || o.kendalaType));
+}
+
+function setTanamTiangStage(id, stage) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.tanamTiangStage = stage;
+  saveState(); renderRadarWO();
+}
+
+function waIzinTanamTiang(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const text = `Halo Bapak/Ibu ${o.nama}, saya ${state.settings.salesCall} IndiHome. Info dari teknisi lokasi rumah perlu penambahan tiang agar kabel aman dan rapi. Mohon bantuannya untuk izin pemasangan tiang di sekitar lokasi (jika melewati lahan tetangga mohon dibantu koordinasi izinnya ya). Jika izin sudah clear, kabari saya agar langsung saya ajukan ke tim tanam tiang. Terima kasih 🙏`;
+  openWa(o.hp, text);
+}
+
+function laporGrupTanamTiang(id, isFollowUp) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const loc = (o.mapsLink || '').trim() || (o.coords || '-');
+  const head = isFollowUp ? 'Mohon bantuannya follow up progres Tanam Tiang rekan (sudah lapor, belum ditanam):' : 'Moban pengajuan Tanam Tiang rekan (Izin sudah CLEAR, foto bukti izin terlampir):';
+  const text = [
+    head,
+    `AOI: ${o.aoi || '-'}`,
+    `Nama: ${o.nama || '-'}`,
+    `Alamat: ${o.alamat || '-'}`,
+    `ODP: ${formatOdpLine(o)}`,
+    `Shareloc: ${loc}`,
+    `Sales: ${state.settings.salesName} (${state.settings.sfCode})`
+  ].join('\n');
+  openTgGroupWithCopy(state.settings.links.grupTanamTiang, text, 'Grup TANAM TIANG BANJAR (jangan lupa lampirkan foto bukti izin)');
+}
+
+function fuTlTeknis(id, who) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const kend = KENDALA_LABELS[o.kendalaType] || 'kendala lapangan';
+  const text = `Halo Mas, mohon bantuannya follow up order dengan kendala ${kend}:\nAOI: ${o.aoi || '-'}\nNama: ${o.nama || '-'}\nAlamat: ${o.alamat || '-'}\nODP: ${formatOdpLine(o)}\nTerima kasih Mas 🙏`;
+  openTgUser(who, text);
+}
+
+function dorongSpvSulis(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const text = `Halo Mbak Sulis, mohon bantuannya dorong visit teknisi ya. Tiang sudah selesai ditanam namun belum ada visit ulang:\nAOI: ${o.aoi || '-'}\nNama: ${o.nama || '-'}\nAlamat: ${o.alamat || '-'}\nODP: ${formatOdpLine(o)}\nTerima kasih Mbak 🙏`;
+  openTgUser('sulis', text);
+}
+
+function waMentokPelanggan(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const text = `Halo Bapak/Ibu ${o.nama}, saya ${state.settings.salesCall} IndiHome. Mohon maaf, setelah dicek teknisi di lapangan jaringan kabel/ODP di lokasi saat ini belum memungkinkan untuk penarikan (mentok). Kalau berkenan, kita ada alternatif layanan internet nirkabel (EZnet Wireless / Orbit) tanpa tarik kabel, atau jika belum cocok pengajuannya bisa saya bantu batalkan. Bagaimana baiknya Bapak/Ibu? 🙏`;
+  openWa(o.hp, text);
+}
+
+function waUpdatePelanggan(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const text = `Halo Bapak/Ibu ${o.nama}, saya ${state.settings.salesCall} IndiHome. Menginfokan pemasangan WiFi atas nama Bapak/Ibu sedang dalam proses koordinasi teknisi (${KENDALA_LABELS[o.kendalaType] || 'jadwal lanjutan'}). Akan saya kawal terus sampai aktif ya. Terima kasih 🙏`;
+  openWa(o.hp, text);
+}
+
+function waTanyaBayar(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const inet = o.noInternet ? `\nNo. Internet: *${o.noInternet}*` : '';
+  const text = `Halo Bapak/Ibu ${o.nama}, terima kasih sudah pasang IndiHome bersama ${state.settings.salesCall} 🙏${inet}\n\nUntuk kelancaran layanan, tagihan IndiHome bersifat pascabayar dengan batas pembayaran paling lambat setiap *tanggal 20*. Pembayaran bisa melalui *Virtual Account (BRI/BCA/Mandiri/BNI)*, *QRIS*, *aplikasi MyTelkomsel*, atau minimarket terdekat.\n\nJika butuh bantuan cek nominal atau panduan bayar, silakan balas chat ini ya.`;
+  openWa(o.hp, text);
+}
+
+function waMintaUlasan(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const link = (state.settings.links.mapsReview || '').trim();
+  const linkLine = link ? `\nLink ulasan: ${link}\n` : '\n(Cari di Google Maps: *Pasang WiFi IndiHome - Mas Rudi*)\n';
+  const text = `Halo Bapak/Ibu ${o.nama}, semoga WiFi IndiHome-nya lancar dan nyaman dipakai sekeluarga ya 🙏\n\nKalau pelayanan saya membantu, boleh minta tolong beri bintang 5 & ulasan singkat di Google Maps profil saya? Sangat berarti untuk membantu pekerjaan saya di lapangan:${linkLine}\nTerima kasih banyak Bapak/Ibu!`;
+  openWa(o.hp, text);
+}
+
+function waInstallMyTelkomsel(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const inet = o.noInternet ? `No. Internet Bapak/Ibu: *${o.noInternet}*\n` : '';
+  const text = `Halo Bapak/Ibu ${o.nama}, agar lebih mudah cek tagihan, bayar WiFi, atau lapor kendala jaringan kapan saja, yuk install aplikasi *MyTelkomsel* lalu tautkan nomor IndiHome-nya:\n${inet}\nAndroid (Play Store): ${state.settings.links.myTelkomselAndroid}\niPhone (App Store): ${state.settings.links.myTelkomselIos}\n\nKalau ada kendala saat login, kabari saya ya Bapak/Ibu 🙏`;
+  openWa(o.hp, text);
+}
+
+// ===================== MODAL: JAPRI TEKNISI =====================
+function openJapriModal(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  document.getElementById('japri-order-id').value = o.id;
+  const sel = document.getElementById('japri-tek-sel');
+  sel.innerHTML = `<option value="">-- Pilih Teknisi Tersimpan --</option>` +
+    state.technicians.map(t => `<option value="${esc(t.wa)}">${esc(t.name)} (${esc(t.area || '-')}) — ${esc(t.wa)}</option>`).join('');
+  document.getElementById('japri-tek-wa').value = '';
+  document.getElementById('japri-preview').textContent = buildJapriTeknisiText(o);
+  openModal('modal-japri');
+}
+function onSelectJapriTek() {
+  document.getElementById('japri-tek-wa').value = document.getElementById('japri-tek-sel').value || '';
+}
+function sendJapriTek(mode) {
+  const text = document.getElementById('japri-preview').textContent;
+  const wa = document.getElementById('japri-tek-wa').value.trim();
+  if (mode === 'wa') {
+    openWa(wa, text);
+  } else {
+    copyText(text, 'Teks disalin! Membuka Telegram...');
+    window.open(`https://t.me/share/url?url=&text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+}
+
+// ===================== MODAL: SUDAH PS =====================
+function openPsModal(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  document.getElementById('ps-order-id').value = o.id;
+  document.getElementById('ps-order-info').textContent = `${o.nama} • AOI: ${o.aoi || '-'} • ${o.packageName}`;
+  document.getElementById('ps-date').value = o.psDate || todayISO();
+  document.getElementById('ps-noinet').value = o.noInternet || '';
+  openModal('modal-ps');
+}
+function confirmMarkPS() {
+  const id = document.getElementById('ps-order-id').value;
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.status = 'sudah_ps';
+  o.psDate = document.getElementById('ps-date').value || todayISO();
+  o.noInternet = document.getElementById('ps-noinet').value.trim();
+  if (!o.billsPaid) o.billsPaid = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false };
+  saveState();
+  closeModal('modal-ps');
+  renderAll();
+  toast('✅ Status diperbarui: Sudah PS! Otomatis masuk Radar Kawal Bill 1–6.');
+}
+
+// ===================== MODAL: CANCEL AO / GANTI PAKET =====================
+function openCancelModal(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  document.getElementById('can-order-id').value = o.id;
+  document.getElementById('can-order-info').textContent = `${o.nama} • AOI: ${o.aoi || '-'} • ${o.packageName}`;
+  document.getElementById('can-wf-done').checked = !!o.workfallDone;
+  document.getElementById('can-reason-sel').value = 'salah paket';
+  document.getElementById('can-reason-custom').value = '';
+  document.getElementById('can-reason-custom').classList.add('hidden');
+  setCancelStage(o.cancelStage || 'baru_input');
+  openModal('modal-cancel');
+}
+
+function setCancelStage(stage) {
+  ui.cancelStage = stage;
+  document.getElementById('can-seg-1').classList.toggle('active', stage === 'baru_input');
+  document.getElementById('can-seg-2').classList.toggle('active', stage === 'sudah_teknisi');
+  document.getElementById('can-workfall-box').classList.toggle('hidden', stage !== 'sudah_teknisi');
+  document.getElementById('can-moban-title').textContent = stage === 'sudah_teknisi'
+    ? 'Tahap 2 — Japri Moban Cancel (Keterangan: sudah di-workfall)'
+    : 'Japri Moban Cancel (Mbak Meylin / Mbak Eka)';
+  renderCancelPreviews();
+}
+
+function getCancelReason() {
+  const sel = document.getElementById('can-reason-sel').value;
+  const cust = document.getElementById('can-reason-custom');
+  if (sel === 'custom') {
+    cust.classList.remove('hidden');
+    return cust.value.trim() || 'revisi order';
+  }
+  cust.classList.add('hidden');
+  return sel;
+}
+
+function renderCancelPreviews() {
+  const id = document.getElementById('can-order-id').value;
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  const reason = getCancelReason();
+
+  // Workfall preview (Kondisi 2 - Tahap 1)
+  document.getElementById('can-wf-preview').textContent = [
+    `Halo Mas, mohon bantuannya workfall AOI berikut (${reason}):`,
+    `AOI: ${o.aoi || '-'}`,
+    `Atas nama: ${o.nama || '-'}`,
+    `Alamat: ${o.alamat || '-'}`,
+    `Terima kasih Mas 🙏`
+  ].join('\n');
+
+  // Moban cancel preview (Japri langsung ke Mbak Meylin / Mbak Eka)
+  const suffix = ui.cancelStage === 'sudah_teknisi' ? ' — sudah di-workfall' : '';
+  document.getElementById('can-moban-preview').textContent = [
+    `Moban cancel rekan, ${reason}${suffix}`,
+    `AOI: ${o.aoi || '-'}`,
+    `Atas nama: ${o.nama || '-'}`
+  ].join('\n');
+}
+
+function toggleWorkfallDone() {
+  const id = document.getElementById('can-order-id').value;
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.workfallDone = document.getElementById('can-wf-done').checked;
+  saveState();
+}
+
+function sendCancelWorkfall(who) {
+  const txt = document.getElementById('can-wf-preview').textContent;
+  openTgUser(who, txt);
+}
+
+function sendCancelMoban(who) {
+  const txt = document.getElementById('can-moban-preview').textContent;
+  openTgUser(who, txt);
+}
+
+function finalizeCancelOrder(andDuplicate) {
+  const id = document.getElementById('can-order-id').value;
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  o.status = 'cancel_ao';
+  o.cancelStage = ui.cancelStage;
+  o.cancelReason = getCancelReason();
+  o.workfallDone = ui.cancelStage === 'sudah_teknisi' ? document.getElementById('can-wf-done').checked : false;
+  saveState();
+  closeModal('modal-cancel');
+  renderAll();
+  if (andDuplicate) {
+    duplicateForReinput(o.id);
+  } else {
+    toast('Order ditandai Cancel AO (dikeluarkan dari hitungan KPI & fee downline).');
+  }
+}
+
+function duplicateForReinput(oldId) {
+  const o = state.orders.find(x => x.id === oldId);
+  if (!o) return;
+  openOrderModal(null, o);
+  toast('Data pelanggan diduplikasi! Tinggal pilih paket baru & isi AOI baru.');
+}
+
+// ===================== MODAL: INPUT / EDIT ORDER =====================
+function populateOrderPkgDropdown(selectedId) {
+  const sel = document.getElementById('ord-pkg');
+  sel.innerHTML = state.packages.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.nama)} — ${formatRp(p.tarifNet)}</option>`
+  ).join('');
+  if (selectedId && state.packages.some(p => p.id === selectedId)) {
+    sel.value = selectedId;
+  } else if (state.packages.some(p => p.id === 'od_20')) {
+    sel.value = 'od_20';
+  }
+  onOrderPkgChange(true);
+}
+
+function populateDownlineSelect() {
+  const sel = document.getElementById('ord-dl-select');
+  sel.innerHTML = `<option value="">-- Ketik Baru / Pilih Downline Langganan --</option>` +
+    state.downlines.map(d => `<option value="${esc(d.id)}">${esc(d.name)} (${esc(d.wa || '-')}) ${d.norek ? '• ' + esc(d.bank || '') + ' ' + esc(d.norek) : ''}</option>`).join('');
+}
+
+function openOrderModal(editId, cloneFrom) {
+  populateDownlineSelect();
+  const isEdit = !!editId;
+  const src = isEdit ? state.orders.find(x => x.id === editId) : (cloneFrom || null);
+
+  document.getElementById('order-modal-title').textContent = isEdit ? '✏️ Edit Order' : (cloneFrom ? '♻️ Input Ulang (Duplikasi)' : '＋ Input Order Baru');
+  document.getElementById('ord-id').value = isEdit ? src.id : '';
+
+  setOrderType(src ? src.type : 'PSB');
+  setOrderSource(src ? src.source : 'Sendiri');
+
+  document.getElementById('ord-dl-select').value = (src && src.downlineId) || '';
+  document.getElementById('ord-dl-nama').value = (src && src.downlineName) || '';
+  document.getElementById('ord-dl-wa').value = (src && src.downlineWa) || '';
+  document.getElementById('ord-dl-bank').value = (src && src.downlineBank) || '';
+  document.getElementById('ord-dl-norek').value = (src && src.downlineNorek) || '';
+  document.getElementById('ord-dl-save').checked = false;
+
+  document.getElementById('ord-maps').value = (src && src.mapsLink) || '';
+  document.getElementById('ord-coords').value = (src && src.coords) || '';
+  document.getElementById('ord-sto').value = (src && src.stoNearest) || '';
+  document.getElementById('ord-odp').value = (src && src.odp) || '';
+  document.getElementById('ord-odp-dist').value = (src && src.odpDistM != null) ? src.odpDistM : '';
+  document.getElementById('ord-odp-alt').value = (src && src.odpAlt) || '';
+
+  document.getElementById('ord-aoi').value = isEdit ? (src.aoi || '') : '';
+  document.getElementById('ord-wilayah').value = (src && src.wilayah) || 'Banjarnegara';
+  document.getElementById('ord-nama').value = (src && src.nama) || '';
+  document.getElementById('ord-alamat').value = (src && src.alamat) || '';
+  document.getElementById('ord-email').value = (src && src.email) || '';
+  document.getElementById('ord-hp').value = (src && src.hp) || '';
+  document.getElementById('ord-month').value = (src && src.orderMonth) || currentYYYYMM();
+  document.getElementById('ord-notes').value = (src && src.notes) || '';
+
+  populateOrderPkgDropdown(src ? src.packageId : null);
+  if (isEdit && src.source === 'Downline') {
+    document.getElementById('ord-dl-fee').value = src.downlineFee || 0;
+  }
+
+  document.getElementById('ord-maps-status').textContent = 'Link asli disimpan untuk teknisi; koordinat (Lat, Long) otomatis disiapkan untuk Digipos.';
+  openModal('modal-order');
+}
+
+function setOrderType(t) {
+  ui.orderType = t;
+  document.getElementById('seg-psb').classList.toggle('active', t === 'PSB');
+  document.getElementById('seg-culok').classList.toggle('active', t === 'Culok');
+}
+
+function setOrderSource(s) {
+  ui.orderSource = s;
+  document.getElementById('seg-sendiri').classList.toggle('active', s === 'Sendiri');
+  document.getElementById('seg-downline').classList.toggle('active', s === 'Downline');
+  document.getElementById('ord-downline-box').classList.toggle('hidden', s !== 'Downline');
+  if (s === 'Downline') onOrderPkgChange(false);
+}
+
+function pickSavedDownline() {
+  const id = document.getElementById('ord-dl-select').value;
+  const d = state.downlines.find(x => x.id === id);
+  if (!d) return;
+  document.getElementById('ord-dl-nama').value = d.name || '';
+  document.getElementById('ord-dl-wa').value = d.wa || '';
+  document.getElementById('ord-dl-bank').value = d.bank || '';
+  document.getElementById('ord-dl-norek').value = d.norek || '';
+}
+
+function onOrderPkgChange(keepManualFee) {
+  const pkgId = document.getElementById('ord-pkg').value;
+  const pkg = state.packages.find(p => p.id === pkgId);
+  if (!pkg) return;
+  document.getElementById('ord-pkg-info').textContent = `Tarif Net: ${formatRp(pkg.tarifNet)} • Sales Fee Asli: ${formatRp(pkg.salesFee)} • Patokan Fee Downline: ${formatRp(pkg.downlineFee)}`;
+  if (!keepManualFee || !document.getElementById('ord-dl-fee').value) {
+    document.getElementById('ord-dl-fee').value = pkg.downlineFee || 0;
+  }
+}
+
+function applyResolvedCoords(lat, lng) {
+  const coordsStr = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  document.getElementById('ord-coords').value = coordsStr;
+  const sto = findNearestSTO(lat, lng);
+  if (sto) document.getElementById('ord-sto').value = `${sto.name} (~${sto.distKm} km)`;
+
+  const odps = findNearestODPs(lat, lng);
+  if (odps.length > 0) {
+    document.getElementById('ord-odp').value = odps[0].name;
+    document.getElementById('ord-odp-dist').value = odps[0].distM;
+    if (odps.length > 1) document.getElementById('ord-odp-alt').value = `${odps[1].name} (~${odps[1].distM} m)`;
+    document.getElementById('ord-maps-status').textContent = `✅ Koordinat terbaca! ODP terdekat otomatis ditemukan: ${odps[0].name} (~${odps[0].distM} m).`;
+  } else {
+    document.getElementById('ord-maps-status').textContent = `✅ Koordinat terbaca (${coordsStr}) & STO terdekat terisi. (Import KML ODP di Pengaturan untuk auto-cari ODP).`;
+  }
+}
+
+function onManualCoordsChange() {
+  const c = parseCoordsString(document.getElementById('ord-coords').value);
+  if (c) applyResolvedCoords(c.lat, c.lng);
+}
+
+async function resolveMapsLink() {
+  const raw = document.getElementById('ord-maps').value.trim();
+  const statusEl = document.getElementById('ord-maps-status');
+  if (!raw) { toast('Tempel link Maps atau koordinat dulu', true); return; }
+
+  // 1. Cek langsung di client jika sudah koordinat atau URL panjang
+  const direct = parseCoordsString(raw);
+  if (direct && !/goo\.gl|g\.co/i.test(raw)) {
+    applyResolvedCoords(direct.lat, direct.lng);
+    toast('Koordinat terbaca!');
+    return;
+  }
+
+  // 2. Panggil Netlify Function untuk pecah link pendek maps.app.goo.gl
+  const btn = document.getElementById('btn-resolve-maps');
+  btn.disabled = true; btn.textContent = '⏳...';
+  statusEl.textContent = 'Sedang membaca link pendek Maps via Netlify Function...';
+
+  try {
+    const res = await fetch('/.netlify/functions/resolve-maps?url=' + encodeURIComponent(raw));
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Gagal membaca link Maps');
+    }
+    if (data.originalUrl) document.getElementById('ord-maps').value = data.originalUrl;
+    applyResolvedCoords(Number(data.lat), Number(data.lng));
+    toast('✅ Koordinat berhasil dibaca!');
+  } catch (err) {
+    statusEl.textContent = '⚠️ ' + (err.message || 'Pastikan aplikasi sudah di-deploy di Netlify dengan Function aktif, atau tempel koordinat manual.');
+    toast('Gagal baca otomatis — bisa tempel koordinat manual', true);
+  } finally {
+    btn.disabled = false; btn.textContent = '⚡ Baca';
+  }
+}
+
+function saveOrder() {
+  const editId = document.getElementById('ord-id').value;
+  const nama = document.getElementById('ord-nama').value.trim();
+  if (!nama) { toast('Nama pelanggan wajib diisi', true); return; }
+
+  const pkgId = document.getElementById('ord-pkg').value;
+  const pkg = state.packages.find(p => p.id === pkgId) || state.packages[0];
+  const coords = document.getElementById('ord-coords').value.trim();
+  const parsedC = parseCoordsString(coords);
+
+  let dlId = document.getElementById('ord-dl-select').value;
+  const dlName = document.getElementById('ord-dl-nama').value.trim();
+  const dlWa = document.getElementById('ord-dl-wa').value.trim();
+  const dlBank = document.getElementById('ord-dl-bank').value.trim();
+  const dlNorek = document.getElementById('ord-dl-norek').value.trim();
+  const dlFee = ui.orderSource === 'Downline' ? (Number(document.getElementById('ord-dl-fee').value) || 0) : 0;
+
+  if (ui.orderSource === 'Downline' && document.getElementById('ord-dl-save').checked && dlName) {
+    const existing = state.downlines.find(d => d.name.toLowerCase() === dlName.toLowerCase());
+    if (existing) {
+      existing.wa = dlWa || existing.wa;
+      existing.bank = dlBank || existing.bank;
+      existing.norek = dlNorek || existing.norek;
+      dlId = existing.id;
+    } else {
+      const nd = { id: uid('dl'), name: dlName, wa: dlWa, bank: dlBank, norek: dlNorek };
+      state.downlines.push(nd);
+      dlId = nd.id;
+    }
+  }
+
+  if (editId) {
+    const o = state.orders.find(x => x.id === editId);
+    if (!o) return;
+    Object.assign(o, {
+      type: ui.orderType,
+      source: ui.orderSource,
+      downlineId: ui.orderSource === 'Downline' ? dlId : '',
+      downlineName: ui.orderSource === 'Downline' ? dlName : '',
+      downlineWa: ui.orderSource === 'Downline' ? dlWa : '',
+      downlineBank: ui.orderSource === 'Downline' ? dlBank : '',
+      downlineNorek: ui.orderSource === 'Downline' ? dlNorek : '',
+      downlineFee: dlFee,
+      aoi: document.getElementById('ord-aoi').value.trim(),
+      nama,
+      alamat: document.getElementById('ord-alamat').value.trim(),
+      wilayah: document.getElementById('ord-wilayah').value,
+      email: document.getElementById('ord-email').value.trim(),
+      hp: document.getElementById('ord-hp').value.trim(),
+      mapsLink: document.getElementById('ord-maps').value.trim(),
+      coords,
+      lat: parsedC ? parsedC.lat : null,
+      lng: parsedC ? parsedC.lng : null,
+      stoNearest: document.getElementById('ord-sto').value.trim(),
+      odp: document.getElementById('ord-odp').value.trim(),
+      odpDistM: document.getElementById('ord-odp-dist').value.trim(),
+      odpAlt: document.getElementById('ord-odp-alt').value.trim(),
+      packageId: pkg.id,
+      packageName: pkg.nama,
+      tarifNet: pkg.tarifNet,
+      salesFee: pkg.salesFee,
+      orderMonth: document.getElementById('ord-month').value || currentYYYYMM(),
+      notes: document.getElementById('ord-notes').value.trim()
+    });
+    toast('Perubahan order disimpan!');
+  } else {
+    const newId = uid('wo');
+    state.orders.unshift({
+      id: newId,
+      createdAt: new Date().toISOString(),
+      orderMonth: document.getElementById('ord-month').value || currentYYYYMM(),
+      type: ui.orderType,
+      source: ui.orderSource,
+      downlineId: ui.orderSource === 'Downline' ? dlId : '',
+      downlineName: ui.orderSource === 'Downline' ? dlName : '',
+      downlineWa: ui.orderSource === 'Downline' ? dlWa : '',
+      downlineBank: ui.orderSource === 'Downline' ? dlBank : '',
+      downlineNorek: ui.orderSource === 'Downline' ? dlNorek : '',
+      downlineFee: dlFee,
+      downlinePaid: false,
+      downlinePaidAt: null,
+      aoi: document.getElementById('ord-aoi').value.trim(),
+      nama,
+      alamat: document.getElementById('ord-alamat').value.trim(),
+      wilayah: document.getElementById('ord-wilayah').value,
+      email: document.getElementById('ord-email').value.trim(),
+      hp: document.getElementById('ord-hp').value.trim(),
+      mapsLink: document.getElementById('ord-maps').value.trim(),
+      coords,
+      lat: parsedC ? parsedC.lat : null,
+      lng: parsedC ? parsedC.lng : null,
+      stoNearest: document.getElementById('ord-sto').value.trim(),
+      odp: document.getElementById('ord-odp').value.trim(),
+      odpDistM: document.getElementById('ord-odp-dist').value.trim(),
+      odpAlt: document.getElementById('ord-odp-alt').value.trim(),
+      packageId: pkg.id,
+      packageName: pkg.nama,
+      tarifNet: pkg.tarifNet,
+      salesFee: pkg.salesFee,
+      status: 'belum_visit',
+      kendalaType: '',
+      tanamTiangStage: 'izin_belum',
+      notes: document.getElementById('ord-notes').value.trim(),
+      psDate: '',
+      noInternet: '',
+      billsPaid: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false },
+      cancelReason: '',
+      cancelStage: '',
+      workfallDone: false
+    });
+    // Buka otomatis asisten salin Digipos untuk order yang baru disimpan
+    ui.openDigiposIds[newId] = true;
+    toast('✅ Order baru ditambahkan! Asisten Salin Digipos siap digunakan.');
+  }
+
+  saveState();
+  closeModal('modal-order');
+  renderAll();
+}
+
+function deleteOrder(id) {
+  if (!confirm('Hapus data order ini permanen?')) return;
+  state.orders = state.orders.filter(x => x.id !== id);
+  saveState(); renderAll(); toast('Order dihapus');
+}
+
+// ===================== TAB 2: RADAR KAWAL BILL 1-6 =====================
+function renderKawal() {
+  const indBtn = document.getElementById('kawal-btn-indiana');
+  indBtn.href = state.settings.links.newIndiana || 'https://indiana-web.com/login';
+  const finBtn = document.getElementById('kawal-btn-finpay');
+  if (state.settings.links.finpay) {
+    finBtn.href = state.settings.links.finpay;
+    finBtn.classList.remove('hidden');
+  } else {
+    finBtn.classList.add('hidden');
+  }
+
+  const psOrders = state.orders.filter(o => o.status === 'sudah_ps').map(o => ({
+    order: o,
+    age: calcBillAge(o.psDate)
+  }));
+
+  const active16 = psOrders.filter(x => x.age <= 6);
+  const rawan = active16.filter(x => x.age <= 2);
+  const insentif = active16.filter(x => x.age >= 3 && x.age <= 6);
+  const unpaidNow = active16.filter(x => !(x.order.billsPaid && x.order.billsPaid[x.age]));
+  const lulus = psOrders.filter(x => x.age > 6);
+
+  document.getElementById('kawal-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-label">🚨 Rawan (B1–B2)</div><div class="stat-val" style="color:var(--primary)">${rawan.length}</div></div>
+    <div class="stat-box"><div class="stat-label">🛡️ Insentif (B3–B6)</div><div class="stat-val" style="color:var(--blue)">${insentif.length}</div></div>
+    <div class="stat-box"><div class="stat-label">⏳ Blm Lunas Bln Ini</div><div class="stat-val" style="color:var(--amber)">${unpaidNow.length}</div></div>
+    <div class="stat-box"><div class="stat-label">🎓 Lulus (>6 Bln)</div><div class="stat-val" style="color:var(--green)">${lulus.length}</div></div>
+  `;
+
+  const pills = [
+    { id: 'all', label: `Semua B1–B6 (${active16.length})` },
+    { id: 'rawan', label: `🚨 Rawan B1–B2 (${rawan.length})` },
+    { id: 'insentif', label: `🛡️ Insentif B3–B6 (${insentif.length})` },
+    { id: 'unpaid', label: `Belum Lunas (${unpaidNow.length})` },
+    { id: 'lulus', label: `🎓 Lulus (>6 Bln) (${lulus.length})` }
+  ];
+  document.getElementById('kawal-pills').innerHTML = pills.map(p =>
+    `<button class="pill ${ui.kawalFilter === p.id ? 'active' : ''}" onclick="setKawalFilter('${p.id}')">${p.label}</button>`
+  ).join('');
+
+  let list = active16;
+  if (ui.kawalFilter === 'rawan') list = rawan;
+  else if (ui.kawalFilter === 'insentif') list = insentif;
+  else if (ui.kawalFilter === 'unpaid') list = unpaidNow;
+  else if (ui.kawalFilter === 'lulus') list = lulus;
+
+  // Prioritaskan Zona Rawan B1-B2 & yang belum lunas & order downline di paling atas
+  list.sort((a, b) => {
+    const aUnp = (a.age <= 6 && !(a.order.billsPaid && a.order.billsPaid[a.age])) ? 0 : 1;
+    const bUnp = (b.age <= 6 && !(b.order.billsPaid && b.order.billsPaid[b.age])) ? 0 : 1;
+    if (aUnp !== bUnp) return aUnp - bUnp;
+    if (a.age !== b.age) return a.age - b.age;
+    return (b.order.source === 'Downline' ? 1 : 0) - (a.order.source === 'Downline' ? 1 : 0);
+  });
+
+  const box = document.getElementById('kawal-list');
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">Belum ada pelanggan pada kategori ini.<br/>Pelanggan yang ditandai <b>Sudah PS</b> otomatis muncul di sini untuk dikawal Bill 1–6.</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(({ order: o, age }) => {
+    const isRawan = age <= 2;
+    const isLulus = age > 6;
+    const paidMap = o.billsPaid || {};
+    const cells = [1, 2, 3, 4, 5, 6].map(b => {
+      const paid = !!paidMap[b];
+      const isCurr = b === age;
+      const cls = `bill-cell ${paid ? 'paid' : ''} ${isCurr ? 'current' : ''} ${b <= 2 && !paid ? 'danger' : ''}`;
+      return `<div class="${cls}" onclick="toggleBillPaid('${o.id}',${b})">B${b}<br/>${paid ? '✓' : '·'}</div>`;
+    }).join('');
+
+    return `
+      <div class="card ${isLulus ? 'card-ok' : (isRawan ? 'card-danger' : 'card-info')}">
+        <div class="row-between">
+          <div class="row" style="gap:5px">
+            ${isLulus
+              ? `<span class="badge b-green">🎓 Lulus Kawal (Bln ${age})</span>`
+              : (isRawan
+                ? `<span class="badge b-red">🚨 RAWAN POTONG GAJI • Bill ${age}</span>`
+                : `<span class="badge b-blue">🛡️ Kawal Insentif • Bill ${age}</span>`)}
+            ${o.source === 'Downline' ? `<span class="badge b-amber">⚠️ Order Downline (${esc(o.downlineName || '-')})</span>` : ''}
+          </div>
+          <span class="muted">PS: ${esc(o.psDate || '-')}</span>
+        </div>
+
+        <div style="font-weight:800;font-size:15px;margin-top:6px">${esc(o.nama)}</div>
+        <div class="muted">${esc(o.packageName)} • Tagihan: <b style="color:var(--text)">${formatRp(o.tarifNet)}</b></div>
+
+        <div class="row" style="margin-top:6px">
+          <input type="text" value="${esc(o.noInternet || '')}" placeholder="Isi No. Internet..." style="flex:1;padding:6px 8px;font-size:12.5px" onchange="updateNoInternet('${o.id}', this.value)" />
+          <button class="btn btn-sm btn-soft-blue" onclick="copyNoInternet('${o.id}')">📋 Salin No. Inet</button>
+        </div>
+
+        <div class="bill-grid">${cells}</div>
+
+        <div class="row">
+          <button class="btn btn-sm btn-green" onclick="waIngatkanBayar('${o.id}', ${Math.min(age, 6)})">💬 WA Ingatkan Bayar (B${Math.min(age, 6)})</button>
+          <a class="btn btn-sm" href="${esc(state.settings.links.newIndiana || 'https://indiana-web.com/login')}" target="_blank" rel="noopener">↗ Cek Indiana</a>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function setKawalFilter(f) { ui.kawalFilter = f; renderKawal(); }
+function toggleBillPaid(orderId, billNum) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  if (!o.billsPaid) o.billsPaid = {};
+  o.billsPaid[billNum] = !o.billsPaid[billNum];
+  saveState(); renderKawal(); renderShortcutsAndBanner();
+}
+function updateNoInternet(orderId, val) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  o.noInternet = val.trim();
+  saveState(); toast('No. Internet diperbarui');
+}
+function copyNoInternet(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o || !o.noInternet) { toast('No. Internet masih kosong', true); return; }
+  copyText(o.noInternet, 'No. Internet disalin! Siap ditempel di New Indiana / Finpay.');
+}
+function waIngatkanBayar(orderId, billNum) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  const inet = o.noInternet ? `No. Internet: *${o.noInternet}*\n` : '';
+  const text = `Halo Bapak/Ibu ${o.nama}, saya ${state.settings.salesCall} IndiHome. Mengingatkan dengan hormat untuk tagihan WiFi IndiHome bulan ke-${billNum} (estimasi ${formatRp(o.tarifNet)}).\n${inet}Batas pembayaran paling lambat *tanggal 20* agar layanan tetap lancar dan tidak terisolir.\n\nPembayaran praktis melalui *Virtual Account*, *QRIS*, *MyTelkomsel*, atau minimarket terdekat. Jika sudah membayar, mohon abaikan pesan ini. Terima kasih banyak 🙏`;
+  openWa(o.hp, text);
+}
+
+// ===================== TAB 3: GAJI, KPI & DOWNLINE =====================
+function renderGaji() {
+  const months = new Set([currentYYYYMM()]);
+  state.orders.forEach(o => { if (o.orderMonth) months.add(o.orderMonth); });
+  const sortedMonths = [...months].sort().reverse();
+  const sel = document.getElementById('gaji-month-filter');
+  sel.innerHTML = `<option value="all">Semua Bulan</option>` +
+    sortedMonths.map(m => `<option value="${m}">${formatMonthID(m)}</option>`).join('');
+  sel.value = ui.gajiMonth;
+
+  const list = state.orders.filter(o => {
+    if (o.status === 'cancel_ao') return false;
+    if (ui.gajiMonth !== 'all' && o.orderMonth !== ui.gajiMonth) return false;
+    return true;
+  });
+
+  const psList = list.filter(o => o.status === 'sudah_ps');
+  const grossPs = psList.reduce((s, o) => s + (Number(o.salesFee) || 0), 0);
+  const potentialAll = list.reduce((s, o) => s + (Number(o.salesFee) || 0), 0);
+
+  const dlOrdersAll = list.filter(o => o.source === 'Downline');
+  const dlOrdersPs = psList.filter(o => o.source === 'Downline');
+  const totalDlFeePs = dlOrdersPs.reduce((s, o) => s + (Number(o.downlineFee) || 0), 0);
+  const dlUnpaidTotal = dlOrdersAll.filter(o => !o.downlinePaid).reduce((s, o) => s + (Number(o.downlineFee) || 0), 0);
+  const netMasRudi = grossPs - totalDlFeePs;
+
+  const target = Number(state.settings.kpiTarget) || 4500000;
+  const pct = Math.min(100, Math.round((grossPs / target) * 100));
+
+  document.getElementById('gaji-kpi-card').innerHTML = `
+    <div class="row-between">
+      <div>
+        <div class="muted">Progres Target KPI Sales Fee (Sudah PS)</div>
+        <div style="font-size:19px;font-weight:800">${formatRp(grossPs)} <span class="muted">/ ${formatRp(target)} (${pct}%)</span></div>
+      </div>
+      <span class="badge ${pct >= 100 ? 'b-green' : 'b-amber'}">${psList.length} PS Aktif</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+    <div class="grid-3" style="margin-top:8px">
+      <div class="stat-box"><div class="stat-label">Estimasi Bersih Mas Rudi</div><div class="stat-val" style="color:var(--green)">${formatRp(netMasRudi)}</div></div>
+      <div class="stat-box"><div class="stat-label">Potensi Semua WO Aktif</div><div class="stat-val" style="color:var(--blue)">${formatRp(potentialAll)}</div></div>
+      <div class="stat-box"><div class="stat-label">Fee Downline Blm Bayar</div><div class="stat-val" style="color:var(--amber)">${formatRp(dlUnpaidTotal)}</div></div>
+    </div>
+  `;
+
+  const unpCount = dlOrdersAll.filter(o => !o.downlinePaid).length;
+  const paidCount = dlOrdersAll.filter(o => o.downlinePaid).length;
+  const pArr = [
+    { id: 'all', label: `Semua (${dlOrdersAll.length})` },
+    { id: 'unpaid', label: `Belum Dibayar (${unpCount})` },
+    { id: 'paid', label: `Sudah Dibayar (${paidCount})` }
+  ];
+  document.getElementById('dl-pay-pills').innerHTML = pArr.map(p =>
+    `<button class="pill ${ui.dlPayFilter === p.id ? 'active' : ''}" onclick="setDlPayFilter('${p.id}')">${p.label}</button>`
+  ).join('');
+
+  let dlFiltered = dlOrdersAll.filter(o => {
+    if (ui.dlPayFilter === 'unpaid') return !o.downlinePaid;
+    if (ui.dlPayFilter === 'paid') return !!o.downlinePaid;
+    return true;
+  });
+
+  const box = document.getElementById('dl-orders-list');
+  if (!dlFiltered.length) {
+    box.innerHTML = `<div class="empty">Belum ada transaksi dari Downline / Teknisi pada periode ini.</div>`;
+    return;
+  }
+
+  box.innerHTML = dlFiltered.map(o => `
+    <div class="card ${o.downlinePaid ? 'card-ok' : 'card-warn'}">
+      <div class="row-between">
+        <div>
+          <span class="badge ${o.downlinePaid ? 'b-green' : 'b-amber'}">${o.downlinePaid ? '✅ Sudah Dibayar' : '⏳ Belum Dibayar'}</span>
+          <span class="badge ${o.status === 'sudah_ps' ? 'b-cyan' : 'b-muted'}">${o.status === 'sudah_ps' ? 'Sudah PS' : 'Proses WO'}</span>
+        </div>
+        <div style="font-weight:800;font-size:15px;color:var(--amber)">${formatRp(o.downlineFee)}</div>
+      </div>
+
+      <div style="font-weight:800;margin-top:6px">🤝 ${esc(o.downlineName || 'Downline')} <span class="muted">(${esc(o.downlineWa || '-')})</span></div>
+      <div style="font-size:13px;margin-top:2px">Pelanggan: <b>${esc(o.nama)}</b> • ${esc(o.packageName)}</div>
+      <div class="muted">Bulan Order: <b>${formatMonthID(o.orderMonth)}</b> • Bersih Mas Rudi: <b>${formatRp((Number(o.salesFee)||0) - (Number(o.downlineFee)||0))}</b></div>
+
+      <div class="grid-2" style="margin-top:6px">
+        <input type="text" value="${esc(o.downlineBank || '')}" placeholder="Bank / E-Wallet" style="padding:6px 8px;font-size:12px" onchange="updateOrderDlRek('${o.id}','bank',this.value)" />
+        <input type="text" value="${esc(o.downlineNorek || '')}" placeholder="No. Rekening Downline" style="padding:6px 8px;font-size:12px" onchange="updateOrderDlRek('${o.id}','norek',this.value)" />
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-sm btn-soft-blue" onclick="waMintaRekening('${o.id}')">1️⃣ Minta No. Rekening</button>
+        <button class="btn btn-sm btn-green" onclick="waKirimBuktiTf('${o.id}')">2️⃣ Kirim Info / Bukti TF</button>
+        <button class="btn btn-sm ${o.downlinePaid ? '' : 'btn-amber'}" onclick="toggleDlPaid('${o.id}')">
+          ${o.downlinePaid ? '↩️ Batal Lunas' : '✅ Tandai Lunas'}
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function setDlPayFilter(f) { ui.dlPayFilter = f; renderGaji(); }
+function updateOrderDlRek(orderId, field, val) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  if (field === 'bank') o.downlineBank = val.trim();
+  if (field === 'norek') o.downlineNorek = val.trim();
+  // Sinkronkan juga ke downline langganan jika terhubung
+  if (o.downlineId) {
+    const dl = state.downlines.find(d => d.id === o.downlineId);
+    if (dl) {
+      if (field === 'bank') dl.bank = val.trim();
+      if (field === 'norek') dl.norek = val.trim();
+    }
+  }
+  saveState(); toast('Info rekening disimpan');
+}
+
+function waMintaRekening(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  const text = `Halo Mas/Mbak ${o.downlineName || ''}, untuk fee pemasangan IndiHome atas nama *${o.nama}* (${o.packageName}, order ${formatMonthID(o.orderMonth)}) sebesar *${formatRp(o.downlineFee)}* sudah siap saya transfer. Boleh minta nomor rekening atau e-wallet-nya ya? Terima kasih 🙏`;
+  openWa(o.downlineWa, text);
+}
+
+function waKirimBuktiTf(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  const rekInfo = o.downlineNorek ? `\nTujuan: ${o.downlineBank || ''} ${o.downlineNorek}` : '';
+  const text = `Halo Mas/Mbak ${o.downlineName || ''}, fee referensi IndiHome sudah saya transfer ya (bukti transfer terlampir) 🙏\n\n• Atas Nama Pelanggan: *${o.nama}*\n• Paket: *${o.packageName}*\n• Bulan Input/Order: *${formatMonthID(o.orderMonth)}*\n• Nominal Fee: *${formatRp(o.downlineFee)}*${rekInfo}\n\nTerima kasih kerja samanya, ditunggu referensi berikutnya!`;
+  openWa(o.downlineWa, text);
+}
+
+function toggleDlPaid(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o) return;
+  o.downlinePaid = !o.downlinePaid;
+  o.downlinePaidAt = o.downlinePaid ? new Date().toISOString() : null;
+  saveState(); renderAll();
+  toast(o.downlinePaid ? '✅ Fee downline ditandai Sudah Dibayar!' : 'Status dikembalikan ke Belum Dibayar');
+}
+
+// ===================== TAB 4: LAPORAN SORE, CTB, ZOOM =====================
+function renderLaporan() {
+  document.querySelectorAll('#lap-subtabs .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.sub === ui.lapSub);
+  });
+  ['sore', 'ctb', 'zoom'].forEach(s => {
+    document.getElementById('sub-' + s).classList.toggle('hidden', ui.lapSub !== s);
+  });
+
+  if (ui.lapSub === 'sore') renderLapSore();
+  else if (ui.lapSub === 'ctb') renderCtb();
+  else if (ui.lapSub === 'zoom') renderZoom();
+}
+
+function renderLapSore() {
+  if (!document.getElementById('lap-date').value) document.getElementById('lap-date').value = todayISO();
+
+  document.getElementById('lap-kegiatan-chips').innerHTML = KEGIATAN_OPTS.map(k =>
+    `<div class="chip ${ui.lapKegiatan.includes(k) ? 'selected' : ''}" onclick="toggleLapChip('lapKegiatan','${esc(k)}')">${esc(k)}</div>`
+  ).join('');
+  document.getElementById('lap-wilayah-chips').innerHTML = WILAYAH_OPTS.map(w =>
+    `<div class="chip ${ui.lapWilayah.includes(w) ? 'selected' : ''}" onclick="toggleLapChip('lapWilayah','${esc(w)}')">${esc(w)}</div>`
+  ).join('');
+  document.getElementById('lap-komp-chips').innerHTML = KOMPETITOR_OPTS.map(c =>
+    `<div class="chip ${ui.lapKomp.includes(c) ? 'selected' : ''}" onclick="toggleLapChip('lapKomp','${esc(c)}')">${esc(c)}</div>`
+  ).join('');
+
+  updateLapPreview();
+
+  const hist = document.getElementById('lap-history');
+  if (!state.dailyReports.length) {
+    hist.innerHTML = `<div class="empty">Belum ada arsip laporan sore.</div>`;
+  } else {
+    hist.innerHTML = state.dailyReports.slice(0, 10).map(r => `
+      <div class="card">
+        <div class="row-between">
+          <b>${esc(r.date)} — ${esc(r.wilayah)}</b>
+          <div class="row">
+            <button class="btn btn-xs" onclick="copyText(decodeURIComponent('${encodeURIComponent(r.text)}'),'Laporan disalin!')">📋</button>
+            <button class="btn btn-xs" onclick="deleteDailyReport('${r.id}')">🗑️</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:4px;white-space:pre-line">${esc(r.text)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleLapChip(listKey, val) {
+  const arr = ui[listKey];
+  const idx = arr.indexOf(val);
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(val);
+  renderLapSore();
+}
+
+function buildDailyReportText() {
+  const tgl = document.getElementById('lap-date').value || todayISO();
+  const lok = document.getElementById('lap-lokasi').value.trim() || '-';
+  const otherKomp = document.getElementById('lap-komp-other').value.trim();
+  const komps = [...ui.lapKomp];
+  if (otherKomp) komps.push(otherKomp);
+  const brosur = document.getElementById('lap-brosur').value || 0;
+  const prospek = document.getElementById('lap-prospek').value || 0;
+  const psb = document.getElementById('lap-psb').value || 0;
+  const culok = document.getElementById('lap-culok').value || 0;
+  const catatan = document.getElementById('lap-catatan').value.trim() || '-';
+
+  return [
+    `*LAPORAN AKTIVITAS LAPANGAN*`,
+    `Tanggal: ${tgl}`,
+    `Sales: ${state.settings.salesName} (${state.settings.sfCode})`,
+    `Kegiatan: ${ui.lapKegiatan.length ? ui.lapKegiatan.join(', ') : '-'}`,
+    `Wilayah: ${ui.lapWilayah.length ? ui.lapWilayah.join(', ') : '-'}`,
+    `Lokasi / Titik: ${lok}`,
+    `Kompetitor: ${komps.length ? komps.join(', ') : '-'}`,
+    `Hasil: Brosur ${brosur} | Prospek ${prospek} | Deal PSB ${psb} | Culok ${culok}`,
+    `Catatan: ${catatan}`
+  ].join('\n');
+}
+
+function updateLapPreview() {
+  const el = document.getElementById('lap-preview');
+  if (el) el.textContent = buildDailyReportText();
+}
+function copyDailyReport() { copyText(buildDailyReportText(), 'Laporan sore disalin!'); }
+function shareDailyReportTg() {
+  const txt = buildDailyReportText();
+  copyText(txt, 'Laporan disalin! Membuka Telegram...');
+  window.open(`https://t.me/share/url?url=&text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+}
+function shareDailyReportWa() { openWa('', buildDailyReportText()); }
+function saveDailyReport() {
+  const text = buildDailyReportText();
+  state.dailyReports.unshift({
+    id: uid('lap'),
+    date: document.getElementById('lap-date').value || todayISO(),
+    wilayah: ui.lapWilayah.join(', ') || '-',
+    text
+  });
+  saveState(); renderLapSore(); toast('💾 Laporan sore tersimpan ke arsip!');
+}
+function deleteDailyReport(id) {
+  state.dailyReports = state.dailyReports.filter(r => r.id !== id);
+  saveState(); renderLapSore();
+}
+
+// CTB
+function renderCtb() {
+  if (!document.getElementById('ctb-bulan').value) document.getElementById('ctb-bulan').value = currentYYYYMM();
+  const box = document.getElementById('ctb-list');
+  if (!state.ctbList.length) {
+    box.innerHTML = `<div class="empty">Belum ada daftar pengajuan CTB. Tambahkan di form atas untuk batch tanggal 6.</div>`;
+    return;
+  }
+  box.innerHTML = state.ctbList.map(c => `
+    <div class="card ${c.done ? 'card-ok' : 'card-warn'}">
+      <div class="row-between">
+        <div>
+          <b>${esc(c.nama)}</b> <span class="badge b-muted">${formatMonthID(c.bulan)}</span>
+          <div class="muted">No. Inet: <b>${esc(c.noInternet)}</b> • ${esc(c.alasan || '-')}</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-xs ${c.done ? 'btn-green' : ''}" onclick="toggleCtbDone('${c.id}')">${c.done ? '✅ Selesai' : '⏳ Proses'}</button>
+          <button class="btn btn-xs" onclick="deleteCtbItem('${c.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+function addCtbItem() {
+  const noInternet = document.getElementById('ctb-noinet').value.trim();
+  const nama = document.getElementById('ctb-nama').value.trim();
+  if (!noInternet || !nama) { toast('No. Internet dan Nama wajib diisi', true); return; }
+  state.ctbList.unshift({
+    id: uid('ctb'),
+    noInternet, nama,
+    alasan: document.getElementById('ctb-alasan').value.trim() || 'Pengajuan CTB',
+    bulan: document.getElementById('ctb-bulan').value || currentYYYYMM(),
+    done: false
+  });
+  document.getElementById('ctb-noinet').value = '';
+  document.getElementById('ctb-nama').value = '';
+  document.getElementById('ctb-alasan').value = '';
+  saveState(); renderCtb(); toast('Ditambahkan ke batch CTB!');
+}
+function toggleCtbDone(id) {
+  const c = state.ctbList.find(x => x.id === id);
+  if (c) { c.done = !c.done; saveState(); renderCtb(); }
+}
+function deleteCtbItem(id) {
+  state.ctbList = state.ctbList.filter(x => x.id !== id);
+  saveState(); renderCtb();
+}
+function buildCtbText() {
+  const pending = state.ctbList.filter(c => !c.done);
+  const src = pending.length ? pending : state.ctbList;
+  if (!src.length) return 'Belum ada daftar CTB.';
+  const lines = src.map((c, i) => `${i + 1}. ${c.noInternet} — ${c.nama} (${c.alasan})`);
+  return `Halo Mbak Rin, mohon bantuannya pengajuan batch CTB dari ${state.settings.salesName} (${state.settings.sfCode}):\n\n${lines.join('\n')}\n\nTerima kasih banyak Mbak 🙏`;
+}
+function copyCtbBatch() { copyText(buildCtbText(), 'Rekap batch CTB disalin!'); }
+function sendCtbToRin() { openTgUser('rin', buildCtbText()); }
+
+// ZOOM SCRIPT
+function renderZoom() {
+  const nowMonth = currentYYYYMM();
+  const active = state.orders.filter(o => o.status === 'belum_visit' || o.status === 'kendala');
+  const aging = active.filter(o => daysBetween(o.createdAt) >= 1);
+  const ttList = state.orders.filter(o => o.status === 'kendala' && o.kendalaType === 'tanam_tiang');
+  const pasifList = state.orders.filter(o => o.status === 'kendala' && o.kendalaType === 'odp_pasif');
+  const psBulanIni = state.orders.filter(o => o.status === 'sudah_ps' && o.orderMonth === nowMonth);
+  const feeBulanIni = psBulanIni.reduce((s, o) => s + (Number(o.salesFee) || 0), 0);
+  const rawanUnpaid = state.orders.filter(o => {
+    if (o.status !== 'sudah_ps') return false;
+    const age = calcBillAge(o.psDate);
+    return age <= 2 && !(o.billsPaid && o.billsPaid[age]);
+  });
+
+  const lines = [
+    `LAPORAN & ESKALASI ZOOM — ${todayISO()}`,
+    `Sales: ${state.settings.salesName} (${state.settings.sfCode})`,
+    `Progres ${formatMonthID(nowMonth)}: ${psBulanIni.length} PS Aktif | Sales Fee: ${formatRp(feeBulanIni)}`,
+    ``,
+    `1. WO AGING (H+1 s/d H+3+): ${aging.length} order`,
+    ...(aging.length ? aging.map(o => `   - [H+${daysBetween(o.createdAt)}] ${o.aoi || 'Tanpa AOI'} | ${o.nama} (${o.wilayah}) — ${o.status === 'kendala' ? (KENDALA_LABELS[o.kendalaType] || 'Kendala') : 'Belum Visit'}`) : ['   - Nihil / Aman']),
+    ``,
+    `2. KENDALA TANAM TIANG: ${ttList.length} order`,
+    ...(ttList.length ? ttList.map(o => {
+      const st = TT_STAGES.find(s => s.key === (o.tanamTiangStage || 'izin_belum'));
+      return `   - ${o.aoi || '-'} | ${o.nama} | ODP: ${formatOdpLine(o)} (${st ? st.label : ''})`;
+    }) : ['   - Nihil']),
+    ``,
+    `3. KENDALA ODP BUTUH PASIF: ${pasifList.length} order`,
+    ...(pasifList.length ? pasifList.map(o => `   - ${o.aoi || '-'} | ${o.nama} | ODP: ${formatOdpLine(o)}`) : ['   - Nihil']),
+    ``,
+    `4. KAWAL BILL 1–2 (ZONA RAWAN): ${rawanUnpaid.length} belum tercentang lunas (follow up rutin via New Indiana)`
+  ];
+
+  const scriptText = lines.join('\n');
+  document.getElementById('zoom-script-box').textContent = scriptText;
+
+  document.getElementById('zoom-tg-buttons').innerHTML = TG_META.map(t =>
+    `<button class="btn btn-sm btn-soft-blue" onclick="openTgUser('${t.key}', document.getElementById('zoom-script-box').textContent)">✈️ ${esc(t.label)}</button>`
+  ).join('');
+}
+function copyZoomScript() { copyTextById('zoom-script-box'); }
+
+// ===================== TAB 5: PENGATURAN =====================
+function renderSettings() {
+  document.getElementById('set-last-backup').textContent = state.meta.lastBackupAt
+    ? `Terakhir backup: ${new Date(state.meta.lastBackupAt).toLocaleString('id-ID')}`
+    : 'Belum pernah backup. Disarankan backup rutin minimal seminggu sekali.';
+
+  const L = state.settings.links;
+  document.getElementById('set-link-indiana').value = L.newIndiana || '';
+  document.getElementById('set-link-finpay').value = L.finpay || '';
+  document.getElementById('set-link-offline').value = L.grupOffline || '';
+  document.getElementById('set-link-tanamtiang').value = L.grupTanamTiang || '';
+  document.getElementById('set-link-review').value = L.mapsReview || '';
+  document.getElementById('set-link-petaodp').value = L.petaOdp || '';
+  document.getElementById('set-link-absen').value = L.absenZoom || '';
+  document.getElementById('set-kpi-target').value = state.settings.kpiTarget || 4500000;
+  document.getElementById('set-sales-wa').value = state.settings.salesWa || '';
+
+  document.getElementById('set-tg-grid').innerHTML = TG_META.map(t => `
+    <div class="field" style="margin-bottom:6px">
+      <label>${esc(t.label)}</label>
+      <input type="text" id="set-tg-${t.key}" value="${esc(state.settings.telegram[t.key] || '')}" placeholder="username" />
+    </div>
+  `).join('');
+
+  document.getElementById('set-odp-count').textContent = `${state.odps.length} titik ODP tersimpan`;
+
+  // Daftar Paket
+  document.getElementById('set-pkg-list').innerHTML = state.packages.map(p => `
+    <div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-weight:700;font-size:13px">${esc(p.nama)}</div>
+        <div class="muted">Tarif: ${formatRp(p.tarifNet)} • Fee Asli: ${formatRp(p.salesFee)} • <b style="color:var(--amber)">Downline: ${formatRp(p.downlineFee)}</b></div>
+      </div>
+      <div class="row">
+        <button class="btn btn-xs" onclick="openPkgModal('${p.id}')">✏️</button>
+        <button class="btn btn-xs btn-soft-red" onclick="deletePkg('${p.id}')">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+
+  // Teknisi
+  document.getElementById('set-tek-list').innerHTML = state.technicians.length
+    ? state.technicians.map(t => `
+        <div class="row-between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+          <span><b>${esc(t.name)}</b> <span class="muted">(${esc(t.area || '-')}) • ${esc(t.wa)}</span></span>
+          <button class="btn btn-xs btn-soft-red" onclick="deleteTechnician('${t.id}')">🗑️</button>
+        </div>`).join('')
+    : `<div class="muted">Belum ada teknisi langganan tersimpan.</div>`;
+
+  // Downline
+  document.getElementById('set-dl-list').innerHTML = state.downlines.length
+    ? state.downlines.map(d => `
+        <div class="row-between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+          <span><b>${esc(d.name)}</b> <span class="muted">${esc(d.wa || '-')} • ${esc(d.bank || '')} ${esc(d.norek || 'Blm ada rek')}</span></span>
+          <button class="btn btn-xs btn-soft-red" onclick="deleteSavedDownline('${d.id}')">🗑️</button>
+        </div>`).join('')
+    : `<div class="muted">Belum ada downline langganan tersimpan.</div>`;
+}
+
+function saveLinksSettings() {
+  state.settings.links.newIndiana = document.getElementById('set-link-indiana').value.trim();
+  state.settings.links.finpay = document.getElementById('set-link-finpay').value.trim();
+  state.settings.links.grupOffline = document.getElementById('set-link-offline').value.trim();
+  state.settings.links.grupTanamTiang = document.getElementById('set-link-tanamtiang').value.trim();
+  state.settings.links.mapsReview = document.getElementById('set-link-review').value.trim();
+  state.settings.links.petaOdp = document.getElementById('set-link-petaodp').value.trim();
+  state.settings.links.absenZoom = document.getElementById('set-link-absen').value.trim();
+  state.settings.kpiTarget = Number(document.getElementById('set-kpi-target').value) || 4500000;
+  state.settings.salesWa = document.getElementById('set-sales-wa').value.trim();
+  saveState(); renderAll(); toast('✅ Link & profil tersimpan!');
+}
+
+function saveTgSettings() {
+  TG_META.forEach(t => {
+    const el = document.getElementById('set-tg-' + t.key);
+    if (el) state.settings.telegram[t.key] = el.value.replace(/^@/, '').trim();
+  });
+  saveState(); toast('✅ Kontak Telegram tersimpan!');
+}
+
+// Package CRUD
+function openPkgModal(id) {
+  const p = id ? state.packages.find(x => x.id === id) : null;
+  document.getElementById('pkg-modal-title').textContent = p ? '✏️ Edit Paket & Fee' : '＋ Tambah Paket Baru';
+  document.getElementById('pkg-id').value = p ? p.id : '';
+  document.getElementById('pkg-nama').value = p ? p.nama : '';
+  document.getElementById('pkg-kat').value = p ? (p.kategori || 'One Dynamic') : 'One Dynamic';
+  document.getElementById('pkg-speed').value = p ? (p.speed || '') : '';
+  document.getElementById('pkg-tarif').value = p ? p.tarifNet : '';
+  document.getElementById('pkg-fee').value = p ? p.salesFee : '';
+  document.getElementById('pkg-dlfee').value = p ? p.downlineFee : '';
+  openModal('modal-pkg');
+}
+function savePkg() {
+  const id = document.getElementById('pkg-id').value;
+  const nama = document.getElementById('pkg-nama').value.trim();
+  if (!nama) { toast('Nama paket wajib diisi', true); return; }
+  const obj = {
+    id: id || uid('pkg'),
+    nama,
+    kategori: document.getElementById('pkg-kat').value,
+    speed: document.getElementById('pkg-speed').value.trim(),
+    tarifNet: Number(document.getElementById('pkg-tarif').value) || 0,
+    salesFee: Number(document.getElementById('pkg-fee').value) || 0,
+    downlineFee: Number(document.getElementById('pkg-dlfee').value) || 0
+  };
+  if (id) {
+    const idx = state.packages.findIndex(x => x.id === id);
+    if (idx >= 0) state.packages[idx] = obj;
+  } else {
+    state.packages.push(obj);
+  }
+  saveState(); closeModal('modal-pkg'); renderSettings(); toast('✅ Paket disimpan!');
+}
+function deletePkg(id) {
+  if (state.packages.length <= 1) { toast('Minimal harus ada 1 paket', true); return; }
+  if (!confirm('Hapus paket ini dari daftar?')) return;
+  state.packages = state.packages.filter(x => x.id !== id);
+  saveState(); renderSettings(); toast('Paket dihapus');
+}
+function resetDefaultPackages() {
+  if (!confirm('Kembalikan daftar paket ke bawaan awal?')) return;
+  state.packages = JSON.parse(JSON.stringify(DEFAULT_PACKAGES));
+  saveState(); renderSettings(); toast('Daftar paket dikembalikan ke default');
+}
+
+// Technicians & Downlines CRUD
+function addTechnician() {
+  const name = document.getElementById('new-tek-nama').value.trim();
+  const wa = document.getElementById('new-tek-wa').value.trim();
+  const area = document.getElementById('new-tek-area').value.trim();
+  if (!name) { toast('Nama teknisi wajib diisi', true); return; }
+  state.technicians.push({ id: uid('tek'), name, wa, area });
+  document.getElementById('new-tek-nama').value = '';
+  document.getElementById('new-tek-wa').value = '';
+  document.getElementById('new-tek-area').value = '';
+  saveState(); renderSettings(); toast('Teknisi ditambahkan!');
+}
+function deleteTechnician(id) {
+  state.technicians = state.technicians.filter(x => x.id !== id);
+  saveState(); renderSettings();
+}
+function addSavedDownline() {
+  const name = document.getElementById('new-dl-nama').value.trim();
+  if (!name) { toast('Nama downline wajib diisi', true); return; }
+  state.downlines.push({
+    id: uid('dl'),
+    name,
+    wa: document.getElementById('new-dl-wa').value.trim(),
+    bank: document.getElementById('new-dl-bank').value.trim(),
+    norek: document.getElementById('new-dl-norek').value.trim()
+  });
+  document.getElementById('new-dl-nama').value = '';
+  document.getElementById('new-dl-wa').value = '';
+  document.getElementById('new-dl-bank').value = '';
+  document.getElementById('new-dl-norek').value = '';
+  saveState(); renderSettings(); toast('Downline langganan disimpan!');
+}
+function deleteSavedDownline(id) {
+  state.downlines = state.downlines.filter(x => x.id !== id);
+  saveState(); renderSettings();
+}
+
+// ODP KML/CSV Importer
+function importOdpFile(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const txt = String(reader.result || '');
+    const added = [];
+    if (file.name.toLowerCase().endsWith('.kml') || txt.includes('<Placemark')) {
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(txt, 'text/xml');
+      const placemarks = xml.getElementsByTagName('Placemark');
+      for (let i = 0; i < placemarks.length; i++) {
+        const nameEl = placemarks[i].getElementsByTagName('name')[0];
+        const coordEl = placemarks[i].getElementsByTagName('coordinates')[0];
+        if (!nameEl || !coordEl) continue;
+        const parts = coordEl.textContent.trim().split(',');
+        if (parts.length >= 2) {
+          const lng = parseFloat(parts[0]), lat = parseFloat(parts[1]);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            added.push({ name: nameEl.textContent.trim(), lat, lng });
+          }
+        }
+      }
+    } else {
+      // CSV: nama,lat,lng
+      txt.split(/\r?\n/).forEach(line => {
+        const cols = line.split(/[,;]/).map(s => s.trim().replace(/^"|"$/g, ''));
+        if (cols.length >= 3) {
+          const lat = parseFloat(cols[1]), lng = parseFloat(cols[2]);
+          if (cols[0] && Number.isFinite(lat) && Number.isFinite(lng)) {
+            added.push({ name: cols[0], lat, lng });
+          }
+        }
+      });
+    }
+    if (!added.length) { toast('Tidak ditemukan titik ODP valid di file tersebut.', true); return; }
+    state.odps = added;
+    saveState(); renderSettings();
+    toast(`✅ Berhasil import ${added.length} titik ODP!`);
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function clearOdpDb() {
+  if (!confirm('Hapus semua database titik ODP?')) return;
+  state.odps = []; saveState(); renderSettings(); toast('Database ODP dikosongkan');
+}
+
+// Backup & Restore JSON
+function exportBackup() {
+  state.meta.lastBackupAt = new Date().toISOString();
+  saveState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `backup-ruang-kerja-18plus-${todayISO()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  renderAll();
+  toast('💾 File Backup JSON berhasil diunduh!');
+}
+
+function importBackup(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || !Array.isArray(parsed.orders)) throw new Error('Format JSON tidak cocok');
+      if (!confirm(`Restore ${parsed.orders.length} order & seluruh pengaturan dari file backup? Data saat ini akan diganti.`)) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      state = loadState();
+      applyTheme();
+      renderAll();
+      toast('✅ Data berhasil di-restore!');
+    } catch (err) {
+      toast('File backup tidak valid: ' + err.message, true);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ===================== RENDER ALL & INIT =====================
+function renderAll() {
+  renderShortcutsAndBanner();
+  if (ui.tab === 'radar') renderRadarWO();
+  else if (ui.tab === 'kawal') renderKawal();
+  else if (ui.tab === 'gaji') renderGaji();
+  else if (ui.tab === 'laporan') renderLaporan();
+  else if (ui.tab === 'pengaturan') renderSettings();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme();
+
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    state.meta.theme = state.meta.theme === 'dark' ? 'light' : 'dark';
+    saveState(); applyTheme();
+  });
+
+  document.getElementById('btn-new-order').addEventListener('click', () => openOrderModal(null));
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById('wo-search').addEventListener('input', renderRadarWO);
+  document.getElementById('wo-area-filter').addEventListener('change', renderRadarWO);
+
+  document.getElementById('gaji-month-filter').addEventListener('change', e => {
+    ui.gajiMonth = e.target.value;
+    renderGaji();
+  });
+
+  document.querySelectorAll('#lap-subtabs .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.lapSub = btn.dataset.sub;
+      renderLaporan();
+    });
+  });
+
+  ['lap-date', 'lap-lokasi', 'lap-komp-other', 'lap-brosur', 'lap-prospek', 'lap-psb', 'lap-culok', 'lap-catatan'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateLapPreview);
+  });
+
+  // Close modals on backdrop click
+  document.querySelectorAll('.modal-backdrop').forEach(mb => {
+    mb.addEventListener('click', e => { if (e.target === mb) mb.classList.remove('open'); });
+  });
+
+  renderAll();
+});
+</script>
+</body>
+</html>
