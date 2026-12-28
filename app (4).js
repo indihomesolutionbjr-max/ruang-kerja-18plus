@@ -1,0 +1,1517 @@
+/**
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v4
+ * - Seluruh link resmi & ID Telegram tertanam permanen (auto-isi bila masih kosong di penyimpanan lama).
+ * - 68 Paket resmi (Speed dasar, Harga + PPN 11% + Admin Rp 7.500, Fee Sales otomatis ke KPI/Gaji).
+ * - Parser KML/XML ODP Wo-Ban (AVAI, USED, IS TOTAL, Telkom STO, Validasi Kecamatan/Kelurahan).
+ * - Perhitungan jarak jalan/gang via OSRM foot profile <= 250 m & tampilkan semua ODP + AVAI/PENUH.
+ * - Japri Teknisi: salin pesan + buka Telegram langsung (bebas pilih teknisi).
+ * - TL Teknis khusus Mas Farid Banjarnegara (Mas Ibnu dihapus); CTB pakai "Moban Rin,".
+ */
+
+(function (global) {
+  'use strict';
+
+  const KEYS = {
+    orders: 'rk18_orders_v2',
+    odps: 'rk18_odps_v2',
+    settings: 'rk18_settings_v2',
+    checklist: 'rk18_checklist_v2',
+    reports: 'rk18_reports_v2'
+  };
+
+  const OFFICIAL_LINKS = {
+    digipos: 'https://play.google.com/store/apps/details?id=com.telkomsel.digipos.dsirevamp.fmc',
+    newIndiana: 'https://indiana-web.com/login',
+    finpay: 'https://tsel.id/bayartagihanindihome',
+    zoomPagi: 'https://telkomsel.zoom.us/j/6746850475',
+    absenZoom: 'https://docs.google.com/forms/d/e/1FAIpQLSdZ16N41JH1aK8BEszKhOO0XYSMNGdd4tJHZsPSpnZzhindjQ/viewform'
+  };
+
+  const DEFAULT_GROUPS = {
+    offline: 'tg://openmessage?chat_id=498557034&message_id=426043',
+    tanamTiang: 'https://t.me/c/1518600678/12558',
+    reportTg: 'https://t.me/c/3962041266/24/12328',
+    laporanInputTg: 'https://t.me/c/3962041266/2/12252'
+  };
+
+  const DEFAULT_CONTACTS = {
+    teguh: '@TeguhTrioko',
+    abbas: '@Oppung_naburju',
+    bayu: '@bayu050396',
+    sulis: '@mblisss',
+    zaki: '@ahmadzakky89',
+    niam: '@ulin_niam',
+    rin: '@yustikaah',
+    farid: '@BANJARNEGARA_FARID',
+    meylin: '@Meylinanan15',
+    eka: '@ekafredhani'
+  };
+
+  // 68 Paket resmi: [nama, speedDasar, hargaDasar, feeSales]
+  const RAW_PACKAGES = [["EZnet Promo 20 Mbps", "20 Mbps", 103108, 31613], ["One Dynamic Promo 20Mbps 30GB", "20 Mbps", 148153, 68136], ["Bayar di Depan - Eznet 20Mbps", "20 Mbps", 170000, 91214], ["Bayar Sekaligus - Eznet 20Mbps", "20 Mbps", 170000, 91214], ["EZnet 20 Mbps", "20 Mbps", 170000, 91214], ["One Dynamic 20Mbps+30GB", "20 Mbps", 200000, 153300], ["Bayar Sekaligus - 75 Mbps Internet", "50 Mbps", 230000, 176295], ["Extra Speed - 75 Mbps Internet", "50 Mbps", 230000, 176295], ["Bayar Sekaligus - 200 Mbps Internet", "75 Mbps", 240000, 183960], ["Double Speed - 200 Mbps Internet", "75 Mbps", 240000, 183960], ["Bayar Sekaligus - 300 Mbps Internet", "100 Mbps", 270000, 206955], ["Extra Speed - One Dynamic 75Mbps 15 GB", "50 Mbps", 270000, 206955], ["Double Speed - 300 Mbps Internet", "100 Mbps", 270000, 206955], ["Double Speed - Telkomsel One Dynamic 200 Mbps + 30GB", "75 Mbps", 280000, 214620], ["Double Speed - 150 Mbps Internet + Mesh", "75 Mbps", 285000, 218453], ["Double Speed - One Dynamic 150 Mbps 15 GB", "75 Mbps", 285000, 218453], ["Double Speed - 150 Mbps Internet 15 GB", "75 Mbps", 285000, 218453], ["Bayar Sekaligus - 200 Mbps Internet + Game", "75 Mbps", 290000, 222285], ["Double Speed - 200 Mbps Internet + Game", "75 Mbps", 290000, 222285], ["Double Speed - Telkomsel One Dynamic 200 Mbps + 50GB", "75 Mbps", 290000, 222285], ["Extra Speed - One Dynamic 75Mbps 30 GB", "50 Mbps", 295000, 226118], ["Bayar Sekaligus - 500 Mbps Internet", "150 Mbps", 300000, 229950], ["Double Speed - 500 Mbps Internet", "150 Mbps", 300000, 229950], ["Double Speed - One Dynamic 150Mbps 30 GB", "75 Mbps", 310000, 237615], ["Double Speed - Telkomsel One Dynamic 300 Mbps + 30GB", "100 Mbps", 310000, 237615], ["Bayar Sekaligus - 300 Mbps Internet + Game", "100 Mbps", 320000, 245280], ["Double Speed - 300 Mbps Internet + Game", "100 Mbps", 320000, 245280], ["Double Speed - Telkomsel One Dynamic 300 Mbps + 50GB", "100 Mbps", 320000, 245280], ["Bayar Sekaligus - 500 Mbps Internet (200)", "200 Mbps", 325000, 249113], ["Double Speed - 200 Mbps Internet + Mesh", "100 Mbps", 325000, 249113], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB", "150 Mbps", 340000, 260610], ["Bayar Sekaligus - 200 Mbps Internet + Movie Complete", "75 Mbps", 350000, 295103], ["Bayar Sekaligus - 500 Mbps Internet + Game", "150 Mbps", 350000, 295103], ["Double Speed - 200 Mbps Internet + Movie Complete", "75 Mbps", 350000, 295103], ["Double Speed - 500 Mbps Internet (200)", "200 Mbps", 350000, 295103], ["Double Speed - 500 Mbps Internet + Game", "150 Mbps", 350000, 295103], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB", "150 Mbps", 350000, 295103], ["Double Speed - 300 Mbps Internet + Mesh", "150 Mbps", 360000, 303534], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (200)", "200 Mbps", 365000, 307750], ["Bayar Sekaligus - 500 Mbps Internet + Game (200)", "200 Mbps", 375000, 316181], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (200)", "200 Mbps", 375000, 316181], ["Bayar Sekaligus - 300 Mbps Internet + Movie Complete", "100 Mbps", 380000, 320397], ["Double Speed - 300 Mbps Internet + Movie Complete", "100 Mbps", 380000, 320397], ["Bayar Sekaligus - 200 Mbps Internet + MAXStream TV", "75 Mbps", 385000, 324613], ["Double Speed - 200 Mbps Internet + MAXStream TV", "75 Mbps", 385000, 324613], ["Double Speed - 500 Mbps Internet + Game (200)", "200 Mbps", 400000, 337260], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete", "150 Mbps", 410000, 345692], ["Double Speed - 500 Mbps Internet + Movie Complete", "150 Mbps", 410000, 345692], ["Bayar Sekaligus - 300 Mbps Internet + MAXStream TV", "200 Mbps", 415000, 349907], ["Double Speed - 300 Mbps Internet + MAXStream TV", "200 Mbps", 415000, 349907], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete (200)", "200 Mbps", 435000, 433456], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV", "150 Mbps", 445000, 443420], ["Double Speed - 500 Mbps Internet + MAXStream TV", "150 Mbps", 445000, 443420], ["Double Speed - 500 Mbps Internet + Movie Complete (200)", "200 Mbps", 460000, 458367], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV (200)", "200 Mbps", 470000, 468332], ["Bayar Sekaligus - 500 Mbps Internet (300)", "300 Mbps", 475000, 473314], ["Double Speed - 500 Mbps Internet + MAXStream TV (200)", "200 Mbps", 495000, 493243], ["Double Speed - 500 Mbps Internet (300)", "300 Mbps", 500000, 498225], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (300)", "300 Mbps", 515000, 513172], ["Bayar Sekaligus - 500 Mbps Internet + Game (300)", "300 Mbps", 525000, 523136], ["Double Speed - 500 Mbps Internet + Mesh (200)", "200 Mbps", 525000, 523136], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (300)", "300 Mbps", 525000, 523136], ["Double Speed - 500 Mbps Internet + Game (300)", "300 Mbps", 550000, 548048], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete (300)", "300 Mbps", 585000, 582923], ["Double Speed - 500 Mbps Internet + Movie Complete (300)", "300 Mbps", 610000, 607835], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV (300)", "300 Mbps", 620000, 617799], ["Double Speed - 500 Mbps Internet + MAXStream TV (300)", "300 Mbps", 645000, 642710], ["Dynamic 300Mbps 50GB", "300 Mbps", 900000, 896805]];
+  const PACKAGE_CATALOG = RAW_PACKAGES.map((row) => ({
+    name: row[0],
+    speed: row[1],
+    basePrice: row[2],
+    monthlyPrice: Math.round(row[2] * 1.11) + 7500,
+    feeSales: row[3]
+  }));
+
+  const DAILY_CHECKLIST_ITEMS = [
+    { id: 'zoom', label: 'Briefing & Absen Zoom' },
+    { id: 'status_wa', label: 'Update Status WA' },
+    { id: 'google_bisnis', label: 'Update Google Bisnis' },
+    { id: 'kawal_wo', label: 'Kawal WO Aktif' },
+    { id: 'laporan_sore', label: 'Laporan Kegiatan & Deal' }
+  ];
+
+  const CONTACT_GROUPS = {
+    zoomEscalation: [
+      { key: 'teguh', name: 'Mas Teguh', role: 'TL Sales' },
+      { key: 'abbas', name: 'Mas Abbas', role: 'TL Sales' },
+      { key: 'bayu', name: 'Mas Bayu', role: 'TL Sales' },
+      { key: 'sulis', name: 'Mbak Sulis', role: 'TL Sales' },
+      { key: 'zaki', name: 'Mas Zaki', role: 'Zoom' },
+      { key: 'niam', name: "Mas Ni'am", role: 'Zoom' }
+    ],
+    radarTlTeknis: [
+      { key: 'farid', name: 'Mas Farid', role: 'TL Teknis BJR' }
+    ],
+    radarTlSales: [
+      { key: 'teguh', name: 'Mas Teguh', role: 'TL Sales' },
+      { key: 'abbas', name: 'Mas Abbas', role: 'TL Sales' },
+      { key: 'bayu', name: 'Mas Bayu', role: 'TL Sales' },
+      { key: 'sulis', name: 'Mbak Sulis', role: 'TL Sales' }
+    ],
+    cancelOnly: [
+      { key: 'meylin', name: 'Mbak Meylin', role: 'Cancel AO' },
+      { key: 'eka', name: 'Mbak Eka', role: 'Cancel AO' }
+    ]
+  };
+
+  function defaultSettings() {
+    return {
+      links: Object.assign({}, OFFICIAL_LINKS),
+      groups: Object.assign({}, DEFAULT_GROUPS),
+      contacts: Object.assign({}, DEFAULT_CONTACTS)
+    };
+  }
+
+  function mergeNonEmpty(defaults, saved) {
+    const out = Object.assign({}, defaults);
+    if (saved && typeof saved === 'object') {
+      Object.keys(defaults).forEach((k) => {
+        if (saved[k] && String(saved[k]).trim() !== '') out[k] = saved[k];
+      });
+    }
+    return out;
+  }
+
+  const state = {
+    orders: [],
+    odps: [],
+    settings: defaultSettings(),
+    checklist: { date: '', items: {} },
+    reports: [],
+    selectedOdps: [],
+    activeOdpGroup: 'SEMUA',
+    reportCoords: null,
+    modalOdpCandidates: []
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function currentYM() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function formatDateID(iso) {
+    if (!iso) return '-';
+    const p = iso.split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+  }
+
+  function formatLongToday() {
+    return new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function formatRupiah(n) {
+    return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+  }
+
+  function calcDaysDiff(isoDate) {
+    if (!isoDate) return 0;
+    const p = isoDate.split('-').map(Number);
+    if (p.length !== 3) return 0;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.floor((today - new Date(p[0], p[1] - 1, p[2])) / 86400000));
+  }
+
+  function calcMonthsSince(isoDate) {
+    if (!isoDate) return 0;
+    const p = isoDate.split('-').map(Number);
+    if (p.length !== 3) return 0;
+    const now = new Date();
+    let m = (now.getFullYear() - p[0]) * 12 + (now.getMonth() - (p[1] - 1));
+    if (now.getDate() < p[2]) m -= 1;
+    return Math.max(0, m);
+  }
+
+  function normalizePhone(raw) {
+    const d = String(raw || '').replace(/\D+/g, '');
+    if (!d) return '';
+    if (d.startsWith('0')) return '62' + d.slice(1);
+    if (d.startsWith('8')) return '62' + d;
+    return d;
+  }
+
+  function openWhatsApp(phoneRaw, text) {
+    const num = normalizePhone(phoneRaw);
+    const enc = encodeURIComponent(text || '');
+    window.open(num ? `https://wa.me/${num}?text=${enc}` : `https://wa.me/?text=${enc}`, '_blank', 'noopener');
+  }
+
+  function sendTelegramWithCopy(targetRaw, text, label) {
+    const target = String(targetRaw || '').trim();
+    if (text) copyText(text, `Pesan disalin. Membuka Telegram ${label || ''}...`);
+    if (target && /^tg:\/\//i.test(target)) {
+      window.location.href = target;
+      return;
+    }
+    if (target && /^https?:\/\//i.test(target)) {
+      window.open(target, '_blank', 'noopener');
+      return;
+    }
+    const handle = target.replace(/^@/, '');
+    if (handle) {
+      window.open(`https://t.me/${handle}`, '_blank', 'noopener');
+      return;
+    }
+    // Tanpa target khusus (misal Japri Teknisi): buka Telegram share/picker agar bebas pilih teknisi
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text || '')}`, '_blank', 'noopener');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function copyText(text, msg) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(msg || 'Tersalin.')).catch(() => fallbackCopy(text, msg));
+    } else {
+      fallbackCopy(text, msg);
+    }
+  }
+
+  function fallbackCopy(text, msg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(msg || 'Tersalin.'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+
+  function readJSON(k, fb) {
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; }
+  }
+  function writeJSON(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; }
+  }
+
+  function loadAllStorage() {
+    state.orders = readJSON(KEYS.orders, []);
+    state.odps = readJSON(KEYS.odps, []);
+    const s = readJSON(KEYS.settings, null);
+    const def = defaultSettings();
+    state.settings = s ? {
+      links: mergeNonEmpty(def.links, s.links),
+      groups: mergeNonEmpty(def.groups, s.groups),
+      contacts: mergeNonEmpty(def.contacts, s.contacts)
+    } : def;
+
+    const today = todayISO();
+    const chk = readJSON(KEYS.checklist, null);
+    state.checklist = (!chk || chk.date !== today) ? { date: today, items: {} } : chk;
+    state.reports = readJSON(KEYS.reports, []);
+  }
+
+  function saveOrders() { writeJSON(KEYS.orders, state.orders); }
+  function saveOdps() {
+    if (!writeJSON(KEYS.odps, state.odps)) {
+      showToast('Penyimpanan penuh. Coba hapus sebagian data lama.');
+    }
+  }
+  function saveSettings() { writeJSON(KEYS.settings, state.settings); }
+  function saveChecklist() { writeJSON(KEYS.checklist, state.checklist); }
+  function saveReports() { writeJSON(KEYS.reports, state.reports); }
+
+  /* ===== MAPS PARSER, JALUR JALAN/GANG (OSRM FOOT) & MULTI-ODP (<= 250M) + AVAI ===== */
+  function extractCleanMapsLink(raw) {
+    const m = String(raw || '').match(/https?:\/\/(?:www\.|maps\.)?(?:google\.[^\s/]+\/maps[^\s]*|maps\.app\.goo\.gl\/[^\s]+|goo\.gl\/maps\/[^\s]+)/i);
+    return m ? m[0].replace(/[),.;]+$/, '') : String(raw || '').trim();
+  }
+
+  function extractCoordsFromString(text) {
+    if (!text) return null;
+    const str = decodeURIComponent(String(text));
+    let m = str.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+    if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+    m = str.match(/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/);
+    if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+    m = str.match(/[?&](?:q|ll|query|center)=(-?\d{1,2}\.\d+)[,\s]+(-?\d{1,3}\.\d+)/i);
+    if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+    m = str.match(/(-?\d{1,2}\.\d{3,})[,\s]+(-?\d{1,3}\.\d{3,})/);
+    if (m) {
+      const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) return { lat, lng };
+    }
+    return null;
+  }
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function inferStoFromName(name) {
+    const m = String(name || '').toUpperCase().match(/ODP[-_\s]?([A-Z]{2,4})/);
+    return m ? m[1] : '';
+  }
+
+  function parseAvFromText(raw) {
+    const s = String(raw || '');
+    if (!s) return null;
+    const m = s.match(/(?:AVAI|AVAIL|AVAILABLE|AV|KOSONG|EMPTY|SISA)\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+    if (m) return Math.round(parseFloat(m[1]));
+    if (/\b(PENUH|FULL|HABIS)\b/i.test(s)) return 0;
+    return null;
+  }
+
+  function formatAvBadge(av) {
+    if (av === null || av === undefined || av === '') return '<span class="badge">AVAI: -</span>';
+    const n = Number(av);
+    if (!Number.isFinite(n)) return '<span class="badge">AVAI: -</span>';
+    if (n <= 0) return '<span class="badge badge-red">PENUH (AVAI: 0)</span>';
+    return `<span class="badge badge-green">AVAI: ${n}</span>`;
+  }
+
+  // Hitung jarak menyusuri jalan & gang (OSRM foot profile)
+  async function findNearbyOdpsByRoad(lat, lng, maxRoadMeters) {
+    const limit = maxRoadMeters || 250;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !state.odps.length) return { within: [], closestFallback: [] };
+
+    const straightList = [];
+    for (const o of state.odps) {
+      const oLat = parseFloat(o.lat), oLng = parseFloat(o.lng);
+      if (!Number.isFinite(oLat) || !Number.isFinite(oLng)) continue;
+      const straight = haversineMeters(lat, lng, oLat, oLng);
+      straightList.push({ odp: o, lat: oLat, lng: oLng, straight: Math.round(straight) });
+    }
+    straightList.sort((a, b) => a.straight - b.straight);
+
+    const candidates = straightList.filter((x) => x.straight <= 420).slice(0, 15);
+    if (!candidates.length && straightList.length) {
+      const top3 = straightList.slice(0, 3).map((c) => ({
+        odp: c.odp,
+        distance: Math.round(c.straight * 1.25),
+        isRoadExact: false,
+        within250: false
+      }));
+      return { within: [], closestFallback: top3 };
+    }
+
+    let roadDistances = null;
+    try {
+      const coordsParam = [`${lng},${lat}`, ...candidates.map((c) => `${c.lng},${c.lat}`)].join(';');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(`https://router.project-osrm.org/table/v1/foot/${coordsParam}?sources=0&annotations=distance`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        if (json && json.distances && Array.isArray(json.distances[0])) {
+          roadDistances = json.distances[0].slice(1);
+        }
+      }
+    } catch (_) {
+      roadDistances = null;
+    }
+
+    const enriched = candidates.map((c, idx) => {
+      const rd = roadDistances && Number.isFinite(roadDistances[idx]) ? Math.round(roadDistances[idx]) : null;
+      const dist = rd !== null ? Math.max(rd, Math.round(c.straight)) : Math.round(c.straight * 1.2);
+      return {
+        odp: c.odp,
+        distance: dist,
+        isRoadExact: rd !== null,
+        within250: dist <= limit
+      };
+    }).sort((a, b) => a.distance - b.distance);
+
+    return { within: enriched.filter((x) => x.within250), closestFallback: enriched.slice(0, 3) };
+  }
+
+  async function resolveMapsCoordsOnly(rawInput, statusEl) {
+    const cleanLink = extractCleanMapsLink(rawInput);
+    if (!cleanLink) {
+      if (statusEl) statusEl.textContent = 'Tempel link Google Maps atau koordinat terlebih dahulu.';
+      return null;
+    }
+    let coords = extractCoordsFromString(cleanLink);
+    if (!coords && /^https?:\/\//i.test(cleanLink)) {
+      if (statusEl) statusEl.textContent = 'Membaca link pendek via resolver...';
+      try {
+        const res = await fetch(`/.netlify/functions/resolve-maps?url=${encodeURIComponent(cleanLink)}`);
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (_) { data = { raw: text }; }
+        if (data) {
+          const dLat = parseFloat(data.lat != null ? data.lat : data.latitude);
+          const dLng = parseFloat(data.lng != null ? data.lng : (data.lon != null ? data.lon : data.longitude));
+          if (Number.isFinite(dLat) && Number.isFinite(dLng)) coords = { lat: dLat, lng: dLng };
+          else coords = extractCoordsFromString(data.resolvedUrl || data.finalUrl || data.url || data.location || data.raw || '');
+        }
+      } catch (_) {}
+    }
+    if (!coords) {
+      if (statusEl) statusEl.textContent = 'Koordinat belum terbaca otomatis. Buka di Maps lalu salin koordinat.';
+      return null;
+    }
+    const latStr = coords.lat.toFixed(6), lngStr = coords.lng.toFixed(6);
+    const finalLink = /^https?:\/\//i.test(cleanLink) ? cleanLink : `https://maps.google.com/?q=${latStr},${lngStr}`;
+    return { lat: coords.lat, lng: coords.lng, latStr, lngStr, link: finalLink };
+  }
+
+  async function reverseGeocodeArea(lat, lng) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, {
+        headers: { Accept: 'application/json' }
+      });
+      if (!res.ok) return '';
+      const j = await res.json();
+      const a = j.address || {};
+      return [a.village || a.hamlet || a.suburb, a.district || a.city_district, a.county || a.city].filter(Boolean).join(', ');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /* ===== HEADER & BERANDA ===== */
+  function renderHeader() {
+    $('#header-today').textContent = formatLongToday();
+    $('#demo-indicator').classList.toggle('active', Boolean(global.RK18_DEMO && global.RK18_DEMO.hasDemoData()));
+    $$('#top-shortcuts .shortcut-btn').forEach((btn) => {
+      const k = btn.getAttribute('data-shortcut');
+      btn.classList.toggle('empty', !(state.settings.links[k] || '').trim());
+    });
+    $('#badge-order').textContent = state.orders.filter((o) => o.stage === 'siap_digipos' || o.stage === 'prospek').length;
+    $('#badge-radar').textContent = state.orders.filter((o) => o.stage === 'belum_visit' || o.stage === 'kendala').length;
+    $('#badge-kawal').textContent = state.orders.filter((o) => o.stage === 'ps').length;
+  }
+
+  function renderBeranda() {
+    const ym = currentYM();
+    const siap = state.orders.filter((o) => o.stage === 'siap_digipos');
+    const prospek = state.orders.filter((o) => o.stage === 'prospek');
+    const bv = state.orders.filter((o) => o.stage === 'belum_visit');
+    const kd = state.orders.filter((o) => o.stage === 'kendala');
+    const psAll = state.orders.filter((o) => o.stage === 'ps');
+    const psMonth = psAll.filter((o) => (o.orderDate || '').startsWith(ym));
+    const ctbActive = state.orders.filter((o) => o.isCtb && o.ctbStatus !== 'Sudah Dikirim');
+    const agingDanger = bv.filter((o) => calcDaysDiff(o.orderDate) >= 2).length;
+
+    $('#kpi-siap').textContent = siap.length;
+    $('#kpi-belum-visit').textContent = bv.length;
+    $('#kpi-belum-visit-sub').textContent = agingDanger ? `${agingDanger} WO usia H+2 / H+3+` : 'Aman';
+    $('#kpi-kendala').textContent = kd.length;
+    $('#kpi-ps-month').textContent = psMonth.length;
+    $('#kpi-ps-total-sub').textContent = `Total PS: ${psAll.length}`;
+    $('#kpi-ctb').textContent = ctbActive.length;
+    $('#home-prospek-note').textContent = prospek.length ? `${prospek.length} Prospek (tidak masuk KPI & Radar WO).` : 'Tidak ada Prospek aktif.';
+
+    const alerts = [];
+    if (agingDanger) alerts.push(`<div class="banner banner-red" style="margin-bottom:8px;">⚠️ <strong>${agingDanger} WO Belum Visit</strong> usia H+2+.</div>`);
+    if (kd.length) alerts.push(`<div class="banner banner-amber" style="margin-bottom:8px;">🔧 <strong>${kd.length} WO Kendala</strong> perlu eskalasi Telegram.</div>`);
+    $('#home-alerts').innerHTML = alerts.join('') || '<div class="banner banner-green" style="margin-bottom:8px;">✅ Tidak ada WO kritis.</div>';
+
+    $('#checklist-date-info').textContent = `Tanggal: ${formatDateID(state.checklist.date)} (reset otomatis besok).`;
+    let done = 0;
+    $('#daily-checklist').innerHTML = DAILY_CHECKLIST_ITEMS.map((it) => {
+      const checked = Boolean(state.checklist.items[it.id]);
+      if (checked) done++;
+      return `<label class="check-item ${checked ? 'done' : ''}"><input type="checkbox" data-chk-id="${it.id}" ${checked ? 'checked' : ''} /><span class="check-text">${escHtml(it.label)}</span></label>`;
+    }).join('');
+    $('#checklist-progress-badge').textContent = `${done}/${DAILY_CHECKLIST_ITEMS.length}`;
+    $('#checklist-progress-bar').style.width = `${Math.round((done / DAILY_CHECKLIST_ITEMS.length) * 100)}%`;
+  }
+
+  /* ===== ZOOM PAGI ===== */
+  function buildZoomScript() {
+    const bv = state.orders.filter((o) => o.stage === 'belum_visit');
+    const kd = state.orders.filter((o) => o.stage === 'kendala');
+    const lines = [`BRIEFING ZOOM PAGI — ${formatLongToday()}`, `Belum Visit: ${bv.length} | Kendala: ${kd.length}`, ''];
+    if (bv.length) {
+      lines.push('BELUM VISIT:');
+      bv.forEach((o, i) => lines.push(`${i + 1}. [H+${calcDaysDiff(o.orderDate)}] ${o.nama} (${o.area}) | AOI: ${o.aoi || '-'} | ODP: ${o.odp || '-'}`));
+      lines.push('');
+    }
+    if (kd.length) {
+      lines.push('KENDALA:');
+      kd.forEach((o, i) => lines.push(`${i + 1}. [${o.kendalaType || '-'} • H+${calcDaysDiff(o.orderDate)}] ${o.nama} | AOI: ${o.aoi || '-'} | ${o.kendalaNote || '-'}`));
+    }
+    return lines.join('\n');
+  }
+
+  function renderZoomTab() {
+    $('#zoom-link-preview').textContent = state.settings.links.zoomPagi || 'Belum diisi di Tab Atur';
+    $('#absen-link-preview').textContent = state.settings.links.absenZoom || 'Belum diisi di Tab Atur';
+    $('#zoom-script-output').value = buildZoomScript();
+    $('#zoom-quick-contacts').innerHTML = CONTACT_GROUPS.zoomEscalation.map((c) => `
+      <button type="button" class="btn btn-sm btn-tg" data-tg-zoom="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>
+    `).join('');
+  }
+
+  /* ===== ORDER (PROSPEK & TAMBAH INPUTAN) ===== */
+  function renderOrderTab() {
+    const q = ($('#order-search').value || '').toLowerCase().trim();
+    const area = $('#order-filter-area').value;
+    const match = (o) => (!area || o.area === area) && (!q || `${o.nama} ${o.alamat} ${o.paket} ${o.odp}`.toLowerCase().includes(q));
+
+    const siapAll = state.orders.filter((o) => o.stage === 'siap_digipos');
+    const prospekAll = state.orders.filter((o) => o.stage === 'prospek');
+    $('#count-siap').textContent = siapAll.length;
+    $('#count-prospek').textContent = prospekAll.length;
+
+    const siapList = siapAll.filter(match);
+    $('#list-siap-digipos').innerHTML = siapList.length ? siapList.map((o) => `
+      <article class="order-card info">
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Tgl Input: <strong>${formatDateID(o.orderDate)}</strong> • ${escHtml(o.orderType || 'PSB')} • ${escHtml(o.area)}</div></div>
+          <span class="badge badge-blue">Siap Input</span>
+        </div>
+        <div class="order-meta">
+          <div>📦 ${escHtml(o.paket || '-')} ${o.speed ? `(${escHtml(o.speed)})` : ''} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
+          <div>📍 ${escHtml(o.alamat || '-')}</div>
+          <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''} ${o.odp ? formatAvBadge(o.odpAv) : ''}</div>
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-primary" data-act="open-digipos">↗ Buka Digipos</button>
+          <button type="button" class="btn btn-xs btn-wa" data-act="wa-pelanggan" data-id="${o.id}">💬 WA Pelanggan</button>
+          <button type="button" class="btn btn-xs btn-soft-green" data-act="to-belum-visit" data-id="${o.id}">📡 Masuk Radar WO</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
+      </article>
+    `).join('') : '<div class="empty-state">Belum ada data di Order / Tambah Inputan.</div>';
+
+    const prospekList = prospekAll.filter(match);
+    $('#list-prospek').innerHTML = prospekList.length ? prospekList.map((o) => `
+      <article class="order-card warn">
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Tgl: <strong>${formatDateID(o.orderDate)}</strong> • ${escHtml(o.orderType || 'PSB')} • ${escHtml(o.area)}</div></div>
+          <span class="badge badge-amber">Prospek</span>
+        </div>
+        <div class="order-meta">
+          <div>📦 ${escHtml(o.paket || '-')} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
+          ${o.odp ? `<div>🛰️ ${escHtml(o.odp)} ${o.odpDistance ? `(${o.odpDistance} m)` : ''} ${formatAvBadge(o.odpAv)}</div>` : ''}
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-wa" data-act="followup-prospek" data-id="${o.id}">💬 Follow Up WA</button>
+          <button type="button" class="btn btn-xs btn-primary" data-act="promote-prospek" data-id="${o.id}">⚡ Pindah ke Order</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
+      </article>
+    `).join('') : '<div class="empty-state">Tidak ada Prospek.</div>';
+  }
+
+  /* ===== RADAR WO (FORMAT LENGKAP & TELEGRAM) ===== */
+  function buildTeknisiMessage(o) {
+    const type = (o.orderType || 'PSB').toUpperCase();
+    const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
+    const lines = [type];
+    if (type === 'CULOK') lines.push(`ID Internet Lama: ${o.oldInternetId || '-'}`);
+    lines.push(
+      `AOI: ${o.aoi || '-'}`,
+      `Tanggal Input: ${formatDateID(o.orderDate)}`,
+      `Nama: ${o.nama}`,
+      `No. HP: ${o.hp || '-'}`,
+      `Email: ${o.email || '-'}`,
+      `Alamat: ${o.alamat || '-'}`,
+      `ODP Terdekat: ${o.odp || '-'} (Estimasi jarak jalan: ${o.odpDistance ? o.odpDistance + ' m' : '-'})`,
+      `Paket: ${o.paket || '-'}`,
+      `Sharelok: ${mapsUrl}`
+    );
+    return lines.join('\n');
+  }
+
+  function buildGrupOfflineMessage(o) {
+    const age = calcDaysDiff(o.orderDate);
+    const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
+    return [
+      `Mohon bantu kawal WO [H+${age}] (${o.orderType || 'PSB'}):`,
+      `AOI: ${o.aoi || '-'}`,
+      `Nama: ${o.nama}`,
+      `Alamat: ${o.alamat || '-'}`,
+      `ODP: ${o.odp || '-'} (${o.odpDistance ? o.odpDistance + ' m' : '-'})`,
+      `Paket: ${o.paket || '-'}`,
+      `Sharelok: ${mapsUrl}`,
+      `Keterangan: ${o.kendalaNote || 'Belum visit teknisi, mohon dibantu percepatan.'}`
+    ].join('\n');
+  }
+
+  function buildLaporanInputMessage(list) {
+    const lines = [`LAPORAN INPUT — ${formatLongToday()}`, ''];
+    list.forEach((o, i) => {
+      lines.push(
+        `${i + 1}. [${o.orderType || 'PSB'}] ${o.nama} (${o.area})`,
+        `   AOI: ${o.aoi || '-'} | Paket: ${o.paket || '-'}`,
+        `   ODP: ${o.odp || '-'} | Alamat: ${o.alamat || '-'}`
+      );
+    });
+    return lines.join('\n');
+  }
+
+  function buildTanamTiangMessage(o) {
+    return [
+      'Mohon izin follow up tanam tiang:',
+      `AOI: ${o.aoi || '-'}`,
+      `Nama: ${o.nama}`,
+      `Alamat: ${o.alamat || '-'}`,
+      `Butuh Tiang: ${o.tiangCount || 1} tiang`,
+      'Mohon segera dijadwalkan tanam tiang. Terima kasih.'
+    ].join('\n');
+  }
+
+  function renderRadarTab() {
+    $('#radar-kendala-contacts').innerHTML = [
+      ...CONTACT_GROUPS.radarTlTeknis.map((c) => `<button type="button" class="btn btn-xs btn-navy" data-tg-radar="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>`),
+      ...CONTACT_GROUPS.radarTlSales.map((c) => `<button type="button" class="btn btn-xs btn-soft-blue" data-tg-radar="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>`)
+    ].join('');
+
+    $('#radar-cancel-contacts').innerHTML = CONTACT_GROUPS.cancelOnly.map((c) => `
+      <button type="button" class="btn btn-xs btn-danger" data-tg-cancel="${c.key}">✈️ ${escHtml(c.name)} (Cancel AO)</button>
+    `).join('');
+
+    const q = ($('#radar-search').value || '').toLowerCase().trim();
+    const area = $('#radar-filter-area').value;
+    const kType = $('#radar-filter-kendala').value;
+    const match = (o) => (!area || o.area === area) && (!q || `${o.nama} ${o.aoi} ${o.alamat} ${o.odp} ${o.kendalaType}`.toLowerCase().includes(q));
+
+    const bvAll = state.orders.filter((o) => o.stage === 'belum_visit');
+    const kdAll = state.orders.filter((o) => o.stage === 'kendala');
+    const cnAll = state.orders.filter((o) => o.stage === 'cancel_ao');
+    $('#count-belum-visit').textContent = bvAll.length;
+    $('#count-kendala').textContent = kdAll.length;
+    $('#count-cancel').textContent = cnAll.length;
+
+    const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
+    $('#list-belum-visit').innerHTML = bvList.length ? bvList.map((o) => {
+      const age = calcDaysDiff(o.orderDate);
+      return `
+        <article class="order-card ${age >= 3 ? 'urgent' : (age >= 1 ? 'warn' : 'info')}">
+          <div class="order-top">
+            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Input: <strong>${formatDateID(o.orderDate)}</strong> • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+            <span class="badge ${age >= 3 ? 'badge-red' : 'badge-amber'}">H+${age}</span>
+          </div>
+          <div class="order-meta">
+            <div>📦 ${escHtml(o.paket || '-')}</div>
+            <div>📍 ${escHtml(o.alamat || '-')}</div>
+            <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
+          </div>
+          <div class="order-actions">
+            <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
+            <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
+            <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
+            <button type="button" class="btn btn-xs btn-danger" data-act="to-kendala" data-id="${o.id}">⚠️ Tandai Kendala</button>
+            <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+          </div>
+        </article>
+      `;
+    }).join('') : '<div class="empty-state">Tidak ada WO Belum Visit.</div>';
+
+    const kdList = kdAll.filter((o) => match(o) && (!kType || o.kendalaType === kType));
+    $('#list-kendala').innerHTML = kdList.length ? kdList.map((o) => `
+      <article class="order-card urgent">
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+          <span class="badge badge-red">${escHtml(o.kendalaType || 'Kendala')}</span>
+        </div>
+        <div class="order-meta">
+          <div>📍 ${escHtml(o.alamat || '-')}</div>
+          <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
+          ${o.kendalaType === 'Tanam Tiang' ? `<div>🗼 Butuh Tiang: <strong>${o.tiangCount || 1}</strong></div>` : ''}
+          ${o.kendalaNote ? `<div class="order-note">${escHtml(o.kendalaNote)}</div>` : ''}
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
+          <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
+          ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tanam Tiang</button>` : ''}
+          <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
+          <button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Moban Cancel</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
+      </article>
+    `).join('') : '<div class="empty-state">Tidak ada WO Kendala.</div>';
+
+    const cnList = cnAll.filter(match);
+    $('#list-cancel-ao').innerHTML = cnList.length ? cnList.map((o) => {
+      const needWorkfall = !o.workfallDone;
+      return `
+        <article class="order-card">
+          <div class="order-top">
+            <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+            <span class="badge">${o.workfallDone ? 'Sudah Workfall' : 'Cek Workfall'}</span>
+          </div>
+          ${o.cancelReason ? `<div class="order-note">${escHtml(o.cancelReason)}</div>` : ''}
+          <div class="order-actions">
+            ${needWorkfall ? `<button type="button" class="btn btn-xs btn-navy" data-act="workfall-farid" data-id="${o.id}">1. Workfall Mas Farid</button>` : ''}
+            <button type="button" class="btn btn-xs btn-danger" data-act="cancel-meylin" data-id="${o.id}">2. Cancel Mbak Meylin</button>
+            <button type="button" class="btn btn-xs btn-danger" data-act="cancel-eka" data-id="${o.id}">2. Cancel Mbak Eka</button>
+            <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+          </div>
+        </article>
+      `;
+    }).join('') : '<div class="empty-state">Arsip Cancel AO kosong.</div>';
+  }
+
+  /* ===== KAWAL BILL 1–2, GAJI & CTB ("Moban Rin,") ===== */
+  function renderKawalTab() {
+    const psAll = state.orders.filter((o) => o.stage === 'ps');
+    const ctbAll = state.orders.filter((o) => o.isCtb);
+    const area = $('#bill-filter-area').value;
+
+    const bill12 = psAll.filter((o) => calcMonthsSince(o.psDate || o.orderDate) < 2);
+    $('#bill-count-rawan').textContent = bill12.length;
+    $('#bill-count-ps').textContent = psAll.length;
+    $('#count-ps-all').textContent = bill12.length;
+    $('#count-ctb-all').textContent = ctbAll.filter((o) => o.ctbStatus !== 'Sudah Dikirim').length;
+
+    const shown = bill12.filter((o) => !area || o.area === area);
+    $('#list-kawal-bill').innerHTML = shown.length ? shown.map((o) => {
+      const b = calcMonthsSince(o.psDate || o.orderDate) + 1;
+      return `
+        <article class="order-card urgent">
+          <div class="order-top">
+            <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">PS: ${formatDateID(o.psDate || o.orderDate)} • ${escHtml(o.area)}</div></div>
+            <span class="badge badge-red">Bill ${b}</span>
+          </div>
+          <div class="order-meta"><div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div></div>
+          <div class="order-actions">
+            <button type="button" class="btn btn-xs btn-wa" data-act="remind-bill" data-id="${o.id}">💬 Ingatkan Bayar WA</button>
+            <button type="button" class="btn btn-xs btn-soft-purple" data-act="toggle-ctb" data-id="${o.id}">${o.isCtb ? '✓ Di CTB' : '+ CTB'}</button>
+            <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+          </div>
+        </article>
+      `;
+    }).join('') : '<div class="empty-state">Tidak ada data Bill 1–2.</div>';
+
+    const mp = $('#gaji-month-picker');
+    if (!mp.value) mp.value = currentYM();
+    const sel = mp.value;
+    const valid = state.orders.filter((o) => o.stage !== 'prospek' && o.stage !== 'cancel_ao' && (o.orderDate || '').startsWith(sel));
+    $('#gaji-valid-count').textContent = valid.length;
+    $('#gaji-ps-count').textContent = valid.filter((o) => o.stage === 'ps').length;
+    $('#gaji-est-sales').textContent = formatRupiah(valid.reduce((s, o) => s + (Number(o.commissionSales) || 0), 0));
+    const dl = state.orders.filter((o) => o.isDownline && o.stage !== 'prospek' && o.stage !== 'cancel_ao');
+    const dlUnpaid = dl.filter((o) => !o.downlinePaid);
+    const dlPaid = dl.filter((o) => o.downlinePaid);
+    $('#gaji-dl-unpaid').textContent = formatRupiah(dlUnpaid.reduce((s, o) => s + (Number(o.commissionDownline) || 0), 0));
+    $('#gaji-dl-unpaid-cnt').textContent = `${dlUnpaid.length} order`;
+    $('#gaji-dl-paid').textContent = formatRupiah(dlPaid.reduce((s, o) => s + (Number(o.commissionDownline) || 0), 0));
+    $('#gaji-dl-paid-cnt').textContent = `${dlPaid.length} order`;
+
+    const dlFilter = $('#downline-filter-status').value;
+    const dlShown = dl.filter((o) => dlFilter === 'unpaid' ? !o.downlinePaid : (dlFilter === 'paid' ? o.downlinePaid : true));
+    $('#list-downline').innerHTML = dlShown.length ? dlShown.map((o) => `
+      <article class="order-card ${o.downlinePaid ? 'ok' : 'warn'}">
+        <div class="order-top"><div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">Mitra: ${escHtml(o.downlineName || '-')}</div></div><span class="badge ${o.downlinePaid ? 'badge-green' : 'badge-amber'}">${o.downlinePaid ? 'Sudah Dibayar' : 'Belum Dibayar'}</span></div>
+        <div class="order-meta"><div>💰 Fee Downline: <strong>${formatRupiah(o.commissionDownline)}</strong></div></div>
+        <div class="order-actions"><button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-dl-paid" data-id="${o.id}">${o.downlinePaid ? '↩ Belum Dibayar' : '✅ Sudah Dibayar'}</button></div>
+      </article>
+    `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
+
+    const now = new Date();
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const monthName = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    const next6 = new Date(now.getFullYear(), now.getMonth() + 1, 6).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#ctb-schedule-banner').innerHTML = `<strong>📅 Jadwal CTB:</strong> Tutup akhir bulan (<strong>${lastDay} ${escHtml(monthName)}</strong>), kirim ke <strong>Rin</strong> tanggal <strong>${escHtml(next6)}</strong>.`;
+
+    const ctbPending = ctbAll.filter((o) => o.ctbStatus !== 'Sudah Dikirim');
+    const ctbLines = [`Moban Rin, berikut daftar pengajuan CTB untuk bulan ${monthName}:`, ''];
+    if (ctbPending.length) {
+      ctbPending.forEach((o, i) => {
+        ctbLines.push(`${i + 1}. ${o.nama} | No. Internet Lama: ${o.oldInternetId || '-'} | Paket: ${o.paket || '-'}`);
+      });
+      ctbLines.push('', 'Mohon bantuannya untuk segera divisit lebih awal, terima kasih.');
+    } else {
+      ctbLines.push('(Belum ada pengajuan CTB aktif)');
+    }
+    $('#ctb-preview-text').value = ctbLines.join('\n');
+
+    $('#list-ctb').innerHTML = ctbAll.length ? ctbAll.map((o) => `
+      <article class="order-card info">
+        <div class="order-top"><div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">No. Lama: ${escHtml(o.oldInternetId || '-')}</div></div><span class="badge badge-purple">${escHtml(o.ctbStatus || 'Terkumpul')}</span></div>
+        <div class="order-actions"><button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ctb-sent" data-id="${o.id}">${o.ctbStatus === 'Sudah Dikirim' ? '↩ Terkumpul' : '✅ Sudah Dikirim'}</button></div>
+      </article>
+    `).join('') : '<div class="empty-state">Belum ada data CTB.</div>';
+  }
+
+  /* ===== LAPORAN SORE ===== */
+  function addDynamicRow(containerId, p1, p2, v1, v2, isPrice) {
+    const wrap = $(containerId);
+    const row = document.createElement('div');
+    row.className = 'dyn-row';
+    row.innerHTML = isPrice
+      ? `<input type="text" class="comp-name" placeholder="${escHtml(p1)}" value="${escHtml(v1 || '')}" />
+         <input type="text" class="comp-price" placeholder="${escHtml(p2)}" value="${escHtml(v2 || '')}" style="max-width:170px;" />
+         <button type="button" class="btn btn-xs btn-danger">&times;</button>`
+      : `<input type="text" placeholder="${escHtml(p1)}" value="${escHtml(v1 || '')}" />
+         <button type="button" class="btn btn-xs btn-danger">&times;</button>`;
+    row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateLaporanPreview));
+    row.querySelector('button').addEventListener('click', () => { row.remove(); if (!wrap.children.length) addDynamicRow(containerId, p1, p2, '', '', isPrice); updateLaporanPreview(); });
+    wrap.appendChild(row);
+  }
+
+  function renderLaporanOdpPicker() {
+    const groups = [];
+    if (state.reportCoords) groups.push('TERDEKAT');
+    groups.push('SEMUA');
+
+    const prefixSet = new Set();
+    state.odps.forEach((o) => {
+      const prefix = String(o.name || '').split('/')[0] || o.sto || 'LAIN';
+      prefixSet.add(prefix);
+    });
+    Array.from(prefixSet).slice(0, 40).forEach((p) => groups.push(p));
+
+    if (!groups.includes(state.activeOdpGroup)) {
+      state.activeOdpGroup = state.reportCoords ? 'TERDEKAT' : 'SEMUA';
+    }
+
+    $('#lap-odp-groups').innerHTML = groups.map((g) => {
+      const label = g === 'TERDEKAT' ? '📍 Terdekat (Area Ini)' : g;
+      return `<button type="button" class="odp-group-btn ${state.activeOdpGroup === g ? 'active' : ''}" data-odp-group="${escHtml(g)}">${escHtml(label)}</button>`;
+    }).join('');
+
+    let list = state.odps.map((o) => {
+      const dist = state.reportCoords
+        ? Math.round(haversineMeters(state.reportCoords.lat, state.reportCoords.lng, parseFloat(o.lat), parseFloat(o.lng)))
+        : null;
+      return { odp: o, dist };
+    });
+
+    if (state.reportCoords) {
+      list.sort((a, b) => (a.dist == null ? Infinity : a.dist) - (b.dist == null ? Infinity : b.dist));
+    }
+
+    if (state.activeOdpGroup === 'TERDEKAT' && state.reportCoords) {
+      const near1km = list.filter((x) => x.dist !== null && x.dist <= 1000);
+      list = near1km.length ? near1km : list.slice(0, 15);
+      $('#lap-odp-lock-info').textContent = `🔒 Terkunci ke ${list.length} ODP terdekat di area titik GPS/Maps (urut paling dekat).`;
+    } else if (state.activeOdpGroup !== 'SEMUA') {
+      list = list.filter((x) => (String(x.odp.name || '').split('/')[0] || x.odp.sto || 'LAIN') === state.activeOdpGroup);
+      $('#lap-odp-lock-info').textContent = `Menampilkan grup ${state.activeOdpGroup}.`;
+    } else {
+      $('#lap-odp-lock-info').textContent = state.reportCoords
+        ? 'Menampilkan semua ODP (diurutkan dari yang terdekat).'
+        : 'Klik Ambil GPS atau ⚡ Baca link Maps untuk otomatis mengunci ODP di area ini.';
+    }
+
+    $('#lap-odp-chips').innerHTML = list.length ? list.slice(0, 60).map((item) => {
+      const o = item.odp;
+      const sel = state.selectedOdps.includes(o.name);
+      const distTxt = item.dist !== null ? ` (${item.dist}m)` : '';
+      const avTxt = (o.av !== undefined && o.av !== null && o.av !== '') ? (Number(o.av) <= 0 ? ' • PENUH' : ` • AVAI:${o.av}`) : '';
+      return `<button type="button" class="odp-chip ${sel ? 'selected' : ''}" data-odp-chip="${escHtml(o.name)}">${escHtml(o.name)}${escHtml(distTxt)}${escHtml(avTxt)}</button>`;
+    }).join('') : '<div class="text-muted">Import KML/XML ODP di Tab Atur agar bisa klik ODP tanpa ketik.</div>';
+
+    $('#lap-odp-selected-count').textContent = `${state.selectedOdps.length} dipilih`;
+  }
+
+  function initLaporanForm() {
+    if (!$('#lap-tanggal').value) $('#lap-tanggal').value = todayISO();
+    if (!$('#lap-wilayah-list').children.length) addDynamicRow('#lap-wilayah-list', 'Wilayah (otomatis terisi dari GPS/Maps)', '', '', '', false);
+    if (!$('#lap-kompetitor-list').children.length) addDynamicRow('#lap-kompetitor-list', 'Nama Kompetitor (misal: Biznet)', 'Harga / bulan (misal: 185rb)', '', '', true);
+    renderLaporanOdpPicker();
+    updateLaporanPreview();
+    renderLaporanHistory();
+  }
+
+  function updateLaporanPreview() {
+    const tgl = formatDateID($('#lap-tanggal').value || todayISO());
+    const keg = ($('#lap-kegiatan').value || '').trim();
+    const brosur = Number($('#lap-brosur').value) || 0;
+    const prospek = Number($('#lap-prospek').value) || 0;
+    const deal = Number($('#lap-deal').value) || 0;
+    const lokasi = extractCleanMapsLink($('#lap-lokasi').value || '');
+    const catatan = ($('#lap-catatan').value || '').trim();
+    const wilayahs = $$('#lap-wilayah-list input').map((i) => i.value.trim()).filter(Boolean);
+
+    const comps = $$('#lap-kompetitor-list .dyn-row').map((row) => {
+      const n = (row.querySelector('.comp-name') && row.querySelector('.comp-name').value || '').trim();
+      const p = (row.querySelector('.comp-price') && row.querySelector('.comp-price').value || '').trim();
+      if (!n && !p) return '';
+      return p ? `${n || 'Kompetitor'}: ${p}/bulan` : n;
+    }).filter(Boolean);
+
+    const lines = [`LAPORAN KEGIATAN & DEAL`, `Tanggal: ${tgl}`];
+    if (keg) lines.push(`Kegiatan: ${keg}`);
+    lines.push('', `Brosur: ${brosur} | Prospek: ${prospek} | Deal: ${deal}`);
+    if (wilayahs.length) lines.push('', 'Wilayah Kunjungan:', ...wilayahs.map((w, i) => `${i + 1}. ${w}`));
+    if (state.selectedOdps.length) lines.push('', `ODP Dikunjungi: ${state.selectedOdps.join(', ')}`);
+    if (comps.length) lines.push('', 'Info Kompetitor:', ...comps.map((c, i) => `${i + 1}. ${c}`));
+    if (lokasi) lines.push('', `Lokasi: ${lokasi}`);
+    if (catatan) lines.push('', `Catatan: ${catatan}`);
+    $('#lap-preview').value = lines.join('\n');
+  }
+
+  function renderLaporanHistory() {
+    const el = $('#lap-history-list');
+    if (!state.reports.length) { el.innerHTML = '<div class="text-muted">Belum ada riwayat.</div>'; return; }
+    el.innerHTML = state.reports.slice(0, 5).map((r) => `
+      <div class="order-note" style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div><strong>${formatDateID(r.date)}</strong> • Brosur ${r.brosur} | Prospek ${r.prospek} | Deal ${r.deal}</div>
+        <button type="button" class="btn btn-xs btn-tg" data-resend-report="${r.id}">✈️ Kirim</button>
+      </div>
+    `).join('');
+  }
+
+  /* ===== ATUR & MODAL ===== */
+  function renderAturTab() {
+    const s = state.settings;
+    $('#set-link-digipos').value = s.links.digipos || '';
+    $('#set-link-newIndiana').value = s.links.newIndiana || '';
+    $('#set-link-finpay').value = s.links.finpay || '';
+    $('#set-link-zoomPagi').value = s.links.zoomPagi || '';
+    $('#set-link-absenZoom').value = s.links.absenZoom || '';
+    $('#set-report-tg').value = s.groups.reportTg || '';
+    $('#set-laporan-input-tg').value = s.groups.laporanInputTg || '';
+    $('#set-group-offline').value = s.groups.offline || '';
+    $('#set-group-tiang').value = s.groups.tanamTiang || '';
+    Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) $(`#c-${k}`).value = s.contacts[k] || ''; });
+
+    $('#odp-count-badge').textContent = `${state.odps.length} ODP`;
+    const q = ($('#odp-quick-search').value || '').toLowerCase().trim();
+    $('#odp-preview-list').innerHTML = state.odps.filter((o) => !q || `${o.name} ${o.sto} ${o.kec || ''} ${o.kel || ''}`.toLowerCase().includes(q)).slice(0, 15)
+      .map((o) => `<span class="badge badge-blue" style="margin:2px;">${escHtml(o.name)}${(o.av !== undefined && o.av !== null && o.av !== '') ? ` (AVAI:${o.av})` : ''}</span>`).join('');
+  }
+
+  function collectAndSaveSettings() {
+    const s = state.settings;
+    s.links.digipos = $('#set-link-digipos').value.trim();
+    s.links.newIndiana = $('#set-link-newIndiana').value.trim();
+    s.links.finpay = $('#set-link-finpay').value.trim();
+    s.links.zoomPagi = $('#set-link-zoomPagi').value.trim();
+    s.links.absenZoom = $('#set-link-absenZoom').value.trim();
+    s.groups.reportTg = $('#set-report-tg').value.trim();
+    s.groups.laporanInputTg = $('#set-laporan-input-tg').value.trim();
+    s.groups.offline = $('#set-group-offline').value.trim();
+    s.groups.tanamTiang = $('#set-group-tiang').value.trim();
+    Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) s.contacts[k] = $(`#c-${k}`).value.trim(); });
+    saveSettings();
+    refreshAll('Pengaturan tersimpan.');
+  }
+
+  function populatePackageSelect(currentPaket) {
+    const sel = $('#f-paketSelect');
+    sel.innerHTML = PACKAGE_CATALOG.map((p, idx) => {
+      const label = `${p.name} [${p.speed}] — ${formatRupiah(p.monthlyPrice)}/bln`;
+      return `<option value="${escHtml(p.name)}" data-idx="${idx}">${escHtml(label)}</option>`;
+    }).join('');
+    if (currentPaket) {
+      const found = Array.from(sel.options).find((o) => o.value === currentPaket);
+      if (found) sel.value = currentPaket;
+    }
+    updatePackageInfoHint();
+  }
+
+  function updatePackageInfoHint() {
+    const sel = $('#f-paketSelect');
+    const opt = sel.options[sel.selectedIndex];
+    const p = opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
+    if (!p) return;
+    $('#f-paket-price-info').textContent = `Speed dasar ${p.speed} • Total ${formatRupiah(p.monthlyPrice)}/bln (incl. PPN 11% + admin Rp 7.500) • Fee Sales: ${formatRupiah(p.feeSales)}`;
+  }
+
+  function renderModalOdpCandidates(list, selectedName) {
+    const box = $('#f-odp-candidates');
+    if (!list || !list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = list.map((item, idx) => {
+      const o = item.odp;
+      const isSel = o.name === selectedName;
+      const isFull = o.av !== undefined && o.av !== null && o.av !== '' && Number(o.av) <= 0;
+      const roadLabel = item.isRoadExact ? 'jalur jalan/gang' : 'estimasi jalan';
+      const locInfo = [o.kel, o.kec].filter(Boolean).join(', ');
+      return `
+        <button type="button" class="odp-detected-item ${isSel ? 'selected' : ''} ${isFull ? 'full' : ''}" data-pick-odp="${idx}">
+          <div class="odp-detected-left">
+            <span class="odp-detected-name">${escHtml(o.name)} ${isSel ? '✓' : ''}</span>
+            <span class="odp-detected-meta">STO ${escHtml(o.sto || '-')} • ${item.distance} m (${roadLabel})${locInfo ? ' • ' + escHtml(locInfo) : ''}</span>
+          </div>
+          <div class="odp-detected-badges">
+            <span class="badge ${item.within250 ? 'badge-blue' : 'badge-amber'}">${item.distance} m</span>
+            ${formatAvBadge(o.av)}
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function applySelectedOdpCandidate(item) {
+    if (!item) return;
+    $('#f-sto').value = item.odp.sto || '';
+    $('#f-odp').value = item.odp.name;
+    $('#f-odpDistance').value = `${item.distance} m`;
+    $('#f-odpAv').value = (item.odp.av !== undefined && item.odp.av !== null) ? String(item.odp.av) : '';
+    renderModalOdpCandidates(state.modalOdpCandidates, item.odp.name);
+  }
+
+  function openOrderModal(orderObj, stage) {
+    const isEdit = Boolean(orderObj && orderObj.id);
+    const o = orderObj || { id: '', stage: stage || 'prospek', orderType: 'PSB', orderDate: todayISO(), area: 'Banjarnegara' };
+    const st = o.stage || stage || 'prospek';
+
+    state.modalOdpCandidates = [];
+    $('#f-odp-candidates').innerHTML = '';
+
+    $('#order-modal-title').textContent = isEdit ? `Edit: ${o.nama}` : (st === 'prospek' ? 'Tambah Prospek' : 'Tambah Inputan (Order)');
+    $('#btn-delete-order').classList.toggle('hidden', !isEdit);
+
+    $('#f-id').value = o.id || '';
+    $('#f-stage').value = st;
+    $('#f-orderDate').value = o.orderDate || todayISO();
+    $('#f-orderType').value = o.orderType || 'PSB';
+    $('#f-oldInternetId').value = o.oldInternetId || '';
+    $('#f-nama').value = o.nama || '';
+    $('#f-hp').value = o.hp || '';
+    $('#f-nik').value = o.nik || '';
+    $('#f-email').value = o.email || '';
+    $('#f-area').value = o.area || 'Banjarnegara';
+    populatePackageSelect(o.paket);
+    $('#f-alamat').value = o.alamat || '';
+    $('#f-mapsLink').value = o.mapsLink || '';
+    $('#f-lat').value = o.lat || '';
+    $('#f-lng').value = o.lng || '';
+    $('#f-sto').value = o.sto || '';
+    $('#f-odp').value = o.odp || '';
+    $('#f-odpDistance').value = o.odpDistance ? `${o.odpDistance} m` : '';
+    $('#f-odpAv').value = (o.odpAv !== undefined && o.odpAv !== null) ? String(o.odpAv) : '';
+    $('#f-aoi').value = o.aoi || '';
+    $('#f-teknisiName').value = o.teknisiName || '';
+    $('#f-tiangCount').value = o.tiangCount || 0;
+    $('#f-kendalaType').value = o.kendalaType || '';
+    $('#f-psDate').value = o.psDate || '';
+    $('#f-kendalaNote').value = o.kendalaNote || '';
+    $('#f-cancelReason').value = o.cancelReason || '';
+    $('#f-workfallDone').checked = Boolean(o.workfallDone);
+    $('#f-isDownline').checked = Boolean(o.isDownline);
+    $('#f-downlineName').value = o.downlineName || '';
+    $('#f-commissionDownline').value = o.commissionDownline || 0;
+    $('#f-catatan').value = o.catatan || '';
+
+    const isProspek = st === 'prospek';
+    const isOrder = st === 'siap_digipos';
+    const isRadarOrPs = !isProspek && !isOrder;
+
+    $('#wrap-nik').classList.toggle('hidden', isProspek);
+    $('#wrap-email').classList.toggle('hidden', isProspek);
+    $('#f-email').required = !isProspek;
+    $('#wrap-alamat').classList.toggle('hidden', isProspek);
+    $('#f-alamat').required = !isProspek;
+    $('#wrap-aoi-order').classList.toggle('hidden', isProspek);
+
+    $('#box-radar-fields').classList.toggle('hidden', !isRadarOrPs);
+    $('#wrap-kendala-only').classList.toggle('hidden', st !== 'kendala');
+    $('#wrap-cancel-only').classList.toggle('hidden', st !== 'cancel_ao');
+    $('#wrap-ps-date').classList.toggle('hidden', st !== 'ps');
+
+    $('#wrap-old-internet-id').classList.toggle('hidden', $('#f-orderType').value !== 'CULOK');
+    $('#f-dist-warning').classList.add('hidden');
+    $('#f-maps-status').textContent = 'Menghitung jarak menyusuri jalan/gang (maks. 250 m) & menampilkan semua ODP + AVAI.';
+
+    const qa = $('#modal-quick-actions');
+    if (st === 'prospek') {
+      qa.innerHTML = `<button type="button" class="btn btn-sm btn-wa" id="m-wa-prospek">💬 Follow Up WA</button>`;
+    } else if (st === 'siap_digipos') {
+      qa.innerHTML = `<button type="button" class="btn btn-sm btn-navy" id="m-open-digipos">↗ Digipos</button><button type="button" class="btn btn-sm btn-wa" id="m-wa-pelanggan">💬 WA Pelanggan</button>`;
+    } else {
+      qa.innerHTML = '';
+    }
+
+    $('#order-modal').classList.add('open');
+  }
+
+  function closeOrderModal() { $('#order-modal').classList.remove('open'); }
+
+  function switchTab(tab) {
+    $$('#main-nav .nav-tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+    $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
+    if (tab === 'laporan') renderLaporanOdpPicker();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchSubtab(group, sub) {
+    $$(`[data-subtab-group="${group}"]`).forEach((b) => b.classList.toggle('active', b.getAttribute('data-subtab') === sub));
+    $$(`[id^="subtab-${group}-"]`).forEach((p) => p.classList.toggle('active', p.id === `subtab-${group}-${sub}`));
+    if (group === 'radar') $('#radar-filter-kendala').classList.toggle('hidden', sub !== 'kendala');
+  }
+
+  function refreshAll(msg) {
+    loadAllStorage();
+    renderHeader();
+    renderBeranda();
+    renderZoomTab();
+    renderOrderTab();
+    renderRadarTab();
+    renderKawalTab();
+    renderAturTab();
+    renderLaporanOdpPicker();
+    updateLaporanPreview();
+    if (msg) showToast(msg);
+  }
+
+  function bindEvents() {
+    document.addEventListener('click', (e) => {
+      const sc = e.target.closest('[data-shortcut]');
+      if (sc) {
+        const url = (state.settings.links[sc.getAttribute('data-shortcut')] || '').trim();
+        if (!url) { showToast('Link belum diisi di Tab Atur.'); switchTab('atur'); return; }
+        window.open(url, '_blank', 'noopener');
+        return;
+      }
+      const jb = e.target.closest('[data-jump-tab]');
+      if (jb) switchTab(jb.getAttribute('data-jump-tab'));
+      const dlp = e.target.closest('[data-dl-preset]');
+      if (dlp) {
+        $('#f-isDownline').checked = true;
+        $('#f-commissionDownline').value = dlp.getAttribute('data-dl-preset');
+      }
+    });
+
+    $$('#main-nav .nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+    $$('[data-subtab-group]').forEach((b) => b.addEventListener('click', () => switchSubtab(b.getAttribute('data-subtab-group'), b.getAttribute('data-subtab'))));
+
+    $('#daily-checklist').addEventListener('change', (e) => {
+      const id = e.target.getAttribute('data-chk-id');
+      if (!id) return;
+      state.checklist.items[id] = e.target.checked;
+      saveChecklist(); renderBeranda();
+    });
+
+    ['#btn-load-demo', '#btn-load-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => global.RK18_DEMO && global.RK18_DEMO.loadDemoData()));
+    ['#btn-clear-demo', '#btn-clear-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => global.RK18_DEMO && global.RK18_DEMO.clearDemoData()));
+
+    $('#btn-quick-prospek').addEventListener('click', () => openOrderModal(null, 'prospek'));
+    $('#btn-add-prospek').addEventListener('click', () => openOrderModal(null, 'prospek'));
+    $('#btn-quick-inputan').addEventListener('click', () => openOrderModal(null, 'siap_digipos'));
+    $('#btn-add-inputan').addEventListener('click', () => openOrderModal(null, 'siap_digipos'));
+    $('#btn-add-wo-radar').addEventListener('click', () => openOrderModal(null, 'belum_visit'));
+
+    // Zoom Pagi
+    const openZoom = () => window.open(state.settings.links.zoomPagi || OFFICIAL_LINKS.zoomPagi, '_blank', 'noopener');
+    const openAbsen = () => window.open(state.settings.links.absenZoom || OFFICIAL_LINKS.absenZoom, '_blank', 'noopener');
+    $('#btn-step-zoom').addEventListener('click', openZoom);
+    $('#btn-step-absen').addEventListener('click', openAbsen);
+    $('#btn-copy-zoom-link').addEventListener('click', () => copyText(state.settings.links.zoomPagi, 'Link Zoom disalin.'));
+    $('#btn-copy-absen-link').addEventListener('click', () => copyText(state.settings.links.absenZoom, 'Link Absensi disalin.'));
+    $('#btn-mark-zoom-done').addEventListener('click', () => { state.checklist.items.zoom = true; saveChecklist(); renderBeranda(); showToast('Checklist Zoom selesai.'); });
+
+    $('#zoom-quick-contacts').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tg-zoom]');
+      if (!b) return;
+      const k = b.getAttribute('data-tg-zoom');
+      sendTelegramWithCopy(state.settings.contacts[k], $('#zoom-script-output').value, k);
+    });
+
+    // Filter
+    ['#order-search', '#order-filter-area'].forEach((s) => $(s).addEventListener('input', renderOrderTab));
+    ['#radar-search', '#radar-filter-area', '#radar-filter-kendala'].forEach((s) => $(s).addEventListener('input', renderRadarTab));
+    $('#bill-filter-area').addEventListener('change', renderKawalTab);
+    $('#gaji-month-picker').addEventListener('change', renderKawalTab);
+    $('#downline-filter-status').addEventListener('change', renderKawalTab);
+
+    // Radar Grup Telegram
+    $('#btn-radar-grup-offline').addEventListener('click', () => {
+      const bv = state.orders.filter((o) => o.stage === 'belum_visit');
+      const txt = bv.length ? bv.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Mohon bantu kawal WO aktif.';
+      sendTelegramWithCopy(state.settings.groups.offline, txt, 'Grup Offline');
+    });
+    $('#btn-radar-laporan-input').addEventListener('click', () => {
+      const bv = state.orders.filter((o) => o.stage === 'belum_visit');
+      const txt = bv.length ? buildLaporanInputMessage(bv) : 'Laporan Input';
+      sendTelegramWithCopy(state.settings.groups.laporanInputTg, txt, 'Laporan Input');
+    });
+    $('#btn-radar-grup-tiang').addEventListener('click', () => {
+      const tiang = state.orders.filter((o) => o.stage === 'kendala' && o.kendalaType === 'Tanam Tiang');
+      const txt = tiang.length ? tiang.map((o) => buildTanamTiangMessage(o)).join('\n\n---\n\n') : 'Mohon izin follow up tanam tiang.';
+      sendTelegramWithCopy(state.settings.groups.tanamTiang, txt, 'Grup Tanam Tiang');
+    });
+
+    $('#radar-kendala-contacts').addEventListener('click', (e) => {
+      const cr = e.target.closest('[data-tg-radar]');
+      if (cr) sendTelegramWithCopy(state.settings.contacts[cr.getAttribute('data-tg-radar')], buildZoomScript(), 'TL');
+    });
+    $('#radar-cancel-contacts').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tg-cancel]');
+      if (b) sendTelegramWithCopy(state.settings.contacts[b.getAttribute('data-tg-cancel')], '', 'Cancel AO');
+    });
+
+    $('#btn-send-ctb-rin').addEventListener('click', () => sendTelegramWithCopy(state.settings.contacts.rin, $('#ctb-preview-text').value, 'Rin'));
+
+    // Delegasi aksi kartu
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.getAttribute('data-act');
+      const o = state.orders.find((x) => x.id === btn.getAttribute('data-id'));
+      if (act === 'open-digipos') { window.open(state.settings.links.digipos || OFFICIAL_LINKS.digipos, '_blank', 'noopener'); return; }
+      if (!o) return;
+
+      if (act === 'edit') openOrderModal(o);
+      else if (act === 'followup-prospek') openWhatsApp(o.hp, `Halo ${o.nama}, izin follow up terkait paket ${o.paket || 'WiFi IndiHome/Telkomsel'}.`);
+      else if (act === 'wa-pelanggan') openWhatsApp(o.hp, `Halo ${o.nama}, data sedang diproses input.`);
+      else if (act === 'promote-prospek') { o.stage = 'siap_digipos'; o.orderDate = todayISO(); saveOrders(); refreshAll('Dipindah ke Order.'); switchSubtab('order', 'siap'); }
+      else if (act === 'to-belum-visit') { o.stage = 'belum_visit'; saveOrders(); refreshAll('Masuk Radar WO.'); }
+      else if (act === 'to-kendala') { o.stage = 'kendala'; saveOrders(); refreshAll(); openOrderModal(o); }
+      else if (act === 'to-cancel') { o.stage = 'cancel_ao'; saveOrders(); refreshAll('Masuk Arsip Cancel AO.'); }
+      else if (act === 'mark-ps') { o.stage = 'ps'; o.psDate = o.psDate || todayISO(); saveOrders(); refreshAll('Sudah PS.'); }
+      else if (act === 'kawal-offline') sendTelegramWithCopy(state.settings.groups.offline, buildGrupOfflineMessage(o), 'Grup Offline');
+      else if (act === 'japri-teknisi-tg') sendTelegramWithCopy('', buildTeknisiMessage(o), 'Pilih Teknisi');
+      else if (act === 'tg-tiang') sendTelegramWithCopy(state.settings.groups.tanamTiang, buildTanamTiangMessage(o), 'Grup Tanam Tiang');
+      else if (act === 'workfall-farid') {
+        o.workfallDone = true; saveOrders(); renderRadarTab();
+        sendTelegramWithCopy(state.settings.contacts.farid, `Mohon bantu workfall/down AOI ${o.aoi || '-'} a.n ${o.nama}.`, 'Mas Farid');
+      } else if (act === 'cancel-meylin' || act === 'cancel-eka') {
+        const k = act === 'cancel-meylin' ? 'meylin' : 'eka';
+        sendTelegramWithCopy(state.settings.contacts[k], `Moban bantu cancel:\nNama: ${o.nama}\nAOI: ${o.aoi || '-'}${o.workfallDone ? '\nKet: Sudah workfall' : ''}`, k);
+      } else if (act === 'remind-bill') openWhatsApp(o.hp, `Halo ${o.nama}, izin mengingatkan tagihan WiFi bulan ini (${formatRupiah(o.harga)}) agar tetap lancar.`);
+      else if (act === 'toggle-ctb') { o.isCtb = !o.isCtb; o.ctbPeriod = o.ctbPeriod || currentYM(); o.ctbStatus = o.ctbStatus || 'Terkumpul'; saveOrders(); refreshAll(); }
+      else if (act === 'mark-ctb-sent') { o.ctbStatus = o.ctbStatus === 'Sudah Dikirim' ? 'Terkumpul' : 'Sudah Dikirim'; saveOrders(); refreshAll(); }
+      else if (act === 'toggle-dl-paid') { o.downlinePaid = !o.downlinePaid; saveOrders(); refreshAll(); }
+    });
+
+    // Modal events
+    $('#btn-close-modal').addEventListener('click', closeOrderModal);
+    $('#btn-cancel-modal').addEventListener('click', closeOrderModal);
+    $('#f-orderType').addEventListener('change', () => $('#wrap-old-internet-id').classList.toggle('hidden', $('#f-orderType').value !== 'CULOK'));
+    $('#f-paketSelect').addEventListener('change', updatePackageInfoHint);
+
+    $('#modal-quick-actions').addEventListener('click', (e) => {
+      if (e.target.id === 'm-open-digipos') window.open(state.settings.links.digipos || OFFICIAL_LINKS.digipos, '_blank', 'noopener');
+      if (e.target.id === 'm-wa-prospek') openWhatsApp($('#f-hp').value, `Halo ${$('#f-nama').value || ''}, izin follow up paket WiFi.`);
+      if (e.target.id === 'm-wa-pelanggan') openWhatsApp($('#f-hp').value, `Halo ${$('#f-nama').value || ''}, data sedang diproses input.`);
+    });
+
+    $('#f-odp-candidates').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick-odp]');
+      if (!b) return;
+      const idx = Number(b.getAttribute('data-pick-odp'));
+      if (state.modalOdpCandidates[idx]) applySelectedOdpCandidate(state.modalOdpCandidates[idx]);
+    });
+
+    $('#btn-parse-maps').addEventListener('click', async () => {
+      const statusEl = $('#f-maps-status');
+      const res = await resolveMapsCoordsOnly($('#f-mapsLink').value, statusEl);
+      if (!res) return;
+      $('#f-mapsLink').value = res.link;
+      $('#f-lat').value = res.latStr;
+      $('#f-lng').value = res.lngStr;
+
+      statusEl.textContent = 'Menghitung jarak menyusuri jalan/gang ke semua ODP sekitar...';
+      const found = await findNearbyOdpsByRoad(res.lat, res.lng, 250);
+      if (found.within.length) {
+        state.modalOdpCandidates = found.within;
+        const preferred = found.within.find((x) => x.odp.av === null || x.odp.av === undefined || x.odp.av === '' || Number(x.odp.av) > 0) || found.within[0];
+        applySelectedOdpCandidate(preferred);
+        $('#f-dist-warning').classList.add('hidden');
+        statusEl.textContent = `Terdeteksi ${found.within.length} ODP dalam jarak jalan ≤ 250 m. Klik salah satu untuk memilih.`;
+      } else {
+        state.modalOdpCandidates = found.closestFallback;
+        if (found.closestFallback.length) {
+          applySelectedOdpCandidate(found.closestFallback[0]);
+          statusEl.textContent = `Tidak ada ODP ≤ 250 m. Menampilkan ${found.closestFallback.length} ODP terdekat.`;
+        } else {
+          $('#f-odp-candidates').innerHTML = '';
+          statusEl.textContent = `Koordinat ${res.latStr}, ${res.lngStr} terbaca. Import file KML/XML ODP di Tab Atur.`;
+        }
+        $('#f-dist-warning').classList.remove('hidden');
+      }
+    });
+
+    $('#order-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = $('#f-id').value;
+      const existing = id ? state.orders.find((o) => o.id === id) : null;
+      const opt = $('#f-paketSelect').options[$('#f-paketSelect').selectedIndex];
+      const pkg = opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
+      const avRaw = $('#f-odpAv').value;
+      const rec = Object.assign({}, existing || {}, {
+        id: id || `wo-${Date.now()}`,
+        isDemo: existing ? Boolean(existing.isDemo) : false,
+        stage: $('#f-stage').value,
+        orderType: $('#f-orderType').value,
+        oldInternetId: $('#f-oldInternetId').value.trim(),
+        orderDate: $('#f-orderDate').value || todayISO(),
+        nama: $('#f-nama').value.trim(),
+        hp: $('#f-hp').value.trim(),
+        nik: $('#f-nik').value.trim(),
+        email: $('#f-email').value.trim(),
+        area: $('#f-area').value,
+        paket: pkg ? pkg.name : $('#f-paketSelect').value,
+        speed: pkg ? pkg.speed : '',
+        harga: pkg ? pkg.monthlyPrice : 0,
+        commissionSales: pkg ? pkg.feeSales : (existing ? existing.commissionSales : 0),
+        alamat: $('#f-alamat').value.trim(),
+        mapsLink: extractCleanMapsLink($('#f-mapsLink').value),
+        lat: $('#f-lat').value.trim(), lng: $('#f-lng').value.trim(),
+        sto: $('#f-sto').value.trim(), odp: $('#f-odp').value.trim(),
+        odpDistance: parseInt($('#f-odpDistance').value, 10) || 0,
+        odpAv: avRaw === '' ? null : Number(avRaw),
+        aoi: $('#f-aoi').value.trim(), teknisiName: $('#f-teknisiName').value.trim(),
+        tiangCount: Number($('#f-tiangCount').value) || 0,
+        kendalaType: $('#f-kendalaType').value, psDate: $('#f-psDate').value,
+        kendalaNote: $('#f-kendalaNote').value.trim(),
+        cancelReason: $('#f-cancelReason').value.trim(),
+        workfallDone: $('#f-workfallDone').checked,
+        isDownline: $('#f-isDownline').checked,
+        downlineName: $('#f-downlineName').value.trim(),
+        commissionDownline: Number($('#f-commissionDownline').value) || 0,
+        catatan: $('#f-catatan').value.trim()
+      });
+      if (existing) state.orders[state.orders.findIndex((o) => o.id === id)] = rec;
+      else state.orders.unshift(rec);
+      saveOrders(); closeOrderModal(); refreshAll('Data tersimpan.');
+    });
+
+    $('#btn-delete-order').addEventListener('click', () => {
+      const id = $('#f-id').value;
+      if (!id || !confirm('Hapus data ini?')) return;
+      state.orders = state.orders.filter((o) => o.id !== id);
+      saveOrders(); closeOrderModal(); refreshAll('Data dihapus.');
+    });
+
+    // Laporan Sore events
+    ['#lap-tanggal', '#lap-kegiatan', '#lap-brosur', '#lap-prospek', '#lap-deal', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
+    $('#btn-add-wilayah').addEventListener('click', () => addDynamicRow('#lap-wilayah-list', 'Wilayah...', '', '', '', false));
+    $('#btn-add-kompetitor').addEventListener('click', () => addDynamicRow('#lap-kompetitor-list', 'Kompetitor', 'Harga / bulan', '', '', true));
+
+    $('#btn-lap-parse-maps').addEventListener('click', async () => {
+      const res = await resolveMapsCoordsOnly($('#lap-lokasi').value, $('#lap-gps-status'));
+      if (!res) return;
+      $('#lap-lokasi').value = res.link;
+      state.reportCoords = { lat: res.lat, lng: res.lng };
+      state.activeOdpGroup = 'TERDEKAT';
+      const areaTxt = await reverseGeocodeArea(res.latStr, res.lngStr);
+      if (areaTxt) {
+        const first = $('#lap-wilayah-list input');
+        if (first && !first.value.trim()) first.value = areaTxt;
+      }
+      $('#lap-gps-status').textContent = `Titik terbaca (${res.latStr}, ${res.lngStr}). ODP area ini dikunci.`;
+      renderLaporanOdpPicker();
+      updateLaporanPreview();
+    });
+
+    $('#btn-lap-gps').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      $('#lap-gps-status').textContent = 'Mengambil GPS...';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+        $('#lap-lokasi').value = `https://maps.google.com/?q=${lat},${lng}`;
+        state.reportCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
+        state.activeOdpGroup = 'TERDEKAT';
+        const areaTxt = await reverseGeocodeArea(lat, lng);
+        if (areaTxt) {
+          const first = $('#lap-wilayah-list input');
+          if (first && !first.value.trim()) first.value = areaTxt;
+        }
+        $('#lap-gps-status').textContent = `GPS terbaca (${lat}, ${lng}). ODP area ini dikunci.`;
+        renderLaporanOdpPicker();
+        updateLaporanPreview();
+      }, () => { $('#lap-gps-status').textContent = 'GPS gagal/ditolak. Tempel link Maps manual.'; });
+    });
+
+    $('#btn-lap-open-maps').addEventListener('click', () => {
+      const l = extractCleanMapsLink($('#lap-lokasi').value);
+      if (l) window.open(l, '_blank', 'noopener');
+      else showToast('Belum ada link Maps.');
+    });
+
+    $('#lap-odp-groups').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-odp-group]');
+      if (!b) return;
+      state.activeOdpGroup = b.getAttribute('data-odp-group');
+      renderLaporanOdpPicker();
+    });
+
+    $('#lap-odp-chips').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-odp-chip]');
+      if (!b) return;
+      const name = b.getAttribute('data-odp-chip');
+      if (state.selectedOdps.includes(name)) state.selectedOdps = state.selectedOdps.filter((x) => x !== name);
+      else state.selectedOdps.push(name);
+      renderLaporanOdpPicker();
+      updateLaporanPreview();
+    });
+
+    $('#btn-lap-tg-group').addEventListener('click', () => sendTelegramWithCopy(state.settings.groups.reportTg, $('#lap-preview').value, 'Grup Laporan'));
+    $('#btn-lap-save').addEventListener('click', () => {
+      state.reports.unshift({ id: `rep-${Date.now()}`, date: $('#lap-tanggal').value || todayISO(), brosur: Number($('#lap-brosur').value) || 0, prospek: Number($('#lap-prospek').value) || 0, deal: Number($('#lap-deal').value) || 0, text: $('#lap-preview').value });
+      state.reports = state.reports.slice(0, 30);
+      saveReports(); state.checklist.items.laporan_sore = true; saveChecklist();
+      renderBeranda(); renderLaporanHistory(); showToast('Riwayat tersimpan.');
+    });
+
+    $('#btn-reset-laporan').addEventListener('click', () => {
+      state.selectedOdps = []; state.reportCoords = null; state.activeOdpGroup = 'SEMUA';
+      $('#lap-tanggal').value = todayISO(); $('#lap-kegiatan').value = '';
+      $('#lap-brosur').value = 0; $('#lap-prospek').value = 0; $('#lap-deal').value = 0;
+      $('#lap-lokasi').value = ''; $('#lap-catatan').value = '';
+      $('#lap-wilayah-list').innerHTML = ''; $('#lap-kompetitor-list').innerHTML = '';
+      initLaporanForm();
+    });
+
+    $('#lap-history-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-resend-report]');
+      if (!b) return;
+      const r = state.reports.find((x) => x.id === b.getAttribute('data-resend-report'));
+      if (r) sendTelegramWithCopy(state.settings.groups.reportTg, r.text, 'Grup Laporan');
+    });
+
+    // Atur & Import KML/XML/CSV (khusus format ODP Wo-Ban dengan AVAI, STO, Kec, Kel)
+    $('#btn-save-settings').addEventListener('click', collectAndSaveSettings);
+    $('#btn-save-settings-top').addEventListener('click', collectAndSaveSettings);
+    $('#btn-reset-official-links').addEventListener('click', () => {
+      state.settings = defaultSettings();
+      saveSettings(); refreshAll('Semua link & ID Telegram default dikembalikan.');
+    });
+
+    $('#btn-import-odp').addEventListener('click', () => {
+      const file = $('#odp-file-input').files[0];
+      if (!file) { showToast('Pilih file KML/XML/CSV dulu.'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        const parsed = [];
+        const fname = file.name.toLowerCase();
+        if (fname.endsWith('.kml') || fname.endsWith('.xml') || text.includes('<Placemark')) {
+          const doc = new DOMParser().parseFromString(text, 'text/xml');
+          Array.from(doc.getElementsByTagName('Placemark')).forEach((pm, i) => {
+            const c = pm.getElementsByTagName('coordinates')[0];
+            if (!c) return;
+            const [lng, lat] = (c.textContent || '').trim().split(/\s+/)[0].split(',').map(Number);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            const name = (pm.getElementsByTagName('name')[0] && pm.getElementsByTagName('name')[0].textContent || `ODP-${i + 1}`).trim();
+            const desc = (pm.getElementsByTagName('description')[0] && pm.getElementsByTagName('description')[0].textContent || '').trim();
+
+            let av = null, sto = '', kec = '', kel = '';
+            const dataEls = Array.from(pm.getElementsByTagName('Data')).concat(Array.from(pm.getElementsByTagName('SimpleData')));
+            dataEls.forEach((el) => {
+              const k = (el.getAttribute('name') || '').trim().toUpperCase();
+              const vEl = el.getElementsByTagName('value')[0];
+              const val = (vEl ? vEl.textContent : el.textContent || '').trim();
+              if (k === 'AVAI' || k === 'AV' || k.includes('AVAIL')) {
+                const n = parseFloat(val);
+                if (Number.isFinite(n)) av = Math.round(n);
+              } else if (k === 'TELKOM STO' || k === 'STO') {
+                if (val) sto = val.toUpperCase();
+              } else if (k.includes('KECAMATAN')) {
+                if (val) kec = val;
+              } else if (k.includes('KELURAHAN')) {
+                if (val) kel = val;
+              }
+            });
+            if (av === null) av = parseAvFromText(desc);
+            if (!sto) sto = inferStoFromName(name);
+            parsed.push({ id: `o-${i}`, name, sto, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), av, kec, kel });
+          });
+        } else {
+          const lines = text.split(/\r?\n/).filter(Boolean);
+          const delim = lines[0].includes(';') ? ';' : ',';
+          lines.forEach((line, i) => {
+            const cols = line.split(delim).map((x) => x.replace(/^"|"$/g, '').trim());
+            const lat = parseFloat(cols[1]), lng = parseFloat(cols[2]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            const name = cols[0] || `ODP-${i}`;
+            const sto = (cols[3] || inferStoFromName(name)).toUpperCase();
+            const avVal = cols[4] !== undefined && cols[4] !== '' ? Math.round(parseFloat(cols[4])) : parseAvFromText(line);
+            parsed.push({ id: `o-${i}`, name, sto, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), av: Number.isFinite(avVal) ? avVal : null });
+          });
+        }
+        // Ganti atau gabung tanpa duplikat nama
+        const map = new Map();
+        state.odps.forEach((o) => map.set(o.name, o));
+        let added = 0;
+        parsed.forEach((o) => {
+          if (!map.has(o.name)) added++;
+          map.set(o.name, o);
+        });
+        state.odps = Array.from(map.values());
+        saveOdps(); renderAturTab(); renderLaporanOdpPicker(); $('#odp-file-input').value = '';
+        showToast(`Import selesai: ${parsed.length} ODP diproses (${added} baru).`);
+      };
+      reader.readAsText(file);
+    });
+
+    $('#btn-clear-odp').addEventListener('click', () => { if (confirm('Hapus semua ODP?')) { state.odps = []; saveOdps(); renderAturTab(); renderLaporanOdpPicker(); } });
+    $('#odp-quick-search').addEventListener('input', renderAturTab);
+
+    $('#btn-download-backup').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ orders: state.orders, odps: state.odps, settings: state.settings, checklist: state.checklist, reports: state.reports }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `ruang-kerja-18plus-backup-${todayISO()}.json`; a.click(); URL.revokeObjectURL(url);
+    });
+
+    $('#restore-file-input').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(String(r.result || ''));
+          if (Array.isArray(d.orders)) writeJSON(KEYS.orders, d.orders);
+          if (Array.isArray(d.odps)) writeJSON(KEYS.odps, d.odps);
+          if (d.settings) writeJSON(KEYS.settings, d.settings);
+          if (d.checklist) writeJSON(KEYS.checklist, d.checklist);
+          if (Array.isArray(d.reports)) writeJSON(KEYS.reports, d.reports);
+          refreshAll('Backup dipulihkan.');
+        } catch (_) { showToast('File JSON tidak valid.'); }
+        e.target.value = '';
+      };
+      r.readAsText(f);
+    });
+
+    $('#btn-factory-reset').addEventListener('click', () => {
+      if (!confirm('Hapus semua data lokal?')) return;
+      Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+      refreshAll('Data direset.');
+    });
+  }
+
+  global.RK18_APP = { refreshAll };
+  document.addEventListener('DOMContentLoaded', () => { bindEvents(); refreshAll(); initLaporanForm(); });
+})(window);
