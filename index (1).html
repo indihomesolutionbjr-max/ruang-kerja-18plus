@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ruang Kerja 18+ — Asisten Harian Sales IndiHome & Telkomsel</title>
+  <meta name="theme-color" content="#0f1e3a" />
+  <style>
+    :root {
+      --navy: #0f1e3a;
+      --navy-2: #182d52;
+      --red: #e30613;
+      --red-dark: #b80510;
+      --red-soft: #fdecee;
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --purple: #6d28d9;
+      --purple-soft: #ede9fe;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 30, 58, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 30, 58, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; font-size: 14px; }
+
+    .app-header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 3px 14px rgba(15, 30, 58, 0.18);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 14px 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(227, 6, 19, 0.35);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-pill {
+      font-size: 11.5px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    .demo-indicator {
+      font-size: 11px;
+      background: #f59e0b;
+      color: #1e293b;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      display: none;
+    }
+    .demo-indicator.active { display: inline-flex; align-items: center; gap: 4px; }
+
+    .shortcuts-bar {
+      display: flex;
+      gap: 7px;
+      margin-top: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .shortcuts-bar::-webkit-scrollbar { display: none; }
+
+    .shortcut-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .shortcut-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .shortcut-btn:active { transform: scale(0.98); }
+    .shortcut-btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+    }
+    .shortcut-btn.primary:hover { background: var(--red-dark); }
+    .shortcut-btn.empty {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .nav-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .nav-tabs {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      gap: 4px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .nav-tab:hover { background: var(--surface-2); color: var(--text); }
+    .nav-tab.active {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: #fbc4ca;
+    }
+
+    .tab-count {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .nav-tab.active .tab-count {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .main-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.18s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    @media (min-width: 720px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(5, 1fr); }
+      .nav-tabs { justify-content: flex-start; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .grid-2 > .card, .grid-3 > .card { margin-bottom: 0; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-desc {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 12px;
+      flex-wrap: wrap;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--navy);
+    }
+    .kpi-card.red::before { background: var(--red); }
+    .kpi-card.amber::before { background: #f59e0b; }
+    .kpi-card.green::before { background: var(--green); }
+    .kpi-card.blue::before { background: var(--blue); }
+    .kpi-card.purple::before { background: var(--purple); }
+
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 800; color: var(--navy); margin-top: 3px; line-height: 1.1; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.14s;
+      min-height: 38px;
+      text-align: center;
+    }
+    .btn:hover { background: var(--surface-2); border-color: #cbd5e1; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 32px; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; min-height: 28px; border-radius: 7px; }
+
+    .btn-primary { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-primary:hover { background: var(--red-dark); border-color: var(--red-dark); }
+
+    .btn-navy { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-2); }
+
+    .btn-wa { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-wa:hover { background: #15803d; }
+
+    .btn-tg { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-tg:hover { background: #0369a1; }
+
+    .btn-amber { background: #f59e0b; border-color: #f59e0b; color: #1e293b; }
+    .btn-amber:hover { background: #d97706; color: #fff; }
+
+    .btn-danger { background: var(--red-soft); border-color: #fca5a5; color: var(--red-dark); }
+    .btn-danger:hover { background: #fecdd3; }
+
+    .btn-soft-blue { background: var(--blue-soft); border-color: #bfdbfe; color: var(--blue); }
+    .btn-soft-green { background: var(--green-soft); border-color: #bbf7d0; color: var(--green); }
+    .btn-soft-purple { background: var(--purple-soft); border-color: #ddd6fe; color: var(--purple); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .badge-red { background: var(--red-soft); color: var(--red-dark); }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-purple { background: var(--purple-soft); color: var(--purple); }
+    .badge-navy { background: var(--navy); color: #fff; }
+
+    .subtabs {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .subtab-btn {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subtab-btn.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .subtab-panel { display: none; }
+    .subtab-panel.active { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 680px) {
+      .form-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15, 30, 58, 0.1);
+    }
+    .field textarea { resize: vertical; min-height: 76px; }
+    .field-hint { font-size: 11.5px; color: var(--muted); }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+    .input-group input { flex: 1; min-width: 0; }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .filter-bar .search-input { flex: 1; min-width: 180px; }
+
+    .checklist-list { display: flex; flex-direction: column; gap: 8px; }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .check-item input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-item.done {
+      background: var(--green-soft);
+      border-color: #86efac;
+    }
+    .check-item.done .check-text {
+      text-decoration: line-through;
+      color: var(--green);
+    }
+    .check-text { font-weight: 700; font-size: 13.5px; }
+
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 11px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--red), #16a34a);
+      transition: width 0.25s ease;
+    }
+
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      background: var(--surface-2);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-body { flex: 1; min-width: 0; }
+    .step-title { font-weight: 800; color: var(--navy); font-size: 14px; margin: 0 0 4px; }
+    .step-desc { font-size: 12.5px; color: var(--muted); margin: 0 0 9px; }
+
+    .script-box {
+      width: 100%;
+      min-height: 170px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      border: 1px solid #334155;
+      white-space: pre-wrap;
+    }
+
+    .order-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 860px) {
+      .order-list.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .order-card.urgent { border-left: 4px solid var(--red); }
+    .order-card.warn { border-left: 4px solid #f59e0b; }
+    .order-card.ok { border-left: 4px solid var(--green); }
+    .order-card.info { border-left: 4px solid var(--blue); }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .order-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0;
+    }
+    .order-meta {
+      font-size: 12.5px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .order-note {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+    .order-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .banner-amber { background: var(--amber-soft); border-color: #fcd34d; color: #78350f; }
+    .banner-blue { background: var(--blue-soft); border-color: #93c5fd; color: #1e3a8a; }
+    .banner-red { background: var(--red-soft); border-color: #fca5a5; color: #7f1d1d; }
+    .banner-green { background: var(--green-soft); border-color: #86efac; color: #14532d; }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .dyn-row {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .dyn-row input { flex: 1; min-width: 140px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 760px;
+      max-height: 92vh;
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .fieldset-box {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      background: var(--surface-2);
+    }
+    .fieldset-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+    .text-muted { color: var(--muted); font-size: 12.5px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-badge">18+</div>
+          <div>
+            <h1 class="brand-title">Ruang Kerja 18+</h1>
+            <div class="brand-sub">Sales Lapangan IndiHome &amp; Telkomsel • Banjarnegara • Purbalingga • Wonosobo</div>
+          </div>
+        </div>
+        <div class="header-meta">
+          <span id="demo-indicator" class="demo-indicator">🧪 Mode Demo Aktif</span>
+          <span id="header-today" class="date-pill">Memuat tanggal...</span>
+        </div>
+      </div>
+
+      <div class="shortcuts-bar" id="top-shortcuts" aria-label="Pintasan Utama">
+        <button type="button" class="shortcut-btn primary" data-shortcut="digipos">📱 Digipos FMC</button>
+        <button type="button" class="shortcut-btn" data-shortcut="newIndiana">🌐 New Indiana</button>
+        <button type="button" class="shortcut-btn" data-shortcut="finpay">💳 Finpay</button>
+        <button type="button" class="shortcut-btn" data-shortcut="zoomPagi">🎥 Zoom Pagi</button>
+        <button type="button" class="shortcut-btn" data-shortcut="absenZoom">📝 Absensi Briefing Pagi</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-wrap" aria-label="Menu Utama">
+    <div class="nav-tabs" id="main-nav">
+      <button type="button" class="nav-tab active" data-tab="beranda">🏠 Beranda</button>
+      <button type="button" class="nav-tab" data-tab="zoom">🎥 Zoom Pagi</button>
+      <button type="button" class="nav-tab" data-tab="order">
+        📥 Order <span class="tab-count" id="badge-order">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="radar">
+        📡 Radar WO <span class="tab-count" id="badge-radar">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="kawal">
+        🛡️ Kawal &amp; Gaji <span class="tab-count" id="badge-kawal">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="laporan">📋 Laporan Sore</button>
+      <button type="button" class="nav-tab" data-tab="atur">⚙️ Atur</button>
+    </div>
+  </nav>
+
+  <main class="main-wrap">
+
+    <section id="tab-beranda" class="tab-panel active">
+      <div class="section-head">
+        <h2>Ringkasan Hari Ini</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-navy" id="btn-quick-prospek">+ Prospek Gantung</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-quick-closing">+ Siap Input Digipos</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" style="margin-bottom:14px;">
+        <div class="kpi-card blue">
+          <div class="kpi-label">Siap Input Digipos</div>
+          <div class="kpi-val" id="kpi-siap">0</div>
+          <div class="kpi-sub">Closing siap salin</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Belum Visit</div>
+          <div class="kpi-val" id="kpi-belum-visit">0</div>
+          <div class="kpi-sub" id="kpi-belum-visit-sub">H+0 s/d H+3+</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">Kendala Lapangan</div>
+          <div class="kpi-val" id="kpi-kendala">0</div>
+          <div class="kpi-sub">Perlu kawal / eskalasi</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Sudah PS (Bulan Ini)</div>
+          <div class="kpi-val" id="kpi-ps-month">0</div>
+          <div class="kpi-sub" id="kpi-ps-total-sub">Total PS: 0</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Daftar CTB Aktif</div>
+          <div class="kpi-val" id="kpi-ctb">0</div>
+          <div class="kpi-sub">Kirim tgl 6 ke Mbak Rin</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">✅ Checklist Harian</h3>
+              <p class="card-desc" id="checklist-date-info">Otomatis reset setiap ganti hari.</p>
+            </div>
+            <span class="badge badge-green" id="checklist-progress-badge">0/5</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="checklist-progress-bar"></div>
+          </div>
+          <div class="checklist-list" id="daily-checklist"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">🚀 Pintasan Kerja &amp; Data Demo</h3>
+              <p class="card-desc">Pantau antrean penting dan uji tampilan aplikasi sebelum input data asli.</p>
+            </div>
+          </div>
+
+          <div id="home-alerts" style="margin-bottom:12px;"></div>
+
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-sm btn-soft-blue" data-jump-tab="zoom">🎥 Masuk Briefing Zoom</button>
+            <button type="button" class="btn btn-sm btn-soft-purple" data-jump-tab="radar">📡 Cek Radar WO</button>
+            <button type="button" class="btn btn-sm btn-soft-green" data-jump-tab="laporan">📋 Buat Laporan Sore</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="card-desc" style="margin-bottom:8px;">
+            <strong>Uji Coba Tampilan (15 WO Contoh — Banjarnegara, Purbalingga, Wonosobo):</strong><br />
+            Data demo terpisah aman dan tidak menghapus data asli Anda.
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-amber" id="btn-load-demo">🧪 Muat 15 Data Demo</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-clear-demo">🗑️ Hapus Data Demo</button>
+          </div>
+          <div class="text-muted" id="home-prospek-note" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-zoom" class="tab-panel">
+      <div class="section-head">
+        <h2>Mode Briefing Zoom Pagi</h2>
+        <button type="button" class="btn btn-sm" id="btn-refresh-zoom-script">🔄 Perbarui Skrip WO</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">🎥 Link Meeting Zoom Pagi</h3>
+              <p class="card-desc" id="zoom-link-preview">Memuat link...</p>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-shortcut="zoomPagi">↗ Buka Link Zoom Pagi</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-zoom-link">📋 Salin Link</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">📝 Link Form Absensi Briefing Pagi</h3>
+              <p class="card-desc" id="absen-link-preview">Memuat link...</p>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-navy" data-shortcut="absenZoom">↗ Buka Form Absensi</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-absen-link">📋 Salin Link</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">📋 Alur Briefing Zoom Pagi (4 Langkah Berurutan)</h3>
+            <p class="card-desc">Ikuti urutan dari langkah 1 sampai 4 agar laporan WO dan absensi tuntas tanpa terlewat.</p>
+          </div>
+        </div>
+
+        <div class="step-list">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Buka Link Zoom Pagi</div>
+              <p class="step-desc">Masuk ruang briefing pagi dan pastikan audio/nama profil sudah siap.</p>
+              <button type="button" class="btn btn-sm btn-primary" data-shortcut="zoomPagi">🎥 Buka Zoom Pagi</button>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Baca Skrip Laporan &amp; Eskalasi WO</div>
+              <p class="step-desc">Skrip ditarik otomatis dari daftar WO Belum Visit &amp; WO Kendala yang aktif saat ini.</p>
+              <textarea id="zoom-script-output" class="script-box" readonly></textarea>
+              <div class="btn-row" style="margin-top:8px;">
+                <button type="button" class="btn btn-sm btn-navy" id="btn-copy-zoom-script">📋 Salin Skrip Laporan</button>
+                <button type="button" class="btn btn-sm btn-tg" id="btn-share-zoom-tg">✈️ Kirim ke Telegram</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Ambil Screenshot Sedang / Selesai Zoom</div>
+              <p class="step-desc">Simpan bukti tangkapan layar kehadiran Zoom untuk diunggah di formulir absensi.</p>
+              <label class="check-item" style="display:inline-flex; padding:7px 12px;">
+                <input type="checkbox" id="chk-zoom-ss" />
+                <span class="check-text">Screenshot Zoom sudah diambil</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">Buka Link Form Absensi Briefing Pagi untuk Unggah Screenshot</div>
+              <p class="step-desc">Unggah screenshot kehadiran dan kirim form, lalu centang checklist harian.</p>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm btn-navy" data-shortcut="absenZoom">📝 Buka Form Absensi Pagi</button>
+                <button type="button" class="btn btn-sm btn-soft-green" id="btn-mark-zoom-done">✅ Tandai Checklist Zoom Selesai</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">💬 Japri Cepat — Khusus Zoom &amp; Eskalasi (6 Orang)</h3>
+            <p class="card-desc">Hanya menampilkan Mas Teguh, Mas Abbas, Mas Bayu, Mbak Sulis, Mas Zaki, dan Mas Ni'am. Nomor WA dapat diisi/diedit di Tab Atur.</p>
+          </div>
+        </div>
+        <div class="contact-grid" id="zoom-quick-contacts"></div>
+      </div>
+    </section>
+
+    <section id="tab-order" class="tab-panel">
+      <div class="section-head">
+        <h2>Jalur Order: Prospek vs Closing</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-navy" id="btn-add-prospek">+ Prospek Gantung</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-add-closing">+ Siap Input Digipos</button>
+        </div>
+      </div>
+
+      <div class="subtabs" id="order-subtabs">
+        <button type="button" class="subtab-btn active" data-subtab-group="order" data-subtab="siap">
+          ⚡ Siap Input Digipos (Closing) <span class="badge badge-blue" id="count-siap">0</span>
+        </button>
+        <button type="button" class="subtab-btn" data-subtab-group="order" data-subtab="prospek">
+          💬 Prospek Gantung <span class="badge" id="count-prospek">0</span>
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="order-search" class="search-input" placeholder="Cari nama pelanggan, alamat, paket, atau ODP..." />
+        <select id="order-filter-area">
+          <option value="">Semua Wilayah</option>
+          <option value="Banjarnegara">Banjarnegara</option>
+          <option value="Purbalingga">Purbalingga</option>
+          <option value="Wonosobo">Wonosobo</option>
+        </select>
+      </div>
+
+      <div id="subtab-order-siap" class="subtab-panel active">
+        <div class="banner banner-blue">
+          <strong>Jalur Closing (Langsung Deal):</strong> Pelanggan yang langsung kirim data tanpa lewat Prospek masuk ke sini. Gunakan <strong>Asisten Salin Digipos</strong>, tombol <strong>⚡ Baca</strong> untuk link pendek <code>maps.app.goo.gl</code>, lalu <strong>↗ Buka Digipos</strong>. Setelah dapat nomor AOI, pindahkan ke Radar WO.
+        </div>
+        <div id="list-siap-digipos" class="order-list cols-2"></div>
+      </div>
+
+      <div id="subtab-order-prospek" class="subtab-panel">
+        <div class="banner banner-amber">
+          <strong>Prospek Gantung (Belum Deal):</strong> Calon pelanggan di sini <strong>TIDAK masuk Radar WO</strong> dan <strong>TIDAK dihitung KPI</strong>. Jika sudah setuju pasang, tekan 1 ketuk <strong>"Naikkan ke Siap Input Digipos"</strong>.
+        </div>
+        <div id="list-prospek" class="order-list cols-2"></div>
+      </div>
+    </section>
+
+    <section id="tab-radar" class="tab-panel">
+      <div class="section-head">
+        <h2>Radar WO Lapangan</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-add-wo-radar">+ Tambah WO Langsung</button>
+      </div>
+
+      <div class="subtabs" id="radar-subtabs">
+        <button type="button" class="subtab-btn active" data-subtab-group="radar" data-subtab="belum_visit">
+          🕒 Belum Visit <span class="badge badge-amber" id="count-belum-visit">0</span>
+        </button>
+        <button type="button" class="subtab-btn" data-subtab-group="radar" data-subtab="kendala">
+          ⚠️ Kendala Lapangan <span class="badge badge-red" id="count-kendala">0</span>
+        </button>
+        <button type="button" class="subtab-btn" data-subtab-group="radar" data-subtab="cancel_ao">
+          🚫 Arsip Cancel AO / Moban <span class="badge" id="count-cancel">0</span>
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="radar-search" class="search-input" placeholder="Cari nama, AOI, alamat, ODP, atau teknisi..." />
+        <select id="radar-filter-area">
+          <option value="">Semua Wilayah</option>
+          <option value="Banjarnegara">Banjarnegara</option>
+          <option value="Purbalingga">Purbalingga</option>
+          <option value="Wonosobo">Wonosobo</option>
+        </select>
+        <select id="radar-filter-kendala" class="hidden">
+          <option value="">Semua Kategori Kendala</option>
+          <option value="Estafet">Estafet</option>
+          <option value="Tanam Tiang">Tanam Tiang</option>
+          <option value="ODP Butuh Pasif">ODP Butuh Pasif</option>
+          <option value="Workfall">Workfall</option>
+          <option value="Mentok">Mentok</option>
+        </select>
+      </div>
+
+      <div id="subtab-radar-belum_visit" class="subtab-panel active">
+        <div class="card" style="padding:12px;">
+          <div class="btn-row">
+            <span class="text-muted"><strong>Aksi Cepat Belum Visit:</strong></span>
+            <button type="button" class="btn btn-sm btn-wa" id="btn-radar-grup-offline">👥 Buka Grup Offline</button>
+            <span class="text-muted">• Usia WO (H+0 s/d H+3+) dihitung otomatis dari Tanggal Order.</span>
+          </div>
+        </div>
+        <div id="list-belum-visit" class="order-list cols-2"></div>
+      </div>
+
+      <div id="subtab-radar-kendala" class="subtab-panel">
+        <div class="card" style="padding:12px;">
+          <div class="btn-row" style="margin-bottom:8px;">
+            <span class="text-muted"><strong>Kontak Khusus Kendala Lapangan:</strong></span>
+            <button type="button" class="btn btn-sm btn-amber" id="btn-radar-grup-tiang">🗼 Grup Tanam Tiang</button>
+          </div>
+          <div id="radar-kendala-contacts" class="btn-row"></div>
+        </div>
+        <div id="list-kendala" class="order-list cols-2"></div>
+      </div>
+
+      <div id="subtab-radar-cancel_ao" class="subtab-panel">
+        <div class="card" style="padding:12px;">
+          <div class="btn-row" style="margin-bottom:6px;">
+            <span class="text-muted"><strong>Kontak Khusus Cancel AO / Moban Cancel (Terpisah dari WO Aktif):</strong></span>
+          </div>
+          <div id="radar-cancel-contacts" class="btn-row"></div>
+        </div>
+        <div id="list-cancel-ao" class="order-list cols-2"></div>
+      </div>
+    </section>
+
+    <section id="tab-kawal" class="tab-panel">
+      <div class="section-head">
+        <h2>Kawal Bill 1–6, Gaji &amp; Pengajuan CTB</h2>
+      </div>
+
+      <div class="subtabs" id="kawal-subtabs">
+        <button type="button" class="subtab-btn active" data-subtab-group="kawal" data-subtab="branch">
+          🛡️ Kawal Bill 1–6 (Branch) <span class="badge badge-green" id="count-ps-all">0</span>
+        </button>
+        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="gaji">
+          💰 Gaji &amp; Downline
+        </button>
+        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="ctb">
+          📄 Daftar Pengajuan CTB <span class="badge badge-purple" id="count-ctb-all">0</span>
+        </button>
+      </div>
+
+      <div id="subtab-kawal-branch" class="subtab-panel active">
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="kpi-card red">
+            <div class="kpi-label">Zona Rawan (B1–B2)</div>
+            <div class="kpi-val" id="bill-count-rawan">0</div>
+            <div class="kpi-sub">Prioritas ingatkan bayar</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-label">Kawal Insentif (B3–B6)</div>
+            <div class="kpi-val" id="bill-count-insentif">0</div>
+            <div class="kpi-sub">Jaga kelancaran pembayaran</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Lulus (&gt;6 Bulan)</div>
+            <div class="kpi-val" id="bill-count-lulus">0</div>
+            <div class="kpi-sub">Pelanggan stabil / referensi</div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <select id="bill-filter-zone">
+            <option value="">Semua Zona Bill</option>
+            <option value="rawan">Zona Rawan (B1–B2)</option>
+            <option value="insentif">Kawal Insentif (B3–B6)</option>
+            <option value="lulus">Lulus (&gt;6 Bulan)</option>
+          </select>
+          <select id="bill-filter-area">
+            <option value="">Semua Wilayah</option>
+            <option value="Banjarnegara">Banjarnegara</option>
+            <option value="Purbalingga">Purbalingga</option>
+            <option value="Wonosobo">Wonosobo</option>
+          </select>
+        </div>
+
+        <div id="list-kawal-bill" class="order-list cols-2"></div>
+      </div>
+
+      <div id="subtab-kawal-gaji" class="subtab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">📊 Rekap Bulanan Otomatis (Dari Tanggal Order)</h3>
+              <p class="card-desc">Prospek Gantung &amp; Cancel AO tidak dihitung ke dalam KPI / estimasi komisi.</p>
+            </div>
+            <div class="field" style="min-width:170px;">
+              <input type="month" id="gaji-month-picker" aria-label="Pilih Bulan Rekap" />
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="gaji-summary-cards">
+            <div class="kpi-card blue">
+              <div class="kpi-label">Order Valid (Bulan Ini)</div>
+              <div class="kpi-val" id="gaji-valid-count">0</div>
+              <div class="kpi-sub">Siap Digipos + WO + PS</div>
+            </div>
+            <div class="kpi-card green">
+              <div class="kpi-label">Sudah PS (Bulan Ini)</div>
+              <div class="kpi-val" id="gaji-ps-count">0</div>
+              <div class="kpi-sub">Terpasang aktif</div>
+            </div>
+            <div class="kpi-card navy">
+              <div class="kpi-label">Estimasi Komisi Sales</div>
+              <div class="kpi-val" id="gaji-est-sales" style="font-size:18px;">Rp 0</div>
+              <div class="kpi-sub">Dari order valid bulan dipilih</div>
+            </div>
+            <div class="kpi-card amber">
+              <div class="kpi-label">Downline Belum Dibayar</div>
+              <div class="kpi-val" id="gaji-dl-unpaid" style="font-size:18px;">Rp 0</div>
+              <div class="kpi-sub" id="gaji-dl-unpaid-cnt">0 order</div>
+            </div>
+            <div class="kpi-card purple">
+              <div class="kpi-label">Downline Sudah Dibayar</div>
+              <div class="kpi-val" id="gaji-dl-paid" style="font-size:18px;">Rp 0</div>
+              <div class="kpi-sub" id="gaji-dl-paid-cnt">0 order</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">🤝 Pelacakan Komisi Downline</h3>
+              <p class="card-desc">Pantau status pembayaran komisi ke mitra downline (Belum Dibayar / Sudah Dibayar).</p>
+            </div>
+            <select id="downline-filter-status" style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+              <option value="">Semua Status</option>
+              <option value="unpaid">Belum Dibayar</option>
+              <option value="paid">Sudah Dibayar</option>
+            </select>
+          </div>
+          <div id="list-downline" class="order-list cols-2"></div>
+        </div>
+      </div>
+
+      <div id="subtab-kawal-ctb" class="subtab-panel">
+        <div class="banner banner-purple" id="ctb-schedule-banner" style="background:var(--purple-soft); border-color:#c4b5fd; color:#4c1d95;"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">📤 Kirim Daftar Pengajuan CTB ke Mbak Rin</h3>
+              <p class="card-desc">Kontak khusus Pengajuan CTB hanya Mbak Rin. Preview otomatis menarik daftar pelanggan yang ditandai CTB.</p>
+            </div>
+          </div>
+          <textarea id="ctb-preview-text" class="script-box" style="min-height:130px;" readonly></textarea>
+          <div class="btn-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-sm btn-navy" id="btn-copy-ctb">📋 Salin Daftar CTB</button>
+            <button type="button" class="btn btn-sm btn-wa" id="btn-send-ctb-rin">💬 Kirim ke Mbak Rin (WA)</button>
+          </div>
+        </div>
+
+        <div id="list-ctb" class="order-list cols-2"></div>
+      </div>
+    </section>
+
+    <section id="tab-laporan" class="tab-panel">
+      <div class="section-head">
+        <h2>Laporan Sore Harian</h2>
+        <button type="button" class="btn btn-sm" id="btn-reset-laporan">🔄 Reset Form</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">📝 Input Aktivitas Lapangan</h3>
+              <p class="card-desc">Hanya 3 angka inti (Brosur, Prospek, Deal). Tanpa pemisahan PSB/Culok dan tanpa kode ODP.</p>
+            </div>
+          </div>
+
+          <div class="form-grid cols-2" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="lap-tanggal">Tanggal Laporan</label>
+              <input type="date" id="lap-tanggal" />
+            </div>
+            <div class="field">
+              <label for="lap-kegiatan">Jenis Kegiatan (Opsional)</label>
+              <input type="text" id="lap-kegiatan" placeholder="Contoh: Canvassing / Open Table / Follow Up" />
+            </div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-bottom:12px;">
+            <div class="field">
+              <label for="lap-brosur">Brosur</label>
+              <input type="number" id="lap-brosur" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="lap-prospek">Prospek</label>
+              <input type="number" id="lap-prospek" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="lap-deal">Deal</label>
+              <input type="number" id="lap-deal" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="fieldset-box" style="margin-bottom:10px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <div class="fieldset-title" style="margin:0;">📍 Wilayah Kunjungan (Multi-Wilayah)</div>
+              <button type="button" class="btn btn-xs btn-soft-blue" id="btn-add-wilayah">+ Tambah Wilayah</button>
+            </div>
+            <div id="lap-wilayah-list"></div>
+          </div>
+
+          <div class="fieldset-box" style="margin-bottom:10px;">
+            <div class="card-head" style="margin-bottom:8px;">
+              <div class="fieldset-title" style="margin:0;">🏢 Info Kompetitor (Multi-Kompetitor)</div>
+              <button type="button" class="btn btn-xs btn-soft-purple" id="btn-add-kompetitor">+ Tambah Kompetitor</button>
+            </div>
+            <div id="lap-kompetitor-list"></div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label for="lap-lokasi">Share Lokasi / Pin Lokasi (Google Maps)</label>
+            <div class="input-group">
+              <input type="text" id="lap-lokasi" placeholder="Tempel link Google Maps atau klik tombol GPS" />
+              <button type="button" class="btn btn-sm btn-navy" id="btn-lap-gps">📍 Ambil GPS</button>
+            </div>
+            <span class="field-hint" id="lap-gps-status">Otomatis muncul pada preview teks laporan.</span>
+          </div>
+
+          <div class="field">
+            <label for="lap-catatan">Catatan Tambahan (Opsional)</label>
+            <textarea id="lap-catatan" rows="2" placeholder="Kendala lapangan, cuaca, atau respon warga..."></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">👀 Preview Teks Laporan Sore</h3>
+              <p class="card-desc">Siap salin atau kirim langsung ke WhatsApp / Telegram.</p>
+            </div>
+          </div>
+
+          <textarea id="lap-preview" class="script-box" style="min-height:280px;" readonly></textarea>
+
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-navy" id="btn-lap-copy">📋 Salin Laporan</button>
+            <button type="button" class="btn btn-wa" id="btn-lap-wa">💬 Kirim WA</button>
+            <button type="button" class="btn btn-tg" id="btn-lap-tg">✈️ Kirim Telegram</button>
+            <button type="button" class="btn btn-soft-green" id="btn-lap-save">💾 Simpan Riwayat</button>
+          </div>
+
+          <div class="divider"></div>
+          <div class="card-title" style="font-size:14px; margin-bottom:8px;">🗂️ Riwayat Laporan Sore Terakhir</div>
+          <div id="lap-history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-atur" class="tab-panel">
+      <div class="section-head">
+        <h2>Pengaturan, Kontak, ODP &amp; Backup</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-save-settings-top">💾 Simpan Semua Pengaturan</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">🔗 5 Link Pintasan Atas</h3>
+            <p class="card-desc">3 link resmi sudah tertanam permanen dan tetap bisa diedit. Isi URL New Indiana &amp; Finpay sesuai kebutuhan.</p>
+          </div>
+          <button type="button" class="btn btn-xs" id="btn-reset-official-links">↩ Kembalikan 3 Link Resmi</button>
+        </div>
+
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="set-link-digipos">1. Digipos FMC (Resmi)</label>
+            <input type="url" id="set-link-digipos" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label for="set-link-newIndiana">2. New Indiana</label>
+            <input type="url" id="set-link-newIndiana" placeholder="Isi link New Indiana..." />
+          </div>
+          <div class="field">
+            <label for="set-link-finpay">3. Finpay</label>
+            <input type="url" id="set-link-finpay" placeholder="Isi link Finpay..." />
+          </div>
+          <div class="field">
+            <label for="set-link-zoomPagi">4. Zoom Pagi (Resmi)</label>
+            <input type="url" id="set-link-zoomPagi" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label for="set-link-absenZoom">5. Absensi Briefing Pagi (Resmi)</label>
+            <input type="url" id="set-link-absenZoom" placeholder="https://..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">👥 Link Grup Operasional &amp; Tujuan Laporan</h3>
+            <p class="card-desc">Dipakai di dalam Radar WO dan Laporan Sore (tidak ditampilkan di pintasan atas).</p>
+          </div>
+        </div>
+
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="set-group-offline">Link Grup Offline (Radar Belum Visit)</label>
+            <input type="url" id="set-group-offline" placeholder="Tempel link grup WA / Telegram..." />
+          </div>
+          <div class="field">
+            <label for="set-group-tiang">Link Grup Tanam Tiang (Radar Kendala)</label>
+            <input type="url" id="set-group-tiang" placeholder="Tempel link grup WA / Telegram..." />
+          </div>
+          <div class="field">
+            <label for="set-report-wa">Tujuan Laporan Sore WA (Opsional: No WA / Link Grup)</label>
+            <input type="text" id="set-report-wa" placeholder="Kosongkan untuk pilih kontak manual saat kirim WA" />
+          </div>
+          <div class="field">
+            <label for="set-report-tg">Tujuan Laporan Sore Telegram (Opsional: Link Grup / @username)</label>
+            <input type="text" id="set-report-tg" placeholder="Kosongkan untuk buka share picker Telegram" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">📞 Nomor Kontak Terpisah (Format WA: 08... atau 628...)</h3>
+            <p class="card-desc">Setiap kelompok kontak hanya muncul di bagian aplikasi masing-masing dan tidak dicampur.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="fieldset-box">
+            <div class="fieldset-title">1. Khusus Zoom &amp; Eskalasi (6 Orang)</div>
+            <p class="field-hint" style="margin:0 0 8px;">Mas Teguh, Mas Abbas, Mas Bayu, dan Mbak Sulis juga otomatis dipakai sebagai TL Sales di Radar WO Kendala.</p>
+            <div class="form-grid cols-2">
+              <div class="field"><label for="c-teguh">Mas Teguh (TL Sales)</label><input type="tel" id="c-teguh" placeholder="08..." /></div>
+              <div class="field"><label for="c-abbas">Mas Abbas (TL Sales)</label><input type="tel" id="c-abbas" placeholder="08..." /></div>
+              <div class="field"><label for="c-bayu">Mas Bayu (TL Sales)</label><input type="tel" id="c-bayu" placeholder="08..." /></div>
+              <div class="field"><label for="c-sulis">Mbak Sulis (TL Sales)</label><input type="tel" id="c-sulis" placeholder="08..." /></div>
+              <div class="field"><label for="c-zaki">Mas Zaki (Zoom/Eskalasi)</label><input type="tel" id="c-zaki" placeholder="08..." /></div>
+              <div class="field"><label for="c-niam">Mas Ni'am (Zoom/Eskalasi)</label><input type="tel" id="c-niam" placeholder="08..." /></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="fieldset-box">
+              <div class="fieldset-title">2. Khusus Pengajuan CTB (1 Orang)</div>
+              <div class="field">
+                <label for="c-rin">Mbak Rin (Pengajuan CTB)</label>
+                <input type="tel" id="c-rin" placeholder="08..." />
+              </div>
+            </div>
+
+            <div class="fieldset-box">
+              <div class="fieldset-title">3. TL Teknis — Khusus Radar WO Kendala</div>
+              <div class="form-grid cols-2">
+                <div class="field"><label for="c-farid">Mas Farid (TL Teknis)</label><input type="tel" id="c-farid" placeholder="08..." /></div>
+                <div class="field"><label for="c-ibnu">Mas Ibnu (TL Teknis)</label><input type="tel" id="c-ibnu" placeholder="08..." /></div>
+              </div>
+            </div>
+
+            <div class="fieldset-box">
+              <div class="fieldset-title">4. Khusus Cancel AO / Moban Cancel (2 Orang)</div>
+              <div class="form-grid cols-2">
+                <div class="field"><label for="c-meylin">Mbak Meylin</label><input type="tel" id="c-meylin" placeholder="08..." /></div>
+                <div class="field"><label for="c-eka">Mbak Eka</label><input type="tel" id="c-eka" placeholder="08..." /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fieldset-box" style="margin-top:12px;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <div>
+              <div class="fieldset-title" style="margin:0;">🔧 Daftar Kontak Teknisi (Khusus Radar WO)</div>
+              <span class="field-hint">Tambahkan nomor WA teknisi area Banjarnegara, Purbalingga, atau Wonosobo.</span>
+            </div>
+            <button type="button" class="btn btn-xs btn-soft-blue" id="btn-add-teknisi">+ Tambah Teknisi</button>
+          </div>
+          <div id="set-teknisi-list"></div>
+        </div>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btn-save-settings">💾 Simpan Pengaturan &amp; Kontak</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">🛰️ Import Data ODP (Satu Pintu — KML / CSV)</h3>
+            <p class="card-desc">Dipakai otomatis saat menekan tombol <strong>⚡ Baca</strong> link Maps untuk mencari ODP &amp; STO terdekat.</p>
+          </div>
+          <span class="badge badge-blue" id="odp-count-badge">0 ODP Tersimpan</span>
+        </div>
+
+        <div class="form-grid cols-2" style="align-items:end;">
+          <div class="field">
+            <label for="odp-file-input">Pilih File KML atau CSV ODP</label>
+            <input type="file" id="odp-file-input" accept=".kml,.csv,.txt" />
+            <span class="field-hint">Format CSV yang didukung: kolom <code>name/odp, lat, lng, sto</code> (header bebas) atau file KML Google Earth/Maps.</span>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-navy" id="btn-import-odp">📥 Proses Import ODP</button>
+            <button type="button" class="btn btn-danger" id="btn-clear-odp">🗑️ Hapus Data ODP</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="field">
+          <label for="odp-quick-search">Cek Cepat ODP Tersimpan</label>
+          <input type="text" id="odp-quick-search" placeholder="Ketik nama ODP atau kode STO (misal: BNJ, PBG, WSB)..." />
+        </div>
+        <div id="odp-preview-list" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">💾 Backup &amp; Restore Data Lokal (JSON)</h3>
+            <p class="card-desc">Semua data tersimpan lokal di browser tanpa server. Rutin unduh backup JSON agar aman saat ganti HP/tablet.</p>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-navy" id="btn-download-backup">⬇️ Download Backup JSON</button>
+          <label class="btn btn-soft-blue" for="restore-file-input" style="cursor:pointer;">
+            ⬆️ Restore Backup JSON
+          </label>
+          <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm btn-amber" id="btn-load-demo-atur">🧪 Muat 15 Data Demo</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-clear-demo-atur">🗑️ Hapus Data Demo</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-factory-reset">⚠️ Hapus Semua Data Aplikasi</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="modal-backdrop" id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="order-modal-title">Tambah Data Order</h3>
+        <button type="button" class="modal-close" id="btn-close-modal" aria-label="Tutup">&times;</button>
+      </div>
+
+      <form id="order-form" class="modal-body">
+        <input type="hidden" id="f-id" />
+
+        <div class="fieldset-box">
+          <div class="fieldset-title">1. Jalur &amp; Tanggal Order Lengkap</div>
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="f-stage">Jalur / Status *</label>
+              <select id="f-stage" required>
+                <option value="prospek">Prospek Gantung (Belum Deal)</option>
+                <option value="siap_digipos">Siap Input Digipos (Closing)</option>
+                <option value="belum_visit">Radar WO — Belum Visit</option>
+                <option value="kendala">Radar WO — Kendala Lapangan</option>
+                <option value="cancel_ao">Arsip Cancel AO / Moban Cancel</option>
+                <option value="ps">Sudah PS (Kawal Bill 1–6)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-orderDate">Tanggal Order Lengkap *</label>
+              <input type="date" id="f-orderDate" required />
+            </div>
+            <div class="field">
+              <label for="f-psDate">Tanggal PS (Jika Sudah PS)</label>
+              <input type="date" id="f-psDate" />
+            </div>
+          </div>
+        </div>
+
+        <div class="fieldset-box">
+          <div class="fieldset-title">2. Data Pelanggan &amp; Paket</div>
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="f-nama">Nama Pelanggan *</label>
+              <input type="text" id="f-nama" required placeholder="Nama lengkap pelanggan" />
+            </div>
+            <div class="field">
+              <label for="f-hp">No. HP / WhatsApp</label>
+              <input type="tel" id="f-hp" placeholder="08..." />
+            </div>
+            <div class="field">
+              <label for="f-nik">NIK KTP (Opsional)</label>
+              <input type="text" id="f-nik" placeholder="16 digit NIK" />
+            </div>
+            <div class="field">
+              <label for="f-email">Email (Opsional)</label>
+              <input type="email" id="f-email" placeholder="email@contoh.com" />
+            </div>
+            <div class="field">
+              <label for="f-area">Wilayah *</label>
+              <select id="f-area" required>
+                <option value="Banjarnegara">Banjarnegara</option>
+                <option value="Purbalingga">Purbalingga</option>
+                <option value="Wonosobo">Wonosobo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-paket">Paket Dipilih</label>
+              <input type="text" id="f-paket" list="paket-suggestions" placeholder="Misal: IndiHome Extra Speed 50 Mbps" />
+              <datalist id="paket-suggestions">
+                <option value="IndiHome 1P Extra Speed 50 Mbps"></option>
+                <option value="IndiHome Double Speed 75 Mbps"></option>
+                <option value="IndiHome Double Speed 100 Mbps"></option>
+                <option value="IndiHome Double Speed 150 Mbps"></option>
+                <option value="Telkomsel One Dynamic 50 Mbps (15 GB)"></option>
+                <option value="Telkomsel One Dynamic 50 Mbps (30 GB)"></option>
+                <option value="IndiHome 2P Internet + TV 50 Mbps"></option>
+                <option value="EZnet 20 Mbps"></option>
+                <option value="Orbit EZnet Wireless"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="f-harga">Harga Bulanan (Rp)</label>
+              <input type="number" id="f-harga" min="0" step="100" placeholder="262800" />
+            </div>
+            <div class="field">
+              <label for="f-aoi">Nomor AOI / Track ID</label>
+              <input type="text" id="f-aoi" placeholder="AOI-..." />
+            </div>
+          </div>
+          <div class="field" style="margin-top:9px;">
+            <label for="f-alamat">Alamat Lengkap Pemasangan</label>
+            <textarea id="f-alamat" rows="2" placeholder="Desa/Kelurahan, RT/RW, Kecamatan, patokan rumah..."></textarea>
+          </div>
+        </div>
+
+        <div class="fieldset-box">
+          <div class="fieldset-title">3. Link Maps, Koordinat &amp; ODP Terdekat</div>
+          <div class="field" style="margin-bottom:9px;">
+            <label for="f-mapsLink">Link Google Maps (Mendukung Link Pendek <code>maps.app.goo.gl/...</code>)</label>
+            <div class="input-group">
+              <input type="text" id="f-mapsLink" placeholder="Tempel link Maps atau koordinat (-7.397, 109.696)..." />
+              <button type="button" class="btn btn-sm btn-amber" id="btn-parse-maps">⚡ Baca</button>
+            </div>
+            <span class="field-hint" id="f-maps-status">Klik ⚡ Baca untuk memanggil resolver &amp; mencari STO/ODP terdekat dari data KML/CSV.</span>
+          </div>
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="f-lat">Latitude</label>
+              <input type="text" id="f-lat" placeholder="-7.3972" />
+            </div>
+            <div class="field">
+              <label for="f-lng">Longitude</label>
+              <input type="text" id="f-lng" placeholder="109.6968" />
+            </div>
+            <div class="field">
+              <label for="f-sto">STO</label>
+              <input type="text" id="f-sto" placeholder="BNJ / MJA / PBG / BKT / WSB / KRT" />
+            </div>
+            <div class="field">
+              <label for="f-odp">ODP Terdekat</label>
+              <div class="input-group">
+                <input type="text" id="f-odp" placeholder="ODP-BNJ-FA/012" />
+                <button type="button" class="btn btn-sm" id="btn-find-odp">🔎 Cari</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fieldset-box" id="box-radar-fields">
+          <div class="fieldset-title">4. Operasional Lapangan / Kendala / Cancel AO</div>
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="f-teknisiName">Nama Teknisi</label>
+              <input type="text" id="f-teknisiName" placeholder="Nama teknisi / area" />
+            </div>
+            <div class="field" id="wrap-kendala-type">
+              <label for="f-kendalaType">Kategori Kendala Lapangan</label>
+              <select id="f-kendalaType">
+                <option value="">— Pilih Kategori Kendala —</option>
+                <option value="Estafet">Estafet</option>
+                <option value="Tanam Tiang">Tanam Tiang</option>
+                <option value="ODP Butuh Pasif">ODP Butuh Pasif</option>
+                <option value="Workfall">Workfall</option>
+                <option value="Mentok">Mentok</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;" id="wrap-kendala-note">
+            <label for="f-kendalaNote">Kronologi / Catatan Kendala</label>
+            <textarea id="f-kendalaNote" rows="2" placeholder="Detail hambatan lapangan untuk eskalasi..."></textarea>
+          </div>
+          <div class="form-grid cols-2" style="margin-top:8px;" id="wrap-cancel-fields">
+            <div class="field">
+              <label for="f-cancelStatus">Status Cancel AO / Moban</label>
+              <select id="f-cancelStatus">
+                <option value="">— Pilih Status —</option>
+                <option value="Diajukan">Diajukan</option>
+                <option value="Proses">Proses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-cancelReason">Alasan Cancel AO</label>
+              <input type="text" id="f-cancelReason" placeholder="Alasan pembatalan pelanggan/teknis..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="fieldset-box">
+          <div class="fieldset-title">5. Komisi, Downline, Kawal Bill &amp; Pengajuan CTB</div>
+          <div class="form-grid cols-3">
+            <div class="field">
+              <label for="f-commissionSales">Estimasi Komisi Sales (Rp)</label>
+              <input type="number" id="f-commissionSales" min="0" step="1000" value="0" />
+            </div>
+            <div class="field">
+              <label for="f-billStatus">Status Pembayaran Bill</label>
+              <select id="f-billStatus">
+                <option value="">— Belum / Default —</option>
+                <option value="Menunggu Bill 1">Menunggu Bill 1</option>
+                <option value="Lancar">Lancar</option>
+                <option value="Tunggakan">Tunggakan</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:center; padding-top:16px;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="f-isDownline" style="width:17px; height:17px;" />
+                <span>Order dari Downline</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-grid cols-3 hidden" id="wrap-downline-fields" style="margin-top:8px;">
+            <div class="field">
+              <label for="f-downlineName">Nama Downline / Mitra</label>
+              <input type="text" id="f-downlineName" placeholder="Nama mitra downline" />
+            </div>
+            <div class="field">
+              <label for="f-commissionDownline">Komisi Downline (Rp)</label>
+              <input type="number" id="f-commissionDownline" min="0" step="1000" value="0" />
+            </div>
+            <div class="field" style="justify-content:center; padding-top:16px;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="f-downlinePaid" style="width:17px; height:17px;" />
+                <span>Komisi Downline Sudah Dibayar</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700; font-size:13px;">
+            <input type="checkbox" id="f-isCtb" style="width:17px; height:17px;" />
+            <span>Masukkan ke Daftar Pengajuan CTB (Tutup akhir bulan, kirim ke Mbak Rin tgl 6)</span>
+          </label>
+
+          <div class="form-grid cols-3 hidden" id="wrap-ctb-fields" style="margin-top:8px;">
+            <div class="field">
+              <label for="f-ctbPeriod">Periode Pengumpulan</label>
+              <input type="month" id="f-ctbPeriod" />
+            </div>
+            <div class="field">
+              <label for="f-ctbStatus">Status Pengajuan CTB</label>
+              <select id="f-ctbStatus">
+                <option value="Terkumpul">Terkumpul</option>
+                <option value="Siap Kirim Tgl 6">Siap Kirim Tgl 6</option>
+                <option value="Sudah Dikirim">Sudah Dikirim</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-ctbNote">Catatan CTB</label>
+              <input type="text" id="f-ctbNote" placeholder="Catatan singkat untuk Mbak Rin" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-catatan">Catatan Umum</label>
+          <textarea id="f-catatan" rows="2" placeholder="Catatan tambahan pelanggan..."></textarea>
+        </div>
+      </form>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger hidden" id="btn-delete-order">🗑️ Hapus Data</button>
+        <div class="btn-row" style="margin-left:auto;">
+          <button type="button" class="btn" id="btn-cancel-modal">Batal</button>
+          <button type="submit" form="order-form" class="btn btn-primary">💾 Simpan Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
