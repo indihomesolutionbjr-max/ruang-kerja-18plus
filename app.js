@@ -1,22 +1,40 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v4
- * - Seluruh link resmi & ID Telegram tertanam permanen (auto-isi bila masih kosong di penyimpanan lama).
- * - 68 Paket resmi (Speed dasar, Harga + PPN 11% + Admin Rp 7.500, Fee Sales otomatis ke KPI/Gaji).
- * - Parser KML/XML ODP Wo-Ban (AVAI, USED, IS TOTAL, Telkom STO, Validasi Kecamatan/Kelurahan).
- * - Perhitungan jarak jalan/gang via OSRM foot profile <= 250 m & tampilkan semua ODP + AVAI/PENUH.
- * - Japri Teknisi: salin pesan + buka Telegram langsung (bebas pilih teknisi).
- * - TL Teknis khusus Mas Farid Banjarnegara (Mas Ibnu dihapus); CTB pakai "Moban Rin,".
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v5
+ * - Sinkronisasi Cloud Real-time Tab <-> HP via Firebase Firestore (proyek ruang-kerja-18plus) + PIN 080696.
+ * - Mode Siang / Mode Malam / Otomatis.
+ * - 22 Paket resmi Banjarnegara & Purbalingga (PPN 11% + Admin Rp 7.500, Fee Sales & Tangga Downline Rp30rb–Rp125rb).
+ * - Format laporan tanpa sapaan "Bapak/Ibu", cantumkan No. HP, bedakan Grup (tanpa PSB/CULOK) & Japri Teknisi (dengan PSB/CULOK).
+ * - Kendala ODP Butuh Pasif langsung japri Telegram Mas Farid (@BANJARNEGARA_FARID).
+ * - Laporan Sore: Deal OT / D2D & Deal di luar OT / D2D, tanpa kotak Pilih ODP.
+ * - Tab Atur: Simpan ODP ke Cloud (tanpa kolom cari/daftar ODP), Ganti PIN & tombol Sinkronkan Sekarang.
+ * - Tab Kawal: hapus tombol + CTB di Kawal Bill 1–2, dan hapus keterangan Paket di teks Pengajuan CTB ke Rin.
  */
 
 (function (global) {
   'use strict';
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBEdqjq4iMjZLYpMe9sU9iHp0ZwziI3KHg",
+    authDomain: "ruang-kerja-18plus.firebaseapp.com",
+    projectId: "ruang-kerja-18plus",
+    storageBucket: "ruang-kerja-18plus.firebasestorage.app",
+    messagingSenderId: "791392413523",
+    appId: "1:791392413523:web:02730fdb66928502c9e3a6",
+    measurementId: "G-SDC7WGYZM1"
+  };
+
+  const DEFAULT_PIN = '080696';
+  const ODP_CHUNK_SIZE = 1500;
 
   const KEYS = {
     orders: 'rk18_orders_v2',
     odps: 'rk18_odps_v2',
     settings: 'rk18_settings_v2',
     checklist: 'rk18_checklist_v2',
-    reports: 'rk18_reports_v2'
+    reports: 'rk18_reports_v2',
+    theme: 'rk18_theme_mode_v1',
+    pinUnlocked: 'rk18_pin_unlocked_v1',
+    odpVersion: 'rk18_odp_version_v1'
   };
 
   const OFFICIAL_LINKS = {
@@ -47,14 +65,45 @@
     eka: '@ekafredhani'
   };
 
-  // 68 Paket resmi: [nama, speedDasar, hargaDasar, feeSales]
-  const RAW_PACKAGES = [["EZnet Promo 20 Mbps", "20 Mbps", 103108, 31613], ["One Dynamic Promo 20Mbps 30GB", "20 Mbps", 148153, 68136], ["Bayar di Depan - Eznet 20Mbps", "20 Mbps", 170000, 91214], ["Bayar Sekaligus - Eznet 20Mbps", "20 Mbps", 170000, 91214], ["EZnet 20 Mbps", "20 Mbps", 170000, 91214], ["One Dynamic 20Mbps+30GB", "20 Mbps", 200000, 153300], ["Bayar Sekaligus - 75 Mbps Internet", "50 Mbps", 230000, 176295], ["Extra Speed - 75 Mbps Internet", "50 Mbps", 230000, 176295], ["Bayar Sekaligus - 200 Mbps Internet", "75 Mbps", 240000, 183960], ["Double Speed - 200 Mbps Internet", "75 Mbps", 240000, 183960], ["Bayar Sekaligus - 300 Mbps Internet", "100 Mbps", 270000, 206955], ["Extra Speed - One Dynamic 75Mbps 15 GB", "50 Mbps", 270000, 206955], ["Double Speed - 300 Mbps Internet", "100 Mbps", 270000, 206955], ["Double Speed - Telkomsel One Dynamic 200 Mbps + 30GB", "75 Mbps", 280000, 214620], ["Double Speed - 150 Mbps Internet + Mesh", "75 Mbps", 285000, 218453], ["Double Speed - One Dynamic 150 Mbps 15 GB", "75 Mbps", 285000, 218453], ["Double Speed - 150 Mbps Internet 15 GB", "75 Mbps", 285000, 218453], ["Bayar Sekaligus - 200 Mbps Internet + Game", "75 Mbps", 290000, 222285], ["Double Speed - 200 Mbps Internet + Game", "75 Mbps", 290000, 222285], ["Double Speed - Telkomsel One Dynamic 200 Mbps + 50GB", "75 Mbps", 290000, 222285], ["Extra Speed - One Dynamic 75Mbps 30 GB", "50 Mbps", 295000, 226118], ["Bayar Sekaligus - 500 Mbps Internet", "150 Mbps", 300000, 229950], ["Double Speed - 500 Mbps Internet", "150 Mbps", 300000, 229950], ["Double Speed - One Dynamic 150Mbps 30 GB", "75 Mbps", 310000, 237615], ["Double Speed - Telkomsel One Dynamic 300 Mbps + 30GB", "100 Mbps", 310000, 237615], ["Bayar Sekaligus - 300 Mbps Internet + Game", "100 Mbps", 320000, 245280], ["Double Speed - 300 Mbps Internet + Game", "100 Mbps", 320000, 245280], ["Double Speed - Telkomsel One Dynamic 300 Mbps + 50GB", "100 Mbps", 320000, 245280], ["Bayar Sekaligus - 500 Mbps Internet (200)", "200 Mbps", 325000, 249113], ["Double Speed - 200 Mbps Internet + Mesh", "100 Mbps", 325000, 249113], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB", "150 Mbps", 340000, 260610], ["Bayar Sekaligus - 200 Mbps Internet + Movie Complete", "75 Mbps", 350000, 295103], ["Bayar Sekaligus - 500 Mbps Internet + Game", "150 Mbps", 350000, 295103], ["Double Speed - 200 Mbps Internet + Movie Complete", "75 Mbps", 350000, 295103], ["Double Speed - 500 Mbps Internet (200)", "200 Mbps", 350000, 295103], ["Double Speed - 500 Mbps Internet + Game", "150 Mbps", 350000, 295103], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB", "150 Mbps", 350000, 295103], ["Double Speed - 300 Mbps Internet + Mesh", "150 Mbps", 360000, 303534], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (200)", "200 Mbps", 365000, 307750], ["Bayar Sekaligus - 500 Mbps Internet + Game (200)", "200 Mbps", 375000, 316181], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (200)", "200 Mbps", 375000, 316181], ["Bayar Sekaligus - 300 Mbps Internet + Movie Complete", "100 Mbps", 380000, 320397], ["Double Speed - 300 Mbps Internet + Movie Complete", "100 Mbps", 380000, 320397], ["Bayar Sekaligus - 200 Mbps Internet + MAXStream TV", "75 Mbps", 385000, 324613], ["Double Speed - 200 Mbps Internet + MAXStream TV", "75 Mbps", 385000, 324613], ["Double Speed - 500 Mbps Internet + Game (200)", "200 Mbps", 400000, 337260], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete", "150 Mbps", 410000, 345692], ["Double Speed - 500 Mbps Internet + Movie Complete", "150 Mbps", 410000, 345692], ["Bayar Sekaligus - 300 Mbps Internet + MAXStream TV", "200 Mbps", 415000, 349907], ["Double Speed - 300 Mbps Internet + MAXStream TV", "200 Mbps", 415000, 349907], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete (200)", "200 Mbps", 435000, 433456], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV", "150 Mbps", 445000, 443420], ["Double Speed - 500 Mbps Internet + MAXStream TV", "150 Mbps", 445000, 443420], ["Double Speed - 500 Mbps Internet + Movie Complete (200)", "200 Mbps", 460000, 458367], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV (200)", "200 Mbps", 470000, 468332], ["Bayar Sekaligus - 500 Mbps Internet (300)", "300 Mbps", 475000, 473314], ["Double Speed - 500 Mbps Internet + MAXStream TV (200)", "200 Mbps", 495000, 493243], ["Double Speed - 500 Mbps Internet (300)", "300 Mbps", 500000, 498225], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (300)", "300 Mbps", 515000, 513172], ["Bayar Sekaligus - 500 Mbps Internet + Game (300)", "300 Mbps", 525000, 523136], ["Double Speed - 500 Mbps Internet + Mesh (200)", "200 Mbps", 525000, 523136], ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (300)", "300 Mbps", 525000, 523136], ["Double Speed - 500 Mbps Internet + Game (300)", "300 Mbps", 550000, 548048], ["Bayar Sekaligus - 500 Mbps Internet + Movie Complete (300)", "300 Mbps", 585000, 582923], ["Double Speed - 500 Mbps Internet + Movie Complete (300)", "300 Mbps", 610000, 607835], ["Bayar Sekaligus - 500 Mbps Internet + MAXStream TV (300)", "300 Mbps", 620000, 617799], ["Double Speed - 500 Mbps Internet + MAXStream TV (300)", "300 Mbps", 645000, 642710], ["Dynamic 300Mbps 50GB", "300 Mbps", 900000, 896805]];
+  // 22 Paket Resmi Banjarnegara & Purbalingga:
+  // [nama, speedDasar, hargaDasar, feeSales, feeDownlineDefault]
+  const RAW_PACKAGES = [
+    // 1. One Dynamic Promo (1 Paket)
+    ["One Dynamic Promo 20Mbps 30GB", "20 Mbps", 148153, 68136, 30000],
+
+    // 2. Internet Only 1P (6 Paket)
+    ["Extra Speed - 75 Mbps Internet", "50 Mbps", 230000, 176295, 50000],
+    ["Double Speed - 200 Mbps Internet", "75 Mbps", 240000, 183960, 50000],
+    ["Double Speed - 300 Mbps Internet", "100 Mbps", 270000, 206955, 65000],
+    ["Double Speed - 500 Mbps Internet", "150 Mbps", 300000, 229950, 75000],
+    ["Double Speed - 500 Mbps Internet (200)", "200 Mbps", 350000, 295103, 100000],
+    ["Double Speed - 500 Mbps Internet (300)", "300 Mbps", 500000, 498225, 125000],
+
+    // 3. Telkomsel One Dynamic 20–300 Mbps (15 Paket)
+    ["One Dynamic 20Mbps+30GB", "20 Mbps", 200000, 153300, 40000],
+    ["Extra Speed - One Dynamic 75Mbps 15 GB", "50 Mbps", 270000, 206955, 50000],
+    ["Extra Speed - One Dynamic 75Mbps 30 GB", "50 Mbps", 295000, 226118, 65000],
+    ["Double Speed - One Dynamic 150 Mbps 15 GB", "75 Mbps", 285000, 218453, 65000],
+    ["Double Speed - One Dynamic 150Mbps 30 GB", "75 Mbps", 310000, 237615, 65000],
+    ["Double Speed - Telkomsel One Dynamic 200 Mbps + 30GB", "75 Mbps", 280000, 214620, 65000],
+    ["Double Speed - Telkomsel One Dynamic 200 Mbps + 50GB", "75 Mbps", 290000, 222285, 65000],
+    ["Double Speed - Telkomsel One Dynamic 300 Mbps + 30GB", "100 Mbps", 310000, 237615, 75000],
+    ["Double Speed - Telkomsel One Dynamic 300 Mbps + 50GB", "100 Mbps", 320000, 245280, 75000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB", "150 Mbps", 340000, 260610, 75000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB", "150 Mbps", 350000, 295103, 100000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (200)", "200 Mbps", 365000, 307750, 100000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (200)", "200 Mbps", 375000, 316181, 100000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 30GB (300)", "300 Mbps", 515000, 513172, 125000],
+    ["Double Speed - Telkomsel One Dynamic 500 Mbps + 50GB (300)", "300 Mbps", 525000, 523136, 125000]
+  ];
+
   const PACKAGE_CATALOG = RAW_PACKAGES.map((row) => ({
     name: row[0],
     speed: row[1],
     basePrice: row[2],
     monthlyPrice: Math.round(row[2] * 1.11) + 7500,
-    feeSales: row[3]
+    feeSales: row[3],
+    feeDownline: row[4]
   }));
 
   const DAILY_CHECKLIST_ITEMS = [
@@ -91,6 +140,7 @@
 
   function defaultSettings() {
     return {
+      pin: DEFAULT_PIN,
       links: Object.assign({}, OFFICIAL_LINKS),
       groups: Object.assign({}, DEFAULT_GROUPS),
       contacts: Object.assign({}, DEFAULT_CONTACTS)
@@ -113,11 +163,15 @@
     settings: defaultSettings(),
     checklist: { date: '', items: {} },
     reports: [],
-    selectedOdps: [],
-    activeOdpGroup: 'SEMUA',
-    reportCoords: null,
-    modalOdpCandidates: []
+    modalOdpCandidates: [],
+    themeMode: 'auto',
+    cloudReady: false,
+    applyingRemote: false,
+    clientId: 'dev-' + Math.random().toString(36).slice(2, 10)
   };
+
+  let db = null;
+  let syncPushTimer = null;
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -201,7 +255,6 @@
       window.open(`https://t.me/${handle}`, '_blank', 'noopener');
       return;
     }
-    // Tanpa target khusus (misal Japri Teknisi): buka Telegram share/picker agar bebas pilih teknisi
     window.open(`https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text || '')}`, '_blank', 'noopener');
   }
 
@@ -242,12 +295,241 @@
     try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; }
   }
 
+  /* ===== MODE SIANG / MALAM / OTOMATIS ===== */
+  function resolveTheme(mode) {
+    if (mode === 'light' || mode === 'dark') return mode;
+    const hr = new Date().getHours();
+    return (hr >= 6 && hr < 18) ? 'light' : 'dark';
+  }
+
+  function applyTheme(mode) {
+    state.themeMode = mode || 'auto';
+    localStorage.setItem(KEYS.theme, state.themeMode);
+    const actual = resolveTheme(state.themeMode);
+    document.documentElement.setAttribute('data-theme', actual);
+    const btn = $('#btn-theme-toggle');
+    if (btn) {
+      if (state.themeMode === 'auto') btn.textContent = actual === 'dark' ? '🌗 Otomatis (Malam)' : '🌗 Otomatis (Siang)';
+      else if (state.themeMode === 'light') btn.textContent = '☀️ Mode Siang';
+      else btn.textContent = '🌙 Mode Malam';
+    }
+  }
+
+  function cycleTheme() {
+    const order = ['auto', 'light', 'dark'];
+    const next = order[(order.indexOf(state.themeMode) + 1) % order.length];
+    applyTheme(next);
+    showToast(next === 'auto' ? 'Tema: Otomatis (ikuti jam siang/malam)' : (next === 'light' ? 'Tema: Mode Siang' : 'Tema: Mode Malam'));
+  }
+
+  /* ===== PIN KEAMANAN ===== */
+  function getActivePin() {
+    return (state.settings && state.settings.pin && String(state.settings.pin).trim()) || DEFAULT_PIN;
+  }
+
+  function checkPinGate() {
+    const unlocked = localStorage.getItem(KEYS.pinUnlocked) === 'yes';
+    $('#pin-overlay').classList.toggle('hidden', unlocked);
+    if (!unlocked) {
+      $('#pin-input').value = '';
+      $('#pin-error').textContent = '';
+      setTimeout(() => { if ($('#pin-input')) $('#pin-input').focus(); }, 100);
+    }
+  }
+
+  /* ===== FIREBASE CLOUD SYNC (TAB <-> HP) ===== */
+  function setSyncPill(text, isOffline) {
+    const pill = $('#sync-status-pill');
+    const detail = $('#cloud-sync-detail');
+    if (pill) {
+      pill.textContent = text;
+      pill.classList.toggle('offline', Boolean(isOffline));
+    }
+    if (detail) {
+      detail.textContent = isOffline
+        ? 'Mode offline / belum terhubung ke Cloud. Data tetap aman di perangkat dan akan sinkron saat online.'
+        : 'Terhubung ke Firebase Cloud (ruang-kerja-18plus). Perubahan di Tab otomatis muncul di HP dan sebaliknya.';
+    }
+  }
+
+  function scheduleCloudPush() {
+    if (!db || !state.cloudReady || state.applyingRemote) return;
+    setSyncPill('⏳ Menyimpan ke Cloud...', false);
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(() => pushMainToCloud(), 450);
+  }
+
+  async function pushMainToCloud() {
+    if (!db) return;
+    try {
+      await db.collection('rk18_state').doc('main').set({
+        orders: state.orders,
+        settings: state.settings,
+        checklist: state.checklist,
+        reports: state.reports,
+        updatedAt: Date.now(),
+        updatedBy: state.clientId
+      }, { merge: true });
+      setSyncPill('☁️ Tersinkron', false);
+    } catch (err) {
+      console.error('Firebase push error:', err);
+      setSyncPill('⚠️ Gagal Sync', true);
+    }
+  }
+
+  async function pushOdpsToCloud(showSuccessToast) {
+    if (!db) {
+      if (showSuccessToast) showToast('ODP tersimpan lokal (Cloud belum terhubung).');
+      return;
+    }
+    setSyncPill('⏳ Upload ODP ke Cloud...', false);
+    try {
+      const compact = state.odps.map((o) => [
+        o.name || '',
+        o.sto || '',
+        Number(o.lat) || 0,
+        Number(o.lng) || 0,
+        o.av === undefined ? null : o.av,
+        o.kec || '',
+        o.kel || ''
+      ]);
+      const chunkCount = Math.ceil(compact.length / ODP_CHUNK_SIZE);
+      const version = Date.now();
+
+      for (let i = 0; i < chunkCount; i++) {
+        const slice = compact.slice(i * ODP_CHUNK_SIZE, (i + 1) * ODP_CHUNK_SIZE);
+        await db.collection('rk18_odp_chunks').doc(`chunk_${i}`).set({
+          version,
+          index: i,
+          items: JSON.stringify(slice)
+        });
+      }
+
+      await db.collection('rk18_state').doc('odp_meta').set({
+        count: compact.length,
+        chunks: chunkCount,
+        version,
+        updatedBy: state.clientId
+      });
+
+      localStorage.setItem(KEYS.odpVersion, String(version));
+      setSyncPill('☁️ Tersinkron', false);
+      if (showSuccessToast) showToast(`Berhasil simpan ${compact.length} ODP ke Cloud! HP otomatis ikut terupdate.`);
+    } catch (err) {
+      console.error('Firebase ODP push error:', err);
+      setSyncPill('⚠️ Gagal Sync ODP', true);
+      if (showSuccessToast) showToast('ODP tersimpan lokal, tapi gagal upload ke Cloud.');
+    }
+  }
+
+  async function pullOdpsFromCloud(force) {
+    if (!db) return;
+    try {
+      const metaSnap = await db.collection('rk18_state').doc('odp_meta').get();
+      if (!metaSnap.exists) return;
+      const meta = metaSnap.data() || {};
+      const localVer = Number(localStorage.getItem(KEYS.odpVersion) || 0);
+      if (!force && meta.version && meta.version === localVer && state.odps.length === (meta.count || 0)) {
+        return;
+      }
+      if (!meta.chunks || meta.count === 0) {
+        state.odps = [];
+        writeJSON(KEYS.odps, []);
+        localStorage.setItem(KEYS.odpVersion, String(meta.version || Date.now()));
+        renderAturTab();
+        return;
+      }
+
+      setSyncPill('⏳ Memuat ODP Cloud...', false);
+      const loaded = [];
+      for (let i = 0; i < meta.chunks; i++) {
+        const cSnap = await db.collection('rk18_odp_chunks').doc(`chunk_${i}`).get();
+        if (!cSnap.exists) continue;
+        const cData = cSnap.data();
+        const rows = JSON.parse(cData.items || '[]');
+        rows.forEach((r, idx) => {
+          loaded.push({
+            id: `o-${i}-${idx}`,
+            name: r[0],
+            sto: r[1],
+            lat: r[2],
+            lng: r[3],
+            av: r[4],
+            kec: r[5] || '',
+            kel: r[6] || ''
+          });
+        });
+      }
+      state.odps = loaded;
+      writeJSON(KEYS.odps, loaded);
+      localStorage.setItem(KEYS.odpVersion, String(meta.version || Date.now()));
+      renderAturTab();
+      setSyncPill('☁️ Tersinkron', false);
+    } catch (err) {
+      console.error('Firebase ODP pull error:', err);
+    }
+  }
+
+  function initFirebaseSync() {
+    if (!global.firebase || !global.firebase.initializeApp) {
+      setSyncPill('⚠️ Mode Lokal', true);
+      return;
+    }
+    try {
+      if (!global.firebase.apps.length) {
+        global.firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      db = global.firebase.firestore();
+      state.cloudReady = true;
+
+      // Dengarkan perubahan real-time dari Tab / HP lain
+      db.collection('rk18_state').doc('main').onSnapshot((snap) => {
+        if (!snap.exists) {
+          // Database cloud masih kosong -> dorong data lokal pertama kali
+          pushMainToCloud();
+          return;
+        }
+        const data = snap.data() || {};
+        if (data.updatedBy === state.clientId) {
+          setSyncPill('☁️ Tersinkron', false);
+          return;
+        }
+        state.applyingRemote = true;
+        if (Array.isArray(data.orders)) writeJSON(KEYS.orders, data.orders);
+        if (data.settings) writeJSON(KEYS.settings, data.settings);
+        if (data.checklist) writeJSON(KEYS.checklist, data.checklist);
+        if (Array.isArray(data.reports)) writeJSON(KEYS.reports, data.reports);
+        loadAllStorage();
+        renderAllViews();
+        state.applyingRemote = false;
+        setSyncPill('☁️ Tersinkron', false);
+      }, (err) => {
+        console.error('Firestore listener error:', err);
+        setSyncPill('⚠️ Offline', true);
+      });
+
+      // Dengarkan update ODP dari perangkat lain
+      db.collection('rk18_state').doc('odp_meta').onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const meta = snap.data() || {};
+        if (meta.updatedBy === state.clientId) return;
+        pullOdpsFromCloud(false);
+      });
+
+      pullOdpsFromCloud(false);
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      setSyncPill('⚠️ Mode Lokal', true);
+    }
+  }
+
   function loadAllStorage() {
     state.orders = readJSON(KEYS.orders, []);
     state.odps = readJSON(KEYS.odps, []);
     const s = readJSON(KEYS.settings, null);
     const def = defaultSettings();
     state.settings = s ? {
+      pin: (s.pin && String(s.pin).trim()) ? String(s.pin).trim() : def.pin,
       links: mergeNonEmpty(def.links, s.links),
       groups: mergeNonEmpty(def.groups, s.groups),
       contacts: mergeNonEmpty(def.contacts, s.contacts)
@@ -259,15 +541,15 @@
     state.reports = readJSON(KEYS.reports, []);
   }
 
-  function saveOrders() { writeJSON(KEYS.orders, state.orders); }
+  function saveOrders() { writeJSON(KEYS.orders, state.orders); scheduleCloudPush(); }
   function saveOdps() {
     if (!writeJSON(KEYS.odps, state.odps)) {
-      showToast('Penyimpanan penuh. Coba hapus sebagian data lama.');
+      showToast('Penyimpanan lokal penuh. Coba hapus sebagian data lama.');
     }
   }
-  function saveSettings() { writeJSON(KEYS.settings, state.settings); }
-  function saveChecklist() { writeJSON(KEYS.checklist, state.checklist); }
-  function saveReports() { writeJSON(KEYS.reports, state.reports); }
+  function saveSettings() { writeJSON(KEYS.settings, state.settings); scheduleCloudPush(); }
+  function saveChecklist() { writeJSON(KEYS.checklist, state.checklist); scheduleCloudPush(); }
+  function saveReports() { writeJSON(KEYS.reports, state.reports); scheduleCloudPush(); }
 
   /* ===== MAPS PARSER, JALUR JALAN/GANG (OSRM FOOT) & MULTI-ODP (<= 250M) + AVAI ===== */
   function extractCleanMapsLink(raw) {
@@ -322,7 +604,6 @@
     return `<span class="badge badge-green">AVAI: ${n}</span>`;
   }
 
-  // Hitung jarak menyusuri jalan & gang (OSRM foot profile)
   async function findNearbyOdpsByRoad(lat, lng, maxRoadMeters) {
     const limit = maxRoadMeters || 250;
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !state.odps.length) return { within: [], closestFallback: [] };
@@ -487,12 +768,12 @@
     const lines = [`BRIEFING ZOOM PAGI — ${formatLongToday()}`, `Belum Visit: ${bv.length} | Kendala: ${kd.length}`, ''];
     if (bv.length) {
       lines.push('BELUM VISIT:');
-      bv.forEach((o, i) => lines.push(`${i + 1}. [H+${calcDaysDiff(o.orderDate)}] ${o.nama} (${o.area}) | AOI: ${o.aoi || '-'} | ODP: ${o.odp || '-'}`));
+      bv.forEach((o, i) => lines.push(`${i + 1}. [H+${calcDaysDiff(o.orderDate)}] ${o.nama} (${o.area}) | HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'} | ODP: ${o.odp || '-'}`));
       lines.push('');
     }
     if (kd.length) {
       lines.push('KENDALA:');
-      kd.forEach((o, i) => lines.push(`${i + 1}. [${o.kendalaType || '-'} • H+${calcDaysDiff(o.orderDate)}] ${o.nama} | AOI: ${o.aoi || '-'} | ${o.kendalaNote || '-'}`));
+      kd.forEach((o, i) => lines.push(`${i + 1}. [${o.kendalaType || '-'} • H+${calcDaysDiff(o.orderDate)}] ${o.nama} | HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'} | ${o.kendalaNote || '-'}`));
     }
     return lines.join('\n');
   }
@@ -526,6 +807,7 @@
         </div>
         <div class="order-meta">
           <div>📦 ${escHtml(o.paket || '-')} ${o.speed ? `(${escHtml(o.speed)})` : ''} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
+          ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
           <div>📍 ${escHtml(o.alamat || '-')}</div>
           ${(o.lat && o.lng) ? `<div>📌 <strong>${escHtml(o.lat)},${escHtml(o.lng)}</strong></div>` : ''}
           <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''} ${o.odp ? formatAvBadge(o.odpAv) : ''}</div>
@@ -549,6 +831,7 @@
         </div>
         <div class="order-meta">
           <div>📦 ${escHtml(o.paket || '-')} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
+          ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
           ${o.odp ? `<div>🛰️ ${escHtml(o.odp)} ${o.odpDistance ? `(${o.odpDistance} m)` : ''} ${formatAvBadge(o.odpAv)}</div>` : ''}
         </div>
         <div class="order-actions">
@@ -560,7 +843,8 @@
     `).join('') : '<div class="empty-state">Tidak ada Prospek.</div>';
   }
 
-  /* ===== RADAR WO (FORMAT LENGKAP & TELEGRAM) ===== */
+  /* ===== RADAR WO (FORMAT GRUP vs JAPRI TEKNISI + NO. HP) ===== */
+  // Japri Teknisi: DENGAN keterangan PSB/CULOK + No. HP
   function buildTeknisiMessage(o) {
     const type = (o.orderType || 'PSB').toUpperCase();
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
@@ -580,13 +864,15 @@
     return lines.join('\n');
   }
 
+  // Grup Offline: TANPA keterangan PSB/CULOK, DENGAN No. HP
   function buildGrupOfflineMessage(o) {
     const age = calcDaysDiff(o.orderDate);
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
     return [
-      `Mohon bantu kawal WO [H+${age}] (${o.orderType || 'PSB'}):`,
+      `Mohon bantu kawal WO [H+${age}]:`,
       `AOI: ${o.aoi || '-'}`,
       `Nama: ${o.nama}`,
+      `No. HP: ${o.hp || '-'}`,
       `Alamat: ${o.alamat || '-'}`,
       `ODP: ${o.odp || '-'} (${o.odpDistance ? o.odpDistance + ' m' : '-'})`,
       `Paket: ${o.paket || '-'}`,
@@ -595,13 +881,15 @@
     ].join('\n');
   }
 
+  // Laporan Input Grup: TANPA keterangan PSB/CULOK, DENGAN No. HP
   function buildLaporanInputMessage(list) {
     const lines = [`LAPORAN INPUT — ${formatLongToday()}`, ''];
     list.forEach((o, i) => {
       lines.push(
-        `${i + 1}. [${o.orderType || 'PSB'}] ${o.nama} (${o.area})`,
-        `   AOI: ${o.aoi || '-'} | Paket: ${o.paket || '-'}`,
-        `   ODP: ${o.odp || '-'} | Alamat: ${o.alamat || '-'}`
+        `${i + 1}. ${o.nama} (${o.area})`,
+        `   No. HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'}`,
+        `   Paket: ${o.paket || '-'} | ODP: ${o.odp || '-'}`,
+        `   Alamat: ${o.alamat || '-'}`
       );
     });
     return lines.join('\n');
@@ -612,9 +900,24 @@
       'Mohon izin follow up tanam tiang:',
       `AOI: ${o.aoi || '-'}`,
       `Nama: ${o.nama}`,
+      `No. HP: ${o.hp || '-'}`,
       `Alamat: ${o.alamat || '-'}`,
       `Butuh Tiang: ${o.tiangCount || 1} tiang`,
       'Mohon segera dijadwalkan tanam tiang. Terima kasih.'
+    ].join('\n');
+  }
+
+  function buildButuhPasifMessage(o) {
+    const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
+    return [
+      'Mohon bantu pengajuan ODP Butuh Pasif Mas Farid:',
+      `AOI: ${o.aoi || '-'}`,
+      `Nama: ${o.nama}`,
+      `No. HP: ${o.hp || '-'}`,
+      `Alamat: ${o.alamat || '-'}`,
+      `ODP: ${o.odp || '-'}`,
+      `Sharelok: ${mapsUrl}`,
+      o.kendalaNote ? `Catatan: ${o.kendalaNote}` : 'Mohon dibantu pengecekan / penambahan pasif. Terima kasih.'
     ].join('\n');
   }
 
@@ -651,6 +954,7 @@
           </div>
           <div class="order-meta">
             <div>📦 ${escHtml(o.paket || '-')}</div>
+            ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
             <div>📍 ${escHtml(o.alamat || '-')}</div>
             <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
           </div>
@@ -673,6 +977,7 @@
           <span class="badge badge-red">${escHtml(o.kendalaType || 'Kendala')}</span>
         </div>
         <div class="order-meta">
+          ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
           <div>📍 ${escHtml(o.alamat || '-')}</div>
           <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
           ${o.kendalaType === 'Tanam Tiang' ? `<div>🗼 Butuh Tiang: <strong>${o.tiangCount || 1}</strong></div>` : ''}
@@ -682,6 +987,7 @@
           <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
           <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
           ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tanam Tiang</button>` : ''}
+          ${o.kendalaType === 'ODP Butuh Pasif' ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
           <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
           <button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Moban Cancel</button>
           <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
@@ -710,7 +1016,7 @@
     }).join('') : '<div class="empty-state">Arsip Cancel AO kosong.</div>';
   }
 
-  /* ===== KAWAL BILL 1–2, GAJI & CTB ("Moban Rin,") ===== */
+  /* ===== KAWAL BILL 1–2, GAJI & CTB ===== */
   function renderKawalTab() {
     const psAll = state.orders.filter((o) => o.stage === 'ps');
     const ctbAll = state.orders.filter((o) => o.isCtb);
@@ -734,7 +1040,6 @@
           <div class="order-meta"><div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div></div>
           <div class="order-actions">
             <button type="button" class="btn btn-xs btn-wa" data-act="remind-bill" data-id="${o.id}">💬 Ingatkan Bayar WA</button>
-            <button type="button" class="btn btn-xs btn-soft-purple" data-act="toggle-ctb" data-id="${o.id}">${o.isCtb ? '✓ Di CTB' : '+ CTB'}</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
           </div>
         </article>
@@ -748,6 +1053,7 @@
     $('#gaji-valid-count').textContent = valid.length;
     $('#gaji-ps-count').textContent = valid.filter((o) => o.stage === 'ps').length;
     $('#gaji-est-sales').textContent = formatRupiah(valid.reduce((s, o) => s + (Number(o.commissionSales) || 0), 0));
+
     const dl = state.orders.filter((o) => o.isDownline && o.stage !== 'prospek' && o.stage !== 'cancel_ao');
     const dlUnpaid = dl.filter((o) => !o.downlinePaid);
     const dlPaid = dl.filter((o) => o.downlinePaid);
@@ -772,11 +1078,12 @@
     const next6 = new Date(now.getFullYear(), now.getMonth() + 1, 6).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     $('#ctb-schedule-banner').innerHTML = `<strong>📅 Jadwal CTB:</strong> Tutup akhir bulan (<strong>${lastDay} ${escHtml(monthName)}</strong>), kirim ke <strong>Rin</strong> tanggal <strong>${escHtml(next6)}</strong>.`;
 
+    // Format CTB ke Rin: TANPA keterangan Paket (hanya Nama & No. Internet Lama)
     const ctbPending = ctbAll.filter((o) => o.ctbStatus !== 'Sudah Dikirim');
     const ctbLines = [`Moban Rin, berikut daftar pengajuan CTB untuk bulan ${monthName}:`, ''];
     if (ctbPending.length) {
       ctbPending.forEach((o, i) => {
-        ctbLines.push(`${i + 1}. ${o.nama} | No. Internet Lama: ${o.oldInternetId || '-'} | Paket: ${o.paket || '-'}`);
+        ctbLines.push(`${i + 1}. ${o.nama} | No. Internet Lama: ${o.oldInternetId || '-'}`);
       });
       ctbLines.push('', 'Mohon bantuannya untuk segera divisit lebih awal, terima kasih.');
     } else {
@@ -808,67 +1115,10 @@
     wrap.appendChild(row);
   }
 
-  function renderLaporanOdpPicker() {
-    const groups = [];
-    if (state.reportCoords) groups.push('TERDEKAT');
-    groups.push('SEMUA');
-
-    const prefixSet = new Set();
-    state.odps.forEach((o) => {
-      const prefix = String(o.name || '').split('/')[0] || o.sto || 'LAIN';
-      prefixSet.add(prefix);
-    });
-    Array.from(prefixSet).slice(0, 40).forEach((p) => groups.push(p));
-
-    if (!groups.includes(state.activeOdpGroup)) {
-      state.activeOdpGroup = state.reportCoords ? 'TERDEKAT' : 'SEMUA';
-    }
-
-    $('#lap-odp-groups').innerHTML = groups.map((g) => {
-      const label = g === 'TERDEKAT' ? '📍 Terdekat (Area Ini)' : g;
-      return `<button type="button" class="odp-group-btn ${state.activeOdpGroup === g ? 'active' : ''}" data-odp-group="${escHtml(g)}">${escHtml(label)}</button>`;
-    }).join('');
-
-    let list = state.odps.map((o) => {
-      const dist = state.reportCoords
-        ? Math.round(haversineMeters(state.reportCoords.lat, state.reportCoords.lng, parseFloat(o.lat), parseFloat(o.lng)))
-        : null;
-      return { odp: o, dist };
-    });
-
-    if (state.reportCoords) {
-      list.sort((a, b) => (a.dist == null ? Infinity : a.dist) - (b.dist == null ? Infinity : b.dist));
-    }
-
-    if (state.activeOdpGroup === 'TERDEKAT' && state.reportCoords) {
-      const near1km = list.filter((x) => x.dist !== null && x.dist <= 1000);
-      list = near1km.length ? near1km : list.slice(0, 15);
-      $('#lap-odp-lock-info').textContent = `🔒 Terkunci ke ${list.length} ODP terdekat di area titik GPS/Maps (urut paling dekat).`;
-    } else if (state.activeOdpGroup !== 'SEMUA') {
-      list = list.filter((x) => (String(x.odp.name || '').split('/')[0] || x.odp.sto || 'LAIN') === state.activeOdpGroup);
-      $('#lap-odp-lock-info').textContent = `Menampilkan grup ${state.activeOdpGroup}.`;
-    } else {
-      $('#lap-odp-lock-info').textContent = state.reportCoords
-        ? 'Menampilkan semua ODP (diurutkan dari yang terdekat).'
-        : 'Klik Ambil GPS atau ⚡ Baca link Maps untuk otomatis mengunci ODP di area ini.';
-    }
-
-    $('#lap-odp-chips').innerHTML = list.length ? list.slice(0, 60).map((item) => {
-      const o = item.odp;
-      const sel = state.selectedOdps.includes(o.name);
-      const distTxt = item.dist !== null ? ` (${item.dist}m)` : '';
-      const avTxt = (o.av !== undefined && o.av !== null && o.av !== '') ? (Number(o.av) <= 0 ? ' • PENUH' : ` • AVAI:${o.av}`) : '';
-      return `<button type="button" class="odp-chip ${sel ? 'selected' : ''}" data-odp-chip="${escHtml(o.name)}">${escHtml(o.name)}${escHtml(distTxt)}${escHtml(avTxt)}</button>`;
-    }).join('') : '<div class="text-muted">Import KML/XML ODP di Tab Atur agar bisa klik ODP tanpa ketik.</div>';
-
-    $('#lap-odp-selected-count').textContent = `${state.selectedOdps.length} dipilih`;
-  }
-
   function initLaporanForm() {
     if (!$('#lap-tanggal').value) $('#lap-tanggal').value = todayISO();
     if (!$('#lap-wilayah-list').children.length) addDynamicRow('#lap-wilayah-list', 'Wilayah (otomatis terisi dari GPS/Maps)', '', '', '', false);
     if (!$('#lap-kompetitor-list').children.length) addDynamicRow('#lap-kompetitor-list', 'Nama Kompetitor (misal: Biznet)', 'Harga / bulan (misal: 185rb)', '', '', true);
-    renderLaporanOdpPicker();
     updateLaporanPreview();
     renderLaporanHistory();
   }
@@ -878,7 +1128,9 @@
     const keg = ($('#lap-kegiatan').value || '').trim();
     const brosur = Number($('#lap-brosur').value) || 0;
     const prospek = Number($('#lap-prospek').value) || 0;
-    const deal = Number($('#lap-deal').value) || 0;
+    const dealOt = Number($('#lap-deal-ot').value) || 0;
+    const dealLuar = Number($('#lap-deal-luar').value) || 0;
+    const totalDeal = dealOt + dealLuar;
     const lokasi = extractCleanMapsLink($('#lap-lokasi').value || '');
     const catatan = ($('#lap-catatan').value || '').trim();
     const wilayahs = $$('#lap-wilayah-list input').map((i) => i.value.trim()).filter(Boolean);
@@ -892,9 +1144,12 @@
 
     const lines = [`LAPORAN KEGIATAN & DEAL`, `Tanggal: ${tgl}`];
     if (keg) lines.push(`Kegiatan: ${keg}`);
-    lines.push('', `Brosur: ${brosur} | Prospek: ${prospek} | Deal: ${deal}`);
+    lines.push(
+      '',
+      `Brosur: ${brosur} | Prospek: ${prospek}`,
+      `Deal OT / D2D: ${dealOt} | Deal di luar OT / D2D: ${dealLuar} (Total Deal: ${totalDeal})`
+    );
     if (wilayahs.length) lines.push('', 'Wilayah Kunjungan:', ...wilayahs.map((w, i) => `${i + 1}. ${w}`));
-    if (state.selectedOdps.length) lines.push('', `ODP Dikunjungi: ${state.selectedOdps.join(', ')}`);
     if (comps.length) lines.push('', 'Info Kompetitor:', ...comps.map((c, i) => `${i + 1}. ${c}`));
     if (lokasi) lines.push('', `Lokasi: ${lokasi}`);
     if (catatan) lines.push('', `Catatan: ${catatan}`);
@@ -915,6 +1170,7 @@
   /* ===== ATUR & MODAL ===== */
   function renderAturTab() {
     const s = state.settings;
+    $('#set-pin-code').value = getActivePin();
     $('#set-link-digipos').value = s.links.digipos || '';
     $('#set-link-newIndiana').value = s.links.newIndiana || '';
     $('#set-link-finpay').value = s.links.finpay || '';
@@ -925,15 +1181,13 @@
     $('#set-group-offline').value = s.groups.offline || '';
     $('#set-group-tiang').value = s.groups.tanamTiang || '';
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) $(`#c-${k}`).value = s.contacts[k] || ''; });
-
     $('#odp-count-badge').textContent = `${state.odps.length} ODP`;
-    const q = ($('#odp-quick-search').value || '').toLowerCase().trim();
-    $('#odp-preview-list').innerHTML = state.odps.filter((o) => !q || `${o.name} ${o.sto} ${o.kec || ''} ${o.kel || ''}`.toLowerCase().includes(q)).slice(0, 15)
-      .map((o) => `<span class="badge badge-blue" style="margin:2px;">${escHtml(o.name)}${(o.av !== undefined && o.av !== null && o.av !== '') ? ` (AVAI:${o.av})` : ''}</span>`).join('');
   }
 
   function collectAndSaveSettings() {
     const s = state.settings;
+    const pinVal = ($('#set-pin-code').value || '').trim();
+    if (pinVal.length >= 4) s.pin = pinVal;
     s.links.digipos = $('#set-link-digipos').value.trim();
     s.links.newIndiana = $('#set-link-newIndiana').value.trim();
     s.links.finpay = $('#set-link-finpay').value.trim();
@@ -945,7 +1199,13 @@
     s.groups.tanamTiang = $('#set-group-tiang').value.trim();
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) s.contacts[k] = $(`#c-${k}`).value.trim(); });
     saveSettings();
-    refreshAll('Pengaturan tersimpan.');
+    refreshAll('Pengaturan tersimpan & disinkronkan ke Cloud.');
+  }
+
+  function getSelectedPackageObj() {
+    const sel = $('#f-paketSelect');
+    const opt = sel && sel.options[sel.selectedIndex];
+    return opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
   }
 
   function populatePackageSelect(currentPaket) {
@@ -961,12 +1221,13 @@
     updatePackageInfoHint();
   }
 
-  function updatePackageInfoHint() {
-    const sel = $('#f-paketSelect');
-    const opt = sel.options[sel.selectedIndex];
-    const p = opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
+  function updatePackageInfoHint(syncDownline) {
+    const p = getSelectedPackageObj();
     if (!p) return;
-    $('#f-paket-price-info').textContent = `Speed dasar ${p.speed} • Total ${formatRupiah(p.monthlyPrice)}/bln (incl. PPN 11% + admin Rp 7.500) • Fee Sales: ${formatRupiah(p.feeSales)}`;
+    $('#f-paket-price-info').textContent = `Speed dasar ${p.speed} • Total ${formatRupiah(p.monthlyPrice)}/bln (incl. PPN 11% + admin Rp 7.500) • Fee Sales: ${formatRupiah(p.feeSales)} • Tangga Downline: ${formatRupiah(p.feeDownline)}`;
+    if (syncDownline && $('#f-isDownline').checked) {
+      $('#f-commissionDownline').value = p.feeDownline;
+    }
   }
 
   function renderModalOdpCandidates(list, selectedName) {
@@ -997,7 +1258,7 @@
     if (!item) return;
     $('#f-sto').value = item.odp.sto || '';
     $('#f-odp').value = item.odp.name;
-    $('#f-odpDistance').value = `${item.distance} m`;
+    $('#f-odpDistance').value = String(item.distance || 0);
     $('#f-odpAv').value = (item.odp.av !== undefined && item.odp.av !== null) ? String(item.odp.av) : '';
     renderModalOdpCandidates(state.modalOdpCandidates, item.odp.name);
   }
@@ -1020,7 +1281,6 @@
     $('#f-oldInternetId').value = o.oldInternetId || '';
     $('#f-nama').value = o.nama || '';
     $('#f-hp').value = o.hp || '';
-    $('#f-nik').value = o.nik || '';
     $('#f-email').value = o.email || '';
     $('#f-area').value = o.area || 'Banjarnegara';
     populatePackageSelect(o.paket);
@@ -1031,7 +1291,7 @@
     $('#f-coordsDisplay').value = (o.lat && o.lng) ? `${o.lat},${o.lng}` : '';
     $('#f-sto').value = o.sto || '';
     $('#f-odp').value = o.odp || '';
-    $('#f-odpDistance').value = o.odpDistance ? `${o.odpDistance} m` : '';
+    $('#f-odpDistance').value = o.odpDistance ? String(o.odpDistance) : '';
     $('#f-odpAv').value = (o.odpAv !== undefined && o.odpAv !== null) ? String(o.odpAv) : '';
     $('#f-aoi').value = o.aoi || '';
     $('#f-teknisiName').value = o.teknisiName || '';
@@ -1050,7 +1310,6 @@
     const isOrder = st === 'siap_digipos';
     const isRadarOrPs = !isProspek && !isOrder;
 
-    $('#wrap-nik').classList.toggle('hidden', isProspek);
     $('#wrap-email').classList.toggle('hidden', isProspek);
     $('#f-email').required = !isProspek;
     $('#wrap-alamat').classList.toggle('hidden', isProspek);
@@ -1064,7 +1323,9 @@
 
     $('#wrap-old-internet-id').classList.toggle('hidden', $('#f-orderType').value !== 'CULOK');
     $('#f-dist-warning').classList.add('hidden');
-    $('#f-maps-status').textContent = 'Menghitung jarak menyusuri jalan/gang (maks. 250 m) & menampilkan semua ODP + AVAI.';
+    $('#f-maps-status').textContent = o.odp
+      ? `ODP tersimpan: ${o.odp}${o.odpDistance ? ` (${o.odpDistance} m)` : ''}`
+      : 'Menghitung jarak menyusuri jalan/gang (maks. 250 m) & menampilkan semua ODP + AVAI.';
 
     const qa = $('#modal-quick-actions');
     if (st === 'prospek') {
@@ -1083,7 +1344,6 @@
   function switchTab(tab) {
     $$('#main-nav .nav-tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
     $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tab}`));
-    if (tab === 'laporan') renderLaporanOdpPicker();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1093,8 +1353,7 @@
     if (group === 'radar') $('#radar-filter-kendala').classList.toggle('hidden', sub !== 'kendala');
   }
 
-  function refreshAll(msg) {
-    loadAllStorage();
+  function renderAllViews() {
     renderHeader();
     renderBeranda();
     renderZoomTab();
@@ -1102,12 +1361,56 @@
     renderRadarTab();
     renderKawalTab();
     renderAturTab();
-    renderLaporanOdpPicker();
     updateLaporanPreview();
+    renderLaporanHistory();
+  }
+
+  function refreshAll(msg) {
+    loadAllStorage();
+    renderAllViews();
     if (msg) showToast(msg);
   }
 
   function bindEvents() {
+    // PIN Form
+    $('#pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = ($('#pin-input').value || '').trim();
+      if (entered === getActivePin()) {
+        localStorage.setItem(KEYS.pinUnlocked, 'yes');
+        $('#pin-overlay').classList.add('hidden');
+        showToast('PIN benar. Selamat bekerja, Mas Rudi!');
+      } else {
+        $('#pin-error').textContent = 'PIN salah. Coba lagi.';
+        $('#pin-input').value = '';
+        $('#pin-input').focus();
+      }
+    });
+
+    // Tema & Cloud Sync Header
+    $('#btn-theme-toggle').addEventListener('click', cycleTheme);
+    $('#sync-status-pill').addEventListener('click', async () => {
+      await pushMainToCloud();
+      await pullOdpsFromCloud(true);
+      showToast('Sinkronisasi Cloud selesai.');
+    });
+    $('#btn-sync-now').addEventListener('click', async () => {
+      await pushMainToCloud();
+      await pullOdpsFromCloud(true);
+      showToast('Data & ODP selesai disinkronkan.');
+    });
+    $('#btn-lock-app').addEventListener('click', () => {
+      localStorage.removeItem(KEYS.pinUnlocked);
+      checkPinGate();
+    });
+    $('#btn-save-pin').addEventListener('click', () => {
+      const p = ($('#set-pin-code').value || '').trim();
+      if (p.length < 4) { showToast('PIN minimal 4 angka.'); return; }
+      state.settings.pin = p;
+      saveSettings();
+      showToast(`PIN baru (${p}) tersimpan ke Cloud.`);
+    });
+
     document.addEventListener('click', (e) => {
       const sc = e.target.closest('[data-shortcut]');
       if (sc) {
@@ -1135,8 +1438,20 @@
       saveChecklist(); renderBeranda();
     });
 
-    ['#btn-load-demo', '#btn-load-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => global.RK18_DEMO && global.RK18_DEMO.loadDemoData()));
-    ['#btn-clear-demo', '#btn-clear-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => global.RK18_DEMO && global.RK18_DEMO.clearDemoData()));
+    ['#btn-load-demo', '#btn-load-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => {
+      if (global.RK18_DEMO) {
+        global.RK18_DEMO.loadDemoData();
+        loadAllStorage();
+        scheduleCloudPush();
+      }
+    }));
+    ['#btn-clear-demo', '#btn-clear-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => {
+      if (global.RK18_DEMO) {
+        global.RK18_DEMO.clearDemoData();
+        loadAllStorage();
+        scheduleCloudPush();
+      }
+    }));
 
     $('#btn-quick-prospek').addEventListener('click', () => openOrderModal(null, 'prospek'));
     $('#btn-add-prospek').addEventListener('click', () => openOrderModal(null, 'prospek'));
@@ -1220,6 +1535,7 @@
       else if (act === 'kawal-offline') sendTelegramWithCopy(state.settings.groups.offline, buildGrupOfflineMessage(o), 'Grup Offline');
       else if (act === 'japri-teknisi-tg') sendTelegramWithCopy('', buildTeknisiMessage(o), 'Pilih Teknisi');
       else if (act === 'tg-tiang') sendTelegramWithCopy(state.settings.groups.tanamTiang, buildTanamTiangMessage(o), 'Grup Tanam Tiang');
+      else if (act === 'tg-pasif-farid') sendTelegramWithCopy(state.settings.contacts.farid, buildButuhPasifMessage(o), 'Mas Farid (Pasif)');
       else if (act === 'workfall-farid') {
         o.workfallDone = true; saveOrders(); renderRadarTab();
         sendTelegramWithCopy(state.settings.contacts.farid, `Mohon bantu workfall/down AOI ${o.aoi || '-'} a.n ${o.nama}.`, 'Mas Farid');
@@ -1227,7 +1543,6 @@
         const k = act === 'cancel-meylin' ? 'meylin' : 'eka';
         sendTelegramWithCopy(state.settings.contacts[k], `Moban bantu cancel:\nNama: ${o.nama}\nAOI: ${o.aoi || '-'}${o.workfallDone ? '\nKet: Sudah workfall' : ''}`, k);
       } else if (act === 'remind-bill') openWhatsApp(o.hp, `Halo ${o.nama}, izin mengingatkan tagihan WiFi bulan ini (${formatRupiah(o.harga)}) agar tetap lancar.`);
-      else if (act === 'toggle-ctb') { o.isCtb = !o.isCtb; o.ctbPeriod = o.ctbPeriod || currentYM(); o.ctbStatus = o.ctbStatus || 'Terkumpul'; saveOrders(); refreshAll(); }
       else if (act === 'mark-ctb-sent') { o.ctbStatus = o.ctbStatus === 'Sudah Dikirim' ? 'Terkumpul' : 'Sudah Dikirim'; saveOrders(); refreshAll(); }
       else if (act === 'toggle-dl-paid') { o.downlinePaid = !o.downlinePaid; saveOrders(); refreshAll(); }
     });
@@ -1236,7 +1551,13 @@
     $('#btn-close-modal').addEventListener('click', closeOrderModal);
     $('#btn-cancel-modal').addEventListener('click', closeOrderModal);
     $('#f-orderType').addEventListener('change', () => $('#wrap-old-internet-id').classList.toggle('hidden', $('#f-orderType').value !== 'CULOK'));
-    $('#f-paketSelect').addEventListener('change', updatePackageInfoHint);
+    $('#f-paketSelect').addEventListener('change', () => updatePackageInfoHint(true));
+    $('#f-isDownline').addEventListener('change', () => {
+      if ($('#f-isDownline').checked && Number($('#f-commissionDownline').value) === 0) {
+        const p = getSelectedPackageObj();
+        if (p) $('#f-commissionDownline').value = p.feeDownline;
+      }
+    });
 
     $('#modal-quick-actions').addEventListener('click', (e) => {
       if (e.target.id === 'm-open-digipos') window.open(state.settings.links.digipos || OFFICIAL_LINKS.digipos, '_blank', 'noopener');
@@ -1291,9 +1612,12 @@
       e.preventDefault();
       const id = $('#f-id').value;
       const existing = id ? state.orders.find((o) => o.id === id) : null;
-      const opt = $('#f-paketSelect').options[$('#f-paketSelect').selectedIndex];
-      const pkg = opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
+      const pkg = getSelectedPackageObj();
       const avRaw = $('#f-odpAv').value;
+      const isDl = $('#f-isDownline').checked;
+      let dlFee = Number($('#f-commissionDownline').value) || 0;
+      if (isDl && dlFee === 0 && pkg) dlFee = pkg.feeDownline;
+
       const rec = Object.assign({}, existing || {}, {
         id: id || `wo-${Date.now()}`,
         isDemo: existing ? Boolean(existing.isDemo) : false,
@@ -1303,7 +1627,6 @@
         orderDate: $('#f-orderDate').value || todayISO(),
         nama: $('#f-nama').value.trim(),
         hp: $('#f-hp').value.trim(),
-        nik: $('#f-nik').value.trim(),
         email: $('#f-email').value.trim(),
         area: $('#f-area').value,
         paket: pkg ? pkg.name : $('#f-paketSelect').value,
@@ -1322,14 +1645,14 @@
         kendalaNote: $('#f-kendalaNote').value.trim(),
         cancelReason: $('#f-cancelReason').value.trim(),
         workfallDone: $('#f-workfallDone').checked,
-        isDownline: $('#f-isDownline').checked,
+        isDownline: isDl,
         downlineName: $('#f-downlineName').value.trim(),
-        commissionDownline: Number($('#f-commissionDownline').value) || 0,
+        commissionDownline: dlFee,
         catatan: $('#f-catatan').value.trim()
       });
       if (existing) state.orders[state.orders.findIndex((o) => o.id === id)] = rec;
       else state.orders.unshift(rec);
-      saveOrders(); closeOrderModal(); refreshAll('Data tersimpan.');
+      saveOrders(); closeOrderModal(); refreshAll('Data tersimpan & disinkronkan.');
     });
 
     $('#btn-delete-order').addEventListener('click', () => {
@@ -1340,7 +1663,7 @@
     });
 
     // Laporan Sore events
-    ['#lap-tanggal', '#lap-kegiatan', '#lap-brosur', '#lap-prospek', '#lap-deal', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
+    ['#lap-tanggal', '#lap-kegiatan', '#lap-brosur', '#lap-prospek', '#lap-deal-ot', '#lap-deal-luar', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
     $('#btn-add-wilayah').addEventListener('click', () => addDynamicRow('#lap-wilayah-list', 'Wilayah...', '', '', '', false));
     $('#btn-add-kompetitor').addEventListener('click', () => addDynamicRow('#lap-kompetitor-list', 'Kompetitor', 'Harga / bulan', '', '', true));
 
@@ -1348,15 +1671,12 @@
       const res = await resolveMapsCoordsOnly($('#lap-lokasi').value, $('#lap-gps-status'));
       if (!res) return;
       $('#lap-lokasi').value = res.link;
-      state.reportCoords = { lat: res.lat, lng: res.lng };
-      state.activeOdpGroup = 'TERDEKAT';
       const areaTxt = await reverseGeocodeArea(res.latStr, res.lngStr);
       if (areaTxt) {
         const first = $('#lap-wilayah-list input');
         if (first && !first.value.trim()) first.value = areaTxt;
       }
-      $('#lap-gps-status').textContent = `Titik terbaca (${res.latStr}, ${res.lngStr}). ODP area ini dikunci.`;
-      renderLaporanOdpPicker();
+      $('#lap-gps-status').textContent = `Titik terbaca (${res.latStr}, ${res.lngStr}).`;
       updateLaporanPreview();
     });
 
@@ -1366,15 +1686,12 @@
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
         $('#lap-lokasi').value = `https://maps.google.com/?q=${lat},${lng}`;
-        state.reportCoords = { lat: parseFloat(lat), lng: parseFloat(lng) };
-        state.activeOdpGroup = 'TERDEKAT';
         const areaTxt = await reverseGeocodeArea(lat, lng);
         if (areaTxt) {
           const first = $('#lap-wilayah-list input');
           if (first && !first.value.trim()) first.value = areaTxt;
         }
-        $('#lap-gps-status').textContent = `GPS terbaca (${lat}, ${lng}). ODP area ini dikunci.`;
-        renderLaporanOdpPicker();
+        $('#lap-gps-status').textContent = `GPS terbaca (${lat}, ${lng}).`;
         updateLaporanPreview();
       }, () => { $('#lap-gps-status').textContent = 'GPS gagal/ditolak. Tempel link Maps manual.'; });
     });
@@ -1385,35 +1702,28 @@
       else showToast('Belum ada link Maps.');
     });
 
-    $('#lap-odp-groups').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-odp-group]');
-      if (!b) return;
-      state.activeOdpGroup = b.getAttribute('data-odp-group');
-      renderLaporanOdpPicker();
-    });
-
-    $('#lap-odp-chips').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-odp-chip]');
-      if (!b) return;
-      const name = b.getAttribute('data-odp-chip');
-      if (state.selectedOdps.includes(name)) state.selectedOdps = state.selectedOdps.filter((x) => x !== name);
-      else state.selectedOdps.push(name);
-      renderLaporanOdpPicker();
-      updateLaporanPreview();
-    });
-
     $('#btn-lap-tg-group').addEventListener('click', () => sendTelegramWithCopy(state.settings.groups.reportTg, $('#lap-preview').value, 'Grup Laporan'));
     $('#btn-lap-save').addEventListener('click', () => {
-      state.reports.unshift({ id: `rep-${Date.now()}`, date: $('#lap-tanggal').value || todayISO(), brosur: Number($('#lap-brosur').value) || 0, prospek: Number($('#lap-prospek').value) || 0, deal: Number($('#lap-deal').value) || 0, text: $('#lap-preview').value });
+      const totalDeal = (Number($('#lap-deal-ot').value) || 0) + (Number($('#lap-deal-luar').value) || 0);
+      state.reports.unshift({
+        id: `rep-${Date.now()}`,
+        date: $('#lap-tanggal').value || todayISO(),
+        brosur: Number($('#lap-brosur').value) || 0,
+        prospek: Number($('#lap-prospek').value) || 0,
+        dealOt: Number($('#lap-deal-ot').value) || 0,
+        dealLuar: Number($('#lap-deal-luar').value) || 0,
+        deal: totalDeal,
+        text: $('#lap-preview').value
+      });
       state.reports = state.reports.slice(0, 30);
       saveReports(); state.checklist.items.laporan_sore = true; saveChecklist();
-      renderBeranda(); renderLaporanHistory(); showToast('Riwayat tersimpan.');
+      renderBeranda(); renderLaporanHistory(); showToast('Riwayat tersimpan ke Cloud.');
     });
 
     $('#btn-reset-laporan').addEventListener('click', () => {
-      state.selectedOdps = []; state.reportCoords = null; state.activeOdpGroup = 'SEMUA';
       $('#lap-tanggal').value = todayISO(); $('#lap-kegiatan').value = '';
-      $('#lap-brosur').value = 0; $('#lap-prospek').value = 0; $('#lap-deal').value = 0;
+      $('#lap-brosur').value = 0; $('#lap-prospek').value = 0;
+      $('#lap-deal-ot').value = 0; $('#lap-deal-luar').value = 0;
       $('#lap-lokasi').value = ''; $('#lap-catatan').value = '';
       $('#lap-wilayah-list').innerHTML = ''; $('#lap-kompetitor-list').innerHTML = '';
       initLaporanForm();
@@ -1426,7 +1736,7 @@
       if (r) sendTelegramWithCopy(state.settings.groups.reportTg, r.text, 'Grup Laporan');
     });
 
-    // Atur & Import KML/XML/CSV (khusus format ODP Wo-Ban dengan AVAI, STO, Kec, Kel)
+    // Atur & Import KML/XML/CSV + Simpan ODP ke Cloud
     $('#btn-save-settings').addEventListener('click', collectAndSaveSettings);
     $('#btn-save-settings-top').addEventListener('click', collectAndSaveSettings);
     $('#btn-reset-official-links').addEventListener('click', () => {
@@ -1486,7 +1796,6 @@
             parsed.push({ id: `o-${i}`, name, sto, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), av: Number.isFinite(avVal) ? avVal : null });
           });
         }
-        // Ganti atau gabung tanpa duplikat nama
         const map = new Map();
         state.odps.forEach((o) => map.set(o.name, o));
         let added = 0;
@@ -1495,14 +1804,25 @@
           map.set(o.name, o);
         });
         state.odps = Array.from(map.values());
-        saveOdps(); renderAturTab(); renderLaporanOdpPicker(); $('#odp-file-input').value = '';
-        showToast(`Import selesai: ${parsed.length} ODP diproses (${added} baru).`);
+        saveOdps(); renderAturTab(); $('#odp-file-input').value = '';
+        showToast(`Import selesai: ${parsed.length} ODP (${added} baru). Klik "Simpan ODP" untuk kirim ke Cloud.`);
       };
       reader.readAsText(file);
     });
 
-    $('#btn-clear-odp').addEventListener('click', () => { if (confirm('Hapus semua ODP?')) { state.odps = []; saveOdps(); renderAturTab(); renderLaporanOdpPicker(); } });
-    $('#odp-quick-search').addEventListener('input', renderAturTab);
+    $('#btn-save-odp-cloud').addEventListener('click', () => {
+      saveOdps();
+      pushOdpsToCloud(true);
+    });
+
+    $('#btn-clear-odp').addEventListener('click', () => {
+      if (confirm('Hapus semua ODP dari perangkat & Cloud?')) {
+        state.odps = [];
+        saveOdps();
+        renderAturTab();
+        pushOdpsToCloud(true);
+      }
+    });
 
     $('#btn-download-backup').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({ orders: state.orders, odps: state.odps, settings: state.settings, checklist: state.checklist, reports: state.reports }, null, 2)], { type: 'application/json' });
@@ -1522,6 +1842,8 @@
           if (d.checklist) writeJSON(KEYS.checklist, d.checklist);
           if (Array.isArray(d.reports)) writeJSON(KEYS.reports, d.reports);
           refreshAll('Backup dipulihkan.');
+          pushMainToCloud();
+          if (Array.isArray(d.odps) && d.odps.length) pushOdpsToCloud(false);
         } catch (_) { showToast('File JSON tidak valid.'); }
         e.target.value = '';
       };
@@ -1529,12 +1851,24 @@
     });
 
     $('#btn-factory-reset').addEventListener('click', () => {
-      if (!confirm('Hapus semua data lokal?')) return;
-      Object.values(KEYS).forEach((k) => localStorage.removeItem(k));
+      if (!confirm('Hapus semua data lokal & Cloud?')) return;
+      Object.values(KEYS).forEach((k) => {
+        if (k !== KEYS.pinUnlocked && k !== KEYS.theme) localStorage.removeItem(k);
+      });
       refreshAll('Data direset.');
+      pushMainToCloud();
+      pushOdpsToCloud(false);
     });
   }
 
   global.RK18_APP = { refreshAll };
-  document.addEventListener('DOMContentLoaded', () => { bindEvents(); refreshAll(); initLaporanForm(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    applyTheme(localStorage.getItem(KEYS.theme) || 'auto');
+    loadAllStorage();
+    bindEvents();
+    renderAllViews();
+    initLaporanForm();
+    checkPinGate();
+    initFirebaseSync();
+  });
 })(window);
