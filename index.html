@@ -43,6 +43,7 @@
     .sync-pill { font-size: 11px; background: rgba(34,197,94,0.2); border: 1px solid rgba(74,222,128,0.45); padding: 4px 9px; border-radius: 999px; color: #bbf7d0; font-weight: 700; cursor: pointer; }
     .sync-pill.offline { background: rgba(245,158,11,0.22); border-color: rgba(251,191,36,0.5); color: #fde68a; }
     .theme-btn { font-size: 11.5px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.24); padding: 5px 10px; border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
+    .undo-btn { font-size: 11.5px; background: #f59e0b; border: 1px solid #f59e0b; padding: 5px 10px; border-radius: 999px; color: #1e293b; font-weight: 800; cursor: pointer; }
     .demo-indicator { font-size: 11px; background: #f59e0b; color: #1e293b; padding: 4px 9px; border-radius: 999px; font-weight: 800; display: none; }
     .demo-indicator.active { display: inline-flex; }
 
@@ -95,6 +96,15 @@
     .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
     .kpi-val { font-size: 24px; font-weight: 800; color: var(--heading); margin-top: 3px; line-height: 1.1; }
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* KPI SCORE BARS */
+    .kpi-score-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px; border-radius: 12px; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: #fff; margin-bottom: 14px; }
+    .kpi-score-big { font-size: 32px; font-weight: 900; line-height: 1; }
+    .kpi-row-list { display: flex; flex-direction: column; gap: 10px; }
+    .kpi-row-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-2); }
+    .kpi-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+    .kpi-bar-track { height: 7px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .kpi-bar-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); border-radius: 999px; transition: width 0.25s ease; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 13px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 13px; cursor: pointer; min-height: 38px; }
     .btn-sm { padding: 6px 10px; font-size: 12px; min-height: 32px; border-radius: 8px; }
@@ -164,6 +174,7 @@
     .order-card.warn { border-left: 4px solid #f59e0b; }
     .order-card.ok { border-left: 4px solid var(--green); }
     .order-card.info { border-left: 4px solid var(--blue); }
+    .order-card.muted-card { border-left: 4px solid var(--muted); opacity: 0.85; }
     .order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .order-name { font-size: 15px; font-weight: 800; color: var(--heading); margin: 0; }
     .order-meta { font-size: 12.5px; color: var(--text); display: flex; flex-direction: column; gap: 3px; }
@@ -237,7 +248,7 @@
     </div>
   </div>
 
-  <!-- 3 PINTASAN INTI DI ATAS -->
+  <!-- HEADER & 3 PINTASAN INTI -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-row">
@@ -249,6 +260,7 @@
           </div>
         </div>
         <div class="header-meta">
+          <button type="button" id="btn-header-undo" class="undo-btn hidden" title="Batalkan perubahan terakhir">↩ Undo</button>
           <button type="button" id="sync-status-pill" class="sync-pill" title="Klik untuk sinkronkan sekarang">☁️ Menghubungkan...</button>
           <span id="demo-indicator" class="demo-indicator">🧪 Mode Demo Aktif</span>
           <button type="button" id="btn-theme-toggle" class="theme-btn" title="Ganti Mode Otomatis / Siang / Malam">🌗 Otomatis</button>
@@ -270,7 +282,7 @@
       <button type="button" class="nav-tab" data-tab="zoom">🎥 Zoom Pagi</button>
       <button type="button" class="nav-tab" data-tab="order">📥 Order <span class="tab-count" id="badge-order">0</span></button>
       <button type="button" class="nav-tab" data-tab="radar">📡 Radar WO <span class="tab-count" id="badge-radar">0</span></button>
-      <button type="button" class="nav-tab" data-tab="kawal">🛡️ Kawal &amp; Gaji <span class="tab-count" id="badge-kawal">0</span></button>
+      <button type="button" class="nav-tab" data-tab="kawal">🛡️ Kawal &amp; KPI <span class="tab-count" id="badge-kawal">0</span></button>
       <button type="button" class="nav-tab" data-tab="laporan">📋 Laporan Sore</button>
       <button type="button" class="nav-tab" data-tab="atur">⚙️ Atur</button>
     </div>
@@ -289,17 +301,17 @@
       </div>
 
       <div class="kpi-grid" style="margin-bottom:14px;">
-        <div class="kpi-card blue"><div class="kpi-label">Order (Tambah Inputan)</div><div class="kpi-val" id="kpi-siap">0</div><div class="kpi-sub">Siap proses input</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Order (Siap Input)</div><div class="kpi-val" id="kpi-siap">0</div><div class="kpi-sub">Siap proses input</div></div>
         <div class="kpi-card amber"><div class="kpi-label">Belum Visit</div><div class="kpi-val" id="kpi-belum-visit">0</div><div class="kpi-sub" id="kpi-belum-visit-sub">H+0 s/d H+3+</div></div>
-        <div class="kpi-card red"><div class="kpi-label">Kendala Lapangan</div><div class="kpi-val" id="kpi-kendala">0</div><div class="kpi-sub">Perlu kawal / eskalasi</div></div>
+        <div class="kpi-card red"><div class="kpi-label">Kendala Aktif</div><div class="kpi-val" id="kpi-kendala">0</div><div class="kpi-sub">Perlu kawal / eskalasi</div></div>
         <div class="kpi-card green"><div class="kpi-label">Sudah PS (Bulan Ini)</div><div class="kpi-val" id="kpi-ps-month">0</div><div class="kpi-sub" id="kpi-ps-total-sub">Total PS: 0</div></div>
-        <div class="kpi-card purple"><div class="kpi-label">Daftar CTB Aktif</div><div class="kpi-val" id="kpi-ctb">0</div><div class="kpi-sub">Kirim tgl 6 ke Rin</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Skor KPI Bulan Ini</div><div class="kpi-val" id="kpi-home-score">0%</div><div class="kpi-sub" id="kpi-ctb-sub">CTB Aktif: 0</div></div>
       </div>
 
       <div class="grid-2">
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">✅ Checklist Harian</h3><p class="card-desc" id="checklist-date-info">Otomatis reset setiap ganti hari.</p></div>
+            <div><h3 class="card-title">✅ Checklist Harian</h3><p class="card-desc" id="checklist-date-info">Otomatis reset setiap ganti hari. Centang Briefing otomatis masuk KPI bulanan.</p></div>
             <span class="badge badge-green" id="checklist-progress-badge">0/5</span>
           </div>
           <div class="progress-track"><div class="progress-fill" id="checklist-progress-bar"></div></div>
@@ -307,12 +319,12 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h3 class="card-title">🚀 Pintasan Kerja &amp; Data Demo</h3><p class="card-desc">Sinkron otomatis antar HP &amp; Tablet lewat Firebase Cloud.</p></div></div>
+          <div class="card-head"><div><h3 class="card-title">🚀 Pintasan Kerja &amp; Data Demo</h3><p class="card-desc">Data tersimpan permanen di Cloud (Tab ↔ HP) untuk pantauan bulanan &amp; tahunan.</p></div></div>
           <div id="home-alerts" style="margin-bottom:12px;"></div>
           <div class="btn-row" style="margin-bottom:12px;">
             <button type="button" class="btn btn-sm btn-soft-blue" data-jump-tab="zoom">🎥 Briefing Zoom</button>
             <button type="button" class="btn btn-sm btn-soft-purple" data-jump-tab="radar">📡 Radar WO</button>
-            <button type="button" class="btn btn-sm btn-soft-green" data-jump-tab="laporan">📋 Laporan Sore</button>
+            <button type="button" class="btn btn-sm btn-soft-green" data-jump-tab="kawal">📊 KPI &amp; Sudah PS</button>
           </div>
           <div class="divider"></div>
           <div class="btn-row">
@@ -346,7 +358,7 @@
             <div class="step-num">2</div>
             <div class="step-body">
               <div class="step-title">Baca Skrip Laporan &amp; Eskalasi WO</div>
-              <p class="step-desc">Ditarik otomatis dari WO Belum Visit &amp; Kendala aktif.</p>
+              <p class="step-desc">Otomatis menarik WO Belum Visit &amp; Kendala aktif saja (Kendala Done, Tiang Sudah Ditanam, Mentok &amp; Cancel Done otomatis dikecualikan).</p>
               <textarea id="zoom-script-output" class="script-box" readonly></textarea>
             </div>
           </div>
@@ -365,7 +377,7 @@
               <div class="btn-row">
                 <button type="button" class="btn btn-sm btn-navy" id="btn-step-absen">📝 Buka Form Absensi</button>
                 <button type="button" class="btn btn-xs" id="btn-copy-absen-link">📋 Salin Link</button>
-                <button type="button" class="btn btn-sm btn-soft-green" id="btn-mark-zoom-done">✅ Tandai Checklist Zoom Selesai</button>
+                <button type="button" class="btn btn-sm btn-soft-green" id="btn-mark-zoom-done">✅ Tandai Checklist Zoom Selesai (+1 KPI Briefing)</button>
               </div>
             </div>
           </div>
@@ -373,7 +385,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><div><h3 class="card-title">✈️ Japri Cepat Telegram — Khusus Zoom &amp; Eskalasi (6 Orang)</h3><p class="card-desc">Otomatis menyalin skrip lalu membuka Telegram tujuan.</p></div></div>
+        <div class="card-head"><div><h3 class="card-title">✈️ Japri Cepat Telegram — Khusus Zoom &amp; Eskalasi (6 Orang)</h3><p class="card-desc">Otomatis diawali sapaan <strong>"Moban [Nama],"</strong> lalu salin skrip &amp; buka Telegram.</p></div></div>
         <div class="contact-grid" id="zoom-quick-contacts"></div>
       </div>
     </section>
@@ -404,7 +416,7 @@
       </div>
 
       <div id="subtab-order-siap" class="subtab-panel active">
-        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Klik <strong>↗ Buka Digipos</strong> &amp; <strong>💬 WA Pelanggan</strong> saat input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input.</div>
+        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Klik <strong>↗ Buka Digipos</strong> &amp; <strong>💬 WA Pelanggan</strong> saat input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input (otomatis terhitung RE di KPI).</div>
         <div id="list-siap-digipos" class="order-list cols-2"></div>
       </div>
 
@@ -439,6 +451,7 @@
           <option value="">Semua Kategori Kendala</option>
           <option value="Estafet">Estafet</option>
           <option value="Tanam Tiang">Tanam Tiang</option>
+          <option value="P2P">P2P</option>
           <option value="ODP Butuh Pasif">ODP Butuh Pasif</option>
           <option value="Workfall">Workfall</option>
           <option value="Mentok">Mentok</option>
@@ -459,7 +472,7 @@
       <div id="subtab-radar-kendala" class="subtab-panel">
         <div class="card" style="padding:12px;">
           <div class="btn-row" style="margin-bottom:8px;">
-            <span class="text-muted"><strong>Eskalasi Telegram:</strong></span>
+            <span class="text-muted"><strong>Eskalasi Telegram (otomatis "Moban [Nama]"):</strong></span>
             <button type="button" class="btn btn-sm btn-amber" id="btn-radar-grup-tiang">🗼 Grup Tanam Tiang</button>
           </div>
           <div id="radar-kendala-contacts" class="btn-row"></div>
@@ -476,20 +489,37 @@
       </div>
     </section>
 
-    <!-- 5. KAWAL BILL 1–2, GAJI & CTB -->
+    <!-- 5. KAWAL, SUDAH PS, KPI, GAJI & CTB -->
     <section id="tab-kawal" class="tab-panel">
-      <div class="section-head"><h2>Kawal Bill 1–2, Gaji &amp; Pengajuan CTB</h2></div>
+      <div class="section-head"><h2>Sudah PS, Kawal Bill 1–2, KPI &amp; CTB</h2></div>
 
       <div class="subtabs">
-        <button type="button" class="subtab-btn active" data-subtab-group="kawal" data-subtab="branch">🛡️ Kawal Bill 1–2 <span class="badge badge-green" id="count-ps-all">0</span></button>
-        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="gaji">💰 Gaji &amp; Downline</button>
+        <button type="button" class="subtab-btn active" data-subtab-group="kawal" data-subtab="sudah_ps">✅ Sudah PS <span class="badge badge-green" id="count-sudah-ps">0</span></button>
+        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="branch">🛡️ Kawal Bill 1–2 <span class="badge badge-red" id="count-ps-all">0</span></button>
+        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="gaji">📊 KPI, Gaji &amp; Downline</button>
         <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="ctb">📄 Daftar Pengajuan CTB <span class="badge badge-purple" id="count-ctb-all">0</span></button>
       </div>
 
-      <div id="subtab-kawal-branch" class="subtab-panel active">
+      <!-- SUBTAB BARU: FOLDER SUDAH PS (ALUR FOLLOW UP BAYAR QRIS/VA & ULASAN) -->
+      <div id="subtab-kawal-sudah_ps" class="subtab-panel active">
+        <div class="banner banner-green"><strong>Folder Sudah PS:</strong> 1) Follow up pembayaran biaya pasang via <strong>QRIS / Kode VA Bank</strong> → 2) Setelah bayar, kirim <strong>WA Terima Kasih, Minta Ulasan &amp; Simpan Nomor</strong>.</div>
+        <div class="filter-bar">
+          <input type="text" id="ps-search" class="search-input" placeholder="Cari nama pelanggan PS..." />
+          <select id="ps-filter-area">
+            <option value="">Semua Wilayah</option>
+            <option value="Banjarnegara">Banjarnegara</option>
+            <option value="Purbalingga">Purbalingga</option>
+            <option value="Wonosobo">Wonosobo</option>
+          </select>
+        </div>
+        <div id="list-sudah-ps" class="order-list cols-2"></div>
+      </div>
+
+      <!-- SUBTAB KAWAL BILL 1-2 -->
+      <div id="subtab-kawal-branch" class="subtab-panel">
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="kpi-card red"><div class="kpi-label">Zona Rawan Bill 1–2</div><div class="kpi-val" id="bill-count-rawan">0</div><div class="kpi-sub">Prioritas ingatkan bayar WA</div></div>
-          <div class="kpi-card green"><div class="kpi-label">Sudah PS (Total)</div><div class="kpi-val" id="bill-count-ps">0</div><div class="kpi-sub">Kawal tagihan awal</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Sudah PS (Total)</div><div class="kpi-val" id="bill-count-ps">0</div><div class="kpi-sub">Data tersimpan permanen lintas bulan</div></div>
         </div>
         <div class="filter-bar">
           <select id="bill-filter-area">
@@ -502,20 +532,41 @@
         <div id="list-kawal-bill" class="order-list cols-2"></div>
       </div>
 
+      <!-- SUBTAB KPI, GAJI & DOWNLINE -->
       <div id="subtab-kawal-gaji" class="subtab-panel">
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">📊 Rekap Bulanan Otomatis (Fee Sales &amp; Downline)</h3><p class="card-desc">Prospek &amp; Cancel AO tidak dihitung KPI. 22 Paket Resmi Banjarnegara &amp; Purbalingga + Skema Tangga Downline Rp30rb–Rp125rb.</p></div>
+            <div>
+              <h3 class="card-title">📊 Rekap KPI Bulanan (Bobot 100%) &amp; Gaji</h3>
+              <p class="card-desc">RE dihitung sesuai <strong>bulan input</strong> (termasuk Cancel AO). PS &amp; Sales Fee dihitung sesuai <strong>bulan PS</strong> (aman untuk order lintas bulan).</p>
+            </div>
             <input type="month" id="gaji-month-picker" />
           </div>
+
+          <div class="kpi-score-hero">
+            <div>
+              <div style="font-size:12px; color:#cbd5e1; font-weight:700;">TOTAL SKOR KPI BULAN TERPILIH</div>
+              <div class="kpi-score-big" id="kpi-total-score">0.0%</div>
+              <div style="font-size:12px; color:#cbd5e1; margin-top:4px;" id="kpi-month-label">Bulan berjalan</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px; color:#cbd5e1;">Est. Sales Fee (Khusus PS)</div>
+              <div style="font-size:22px; font-weight:800; color:#4ade80;" id="gaji-est-sales">Rp 0</div>
+              <div style="font-size:11.5px; color:#cbd5e1;">Target KPI: Rp 4.500.000/bln</div>
+            </div>
+          </div>
+
+          <div class="kpi-row-list" id="kpi-breakdown-list" style="margin-bottom:14px;"></div>
+
           <div class="kpi-grid">
-            <div class="kpi-card blue"><div class="kpi-label">Order Valid</div><div class="kpi-val" id="gaji-valid-count">0</div></div>
-            <div class="kpi-card green"><div class="kpi-label">Sudah PS</div><div class="kpi-val" id="gaji-ps-count">0</div></div>
-            <div class="kpi-card"><div class="kpi-label">Est. Fee Sales</div><div class="kpi-val" id="gaji-est-sales" style="font-size:18px;">Rp 0</div></div>
+            <div class="kpi-card blue"><div class="kpi-label">RE (Input Bulan Ini)</div><div class="kpi-val" id="gaji-valid-count">0</div><div class="kpi-sub">Target 30/bln</div></div>
+            <div class="kpi-card green"><div class="kpi-label">PS (Bulan Ini)</div><div class="kpi-val" id="gaji-ps-count">0</div><div class="kpi-sub">Target 25/bln</div></div>
             <div class="kpi-card amber"><div class="kpi-label">Downline Belum Dibayar</div><div class="kpi-val" id="gaji-dl-unpaid" style="font-size:18px;">Rp 0</div><div class="kpi-sub" id="gaji-dl-unpaid-cnt">0 order</div></div>
             <div class="kpi-card purple"><div class="kpi-label">Downline Sudah Dibayar</div><div class="kpi-val" id="gaji-dl-paid" style="font-size:18px;">Rp 0</div><div class="kpi-sub" id="gaji-dl-paid-cnt">0 order</div></div>
+            <div class="kpi-card"><div class="kpi-label">Briefing &amp; TMW/CFD</div><div class="kpi-val" id="gaji-activity-summary" style="font-size:18px;">0 / 0</div><div class="kpi-sub">Briefing / TMW-CFD</div></div>
           </div>
         </div>
+
         <div class="card">
           <div class="card-head">
             <h3 class="card-title">🤝 Pelacakan Komisi Downline</h3>
@@ -529,6 +580,7 @@
         </div>
       </div>
 
+      <!-- SUBTAB CTB -->
       <div id="subtab-kawal-ctb" class="subtab-panel">
         <div class="banner banner-purple" id="ctb-schedule-banner"></div>
         <div class="card">
@@ -551,21 +603,29 @@
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><div><h3 class="card-title">📝 Input Aktivitas Lapangan</h3><p class="card-desc">Brosur, Prospek, Deal OT / D2D, Deal di luar OT / D2D, share lokasi/GPS, dan kompetitor.</p></div></div>
+          <div class="card-head"><div><h3 class="card-title">📝 Input Aktivitas Lapangan</h3><p class="card-desc">DJP ODP, Prospek Homepass, Brosur, Deal, &amp; TMW/CFD otomatis terekap ke KPI Bulanan saat klik <strong>Simpan Riwayat</strong>.</p></div></div>
 
           <div class="form-grid cols-2" style="margin-bottom:10px;">
             <div class="field"><label for="lap-tanggal">Tanggal Laporan</label><input type="date" id="lap-tanggal" /></div>
-            <div class="field"><label for="lap-kegiatan">Kegiatan (Opsional)</label><input type="text" id="lap-kegiatan" placeholder="Canvassing / Open Table / Follow Up" /></div>
+            <div class="field"><label for="lap-kegiatan">Kegiatan (Opsional)</label><input type="text" id="lap-kegiatan" placeholder="Canvassing / Open Table / TMW / CFD" /></div>
+          </div>
+
+          <div class="form-grid cols-3" style="margin-bottom:10px;">
+            <div class="field"><label for="lap-djp-odp">DJP ODP (KPI 20%)</label><input type="number" id="lap-djp-odp" min="0" value="0" /></div>
+            <div class="field"><label for="lap-prospek">Prospek Homepass (KPI 10%)</label><input type="number" id="lap-prospek" min="0" value="0" /></div>
+            <div class="field"><label for="lap-brosur">Brosur</label><input type="number" id="lap-brosur" min="0" value="0" /></div>
           </div>
 
           <div class="form-grid cols-2" style="margin-bottom:10px;">
-            <div class="field"><label for="lap-brosur">Brosur</label><input type="number" id="lap-brosur" min="0" value="0" /></div>
-            <div class="field"><label for="lap-prospek">Prospek</label><input type="number" id="lap-prospek" min="0" value="0" /></div>
-          </div>
-
-          <div class="form-grid cols-2" style="margin-bottom:12px;">
             <div class="field"><label for="lap-deal-ot">Deal OT / D2D</label><input type="number" id="lap-deal-ot" min="0" value="0" /></div>
             <div class="field"><label for="lap-deal-luar">Deal di luar OT / D2D</label><input type="number" id="lap-deal-luar" min="0" value="0" /></div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="check-item" style="padding:8px 12px;">
+              <input type="checkbox" id="lap-tmw-cfd" />
+              <span class="check-text">🎪 Termasuk Aktivitas TMW / CFD (Masuk KPI 10%, target 2x/bln)</span>
+            </label>
           </div>
 
           <div class="field" style="margin-bottom:10px;">
@@ -605,7 +665,7 @@
           <textarea id="lap-preview" class="script-box" style="min-height:320px;" readonly></textarea>
           <div class="btn-row" style="margin-top:12px;">
             <button type="button" class="btn btn-tg" id="btn-lap-tg-group">✈️ Kirim ke Telegram Grup</button>
-            <button type="button" class="btn btn-soft-green" id="btn-lap-save">💾 Simpan Riwayat</button>
+            <button type="button" class="btn btn-soft-green" id="btn-lap-save">💾 Simpan Riwayat (+KPI)</button>
           </div>
           <div class="divider"></div>
           <div class="card-title" style="font-size:14px; margin-bottom:8px;">🗂️ Riwayat Laporan Terakhir</div>
@@ -732,7 +792,7 @@
         <div class="fieldset-box">
           <div class="fieldset-title">1. Tanggal &amp; Jenis Order</div>
           <div class="form-grid cols-2">
-            <div class="field"><label for="f-orderDate">Tanggal Order Lengkap *</label><input type="date" id="f-orderDate" required /></div>
+            <div class="field"><label for="f-orderDate">Tanggal Order / Input *</label><input type="date" id="f-orderDate" required /></div>
             <div class="field">
               <label for="f-orderType">Jenis Order *</label>
               <select id="f-orderType">
@@ -763,7 +823,7 @@
             </div>
           </div>
           <div class="field" style="margin-top:8px;">
-            <label for="f-paketSelect">Paket • Speed Dasar • Total/Bulan</label>
+            <label for="f-paketSelect">Paket (Speed Dasar → Booster → Total/Bulan)</label>
             <select id="f-paketSelect"></select>
             <span class="field-hint" id="f-paket-price-info">Sudah termasuk PPN 11% + Admin Rp 7.500.</span>
           </div>
@@ -807,7 +867,7 @@
           <div class="fieldset-title">4. Data Lapangan, Status WO &amp; Downline</div>
           <div class="form-grid cols-2">
             <div class="field"><label for="f-teknisiName">Teknisi</label><input type="text" id="f-teknisiName" /></div>
-            <div class="field hidden" id="wrap-ps-date"><label for="f-psDate">Tanggal PS</label><input type="date" id="f-psDate" /></div>
+            <div class="field hidden" id="wrap-ps-date"><label for="f-psDate">Tanggal PS (Penentu Bulan KPI PS)</label><input type="date" id="f-psDate" /></div>
           </div>
 
           <div id="wrap-kendala-only" class="hidden" style="margin-top:8px;">
@@ -818,12 +878,30 @@
                   <option value="">— Pilih Kendala —</option>
                   <option value="Estafet">Estafet</option>
                   <option value="Tanam Tiang">Tanam Tiang</option>
+                  <option value="P2P">P2P</option>
                   <option value="ODP Butuh Pasif">ODP Butuh Pasif</option>
                   <option value="Workfall">Workfall</option>
                   <option value="Mentok">Mentok</option>
                 </select>
               </div>
-              <div class="field"><label for="f-tiangCount">Butuh Tiang (Unit)</label><input type="number" id="f-tiangCount" min="0" value="0" /></div>
+              <div class="field" id="wrap-tiang-count"><label for="f-tiangCount">Butuh Tiang (Unit)</label><input type="number" id="f-tiangCount" min="0" value="0" /></div>
+            </div>
+
+            <div class="form-grid cols-2" style="margin-top:8px;">
+              <div class="field hidden" id="wrap-izin-status">
+                <label for="f-izinStatus">Status Izin (Tanam Tiang / P2P)</label>
+                <select id="f-izinStatus">
+                  <option value="Belum Clear">Belum Clear (Perlu Follow Up)</option>
+                  <option value="Sudah Clear">Sudah Clear saat Survei Teknisi</option>
+                </select>
+              </div>
+              <div class="field hidden" id="wrap-tiang-planted" style="justify-content:center; padding-top:16px;">
+                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="f-tiangPlanted" /><span>Tiang Sudah Ditanam (FU Lanjut PSB)</span></label>
+              </div>
+            </div>
+
+            <div style="margin-top:8px;">
+              <label style="display:flex; gap:6px; align-items:center; font-weight:700;"><input type="checkbox" id="f-kendalaDone" /><span>✅ Kendala Sudah Done (Otomatis keluar dari laporan Zoom &amp; TL)</span></label>
             </div>
             <div class="field" style="margin-top:8px;"><label for="f-kendalaNote">Catatan Kendala</label><textarea id="f-kendalaNote" rows="2"></textarea></div>
           </div>
@@ -831,15 +909,20 @@
           <div id="wrap-cancel-only" class="hidden" style="margin-top:8px;">
             <div class="form-grid cols-2">
               <div class="field"><label for="f-cancelReason">Alasan Cancel AO</label><input type="text" id="f-cancelReason" /></div>
-              <div class="field" style="justify-content:center; padding-top:16px;"><label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="f-workfallDone" /><span>Sudah Workfall / Down (Mas Farid)</span></label></div>
+              <div class="field" style="justify-content:center; padding-top:16px;">
+                <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="f-workfallDone" /><span>Sudah Workfall / Down (Mas Farid)</span></label>
+              </div>
+            </div>
+            <div style="margin-top:8px;">
+              <label style="display:flex; gap:6px; align-items:center; font-weight:700;"><input type="checkbox" id="f-cancelDone" /><span>✅ Cancel Sudah Done (Masuk RE saja, keluar dari Zoom &amp; eskalasi)</span></label>
             </div>
           </div>
 
           <div class="divider"></div>
           <div class="form-grid cols-2">
             <div class="field">
-              <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="f-isDownline" /><span>Order dari Downline / Mitra</span></label>
-              <input type="text" id="f-downlineName" placeholder="Nama Downline / Mitra" />
+              <label style="display:flex; gap:6px; align-items:center;"><input type="checkbox" id="f-isDownline" /><span>Order dari Downline</span></label>
+              <input type="text" id="f-downlineName" placeholder="Nama Downline" />
             </div>
             <div class="field">
               <label for="f-commissionDownline">Fee Downline (Rp — otomatis sesuai tangga paket)</label>
