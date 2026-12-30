@@ -1,12 +1,12 @@
 /**
- * Ruang Kerja 18+ — 30 Data Demo Lengkap (demo.js) v8.0 FINAL
+ * Ruang Kerja 18+ — 30 Data Demo Lengkap (demo.js) v8.1 FINAL
  * Sebaran lengkap 30 WO lintas Banjarnegara, Purbalingga & Wonosobo:
  * - 3 Prospek (BJR, PBG, WSB)
  * - 3 Order / Siap Input (PSB, CULOK/CTB, Downline)
- * - 5 Belum Visit (H+0 s/d H+3+, BJR Full Akses & PBG/WSB Push Only)
+ * - 5 Belum Visit (H+0 tampil Grup Offline & Laporan Input; H+1 s/d H+3+ bersih tanpa keduanya)
  * - 11 Kendala Lapangan (Semua 6 kategori terisi: Estafet, Tanam Tiang Belum & Sudah Ditanam, P2P, ODP Butuh Pasif, Workfall, Mentok)
  * - 3 Arsip Cancel AO (Aktif BJR butuh Workfall, Aktif WSB langsung Cancel, Cancel Done PBG -> RE saja)
- * - 5 Sudah PS (Belum & Sudah Bayar, Bill 1 & Bill 2, Downline + No. WA, Teknisi + Status Fee, CTB 2 Folder BJR vs PBG/WSB)
+ * - 5 Sudah PS (3 PS bulan ini, 1 PS bulan lalu = Bill 1 Prorata, 1 PS 2 bulan lalu = Bill 2 Full; lengkap Downline, Teknisi & CTB 2 Folder)
  * - 2 Riwayat Laporan Sore (termasuk kemarin untuk Zoom Pagi, multi-lokasi GPS + TMW/CFD untuk Rekap KPI Martian)
  */
 
@@ -20,6 +20,13 @@
   function daysAgoISO(n) {
     const d = new Date();
     d.setDate(d.getDate() - n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // Helper tanggal lintas bulan kalender agar Bill 1 (Prorata) & Bill 2 (Full) selalu akurat
+  function monthsAgoISO(monthsBack, dayOfMonth) {
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth() - monthsBack, dayOfMonth || 12);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
@@ -69,7 +76,7 @@
         odp: 'ODP-WOS-FA/09', odpDistance: 80, odpAv: 4
       },
 
-      // ===== 7-11. BELUM VISIT (5) =====
+      // ===== 7-11. BELUM VISIT (5: H+0 tampil Grup Offline & Laporan Input; H+1+ bersih) =====
       {
         id: 'demo-7', isDemo: true, stage: 'belum_visit', orderType: 'PSB', orderDate: daysAgoISO(0),
         nama: 'Dewi Lestari', hp: '081234560007', email: 'dewi.lestari@gmail.com', area: 'Banjarnegara',
@@ -93,7 +100,7 @@
         isDownline: true, downlineName: 'Mbak Sari', downlinePhone: '085299110002', commissionDownline: 65000, downlinePaid: false
       },
       {
-        id: 'demo-10', isDemo: true, stage: 'belum_visit', orderType: 'PSB', orderDate: daysAgoISO(1),
+        id: 'demo-10', isDemo: true, stage: 'belum_visit', orderType: 'PSB', orderDate: daysAgoISO(0),
         nama: 'Andi Saputra', hp: '081234560010', email: 'andi.s@gmail.com', area: 'Purbalingga',
         aoi: 'AOI-882104', paket: 'Internet 50 Mbps (Booster 75 Mbps)', speed: '50 Mbps', harga: 262800, installFee: 55500, commissionSales: 176295,
         alamat: 'Desa Kalimanah Wetan RT 01/03, Purbalingga', odp: 'ODP-PBG-FC/04', odpDistance: 105, odpAv: 3
@@ -224,7 +231,7 @@
         cancelReason: 'Sudah cancel via Mbak Meylin & ganti WO baru.', workfallDone: true, cancelDone: true
       },
 
-      // ===== 26-30. SUDAH PS — BILL 1 & 2, DOWNLINE, TEKNISI & CTB (5) =====
+      // ===== 26-30. SUDAH PS (3 PS bulan ini + 1 Bill 1 Prorata + 1 Bill 2 Full) =====
       {
         id: 'demo-26', isDemo: true, stage: 'ps', orderType: 'CULOK', oldInternetId: '121499887766', isCtb: true, ctbStatus: 'Terkumpul',
         orderDate: daysAgoISO(2), psDate: daysAgoISO(0), psPaid: false,
@@ -235,29 +242,31 @@
       },
       {
         id: 'demo-27', isDemo: true, stage: 'ps', orderType: 'PSB',
-        orderDate: daysAgoISO(4), psDate: daysAgoISO(2), psPaid: true,
+        orderDate: daysAgoISO(4), psDate: daysAgoISO(1), psPaid: true,
         nama: 'Suryo Wibowo', hp: '081234560027', area: 'Banjarnegara',
         aoi: 'AOI-882121', paket: 'Internet 75 Mbps (Booster 200 Mbps)', speed: '75 Mbps', harga: 273900, installFee: 55500, commissionSales: 183960,
         odp: 'ODP-BJR-FB/04', teknisiName: 'Mas Wawan', teknisiFeePaid: true
       },
       {
         id: 'demo-28', isDemo: true, stage: 'ps', orderType: 'CULOK', oldInternetId: '121466554433', isCtb: true, ctbStatus: 'Terkumpul',
-        orderDate: daysAgoISO(7), psDate: daysAgoISO(4), psPaid: true,
+        orderDate: daysAgoISO(6), psDate: daysAgoISO(2), psPaid: true,
         nama: 'Nadia Putri', hp: '081234560028', area: 'Purbalingga',
         aoi: 'AOI-882122', paket: 'One Dynamic 50 Mbps + 30GB (Booster 150 Mbps)', speed: '50 Mbps', harga: 296100, installFee: 55500, commissionSales: 199290,
         odp: 'ODP-PBG-FA/08', teknisiName: 'Mas Eko PBG', teknisiFeePaid: true,
         isDownline: true, downlineName: 'Mbak Rina', downlinePhone: '085299110003', commissionDownline: 65000, downlinePaid: true
       },
+      // PS Bulan Lalu -> Masuk Kawal Bill 1 (Prorata)
       {
         id: 'demo-29', isDemo: true, stage: 'ps', orderType: 'CULOK', oldInternetId: '121477665544', isCtb: true, ctbStatus: 'Terkumpul',
-        orderDate: daysAgoISO(9), psDate: daysAgoISO(6), psPaid: false,
+        orderDate: monthsAgoISO(1, 10), psDate: monthsAgoISO(1, 12), psPaid: true,
         nama: 'Dian Purnama', hp: '081234560029', area: 'Wonosobo',
         aoi: 'AOI-882123', paket: 'One Dynamic 100 Mbps + 30GB (Booster 200 Mbps)', speed: '100 Mbps', harga: 362700, installFee: 55500, commissionSales: 237615,
         odp: 'ODP-WOS-FA/02', teknisiName: 'Mas Ilham WSB', teknisiFeePaid: false
       },
+      // PS 2 Bulan Lalu -> Masuk Kawal Bill 2 (Full)
       {
         id: 'demo-30', isDemo: true, stage: 'ps', orderType: 'PSB',
-        orderDate: daysAgoISO(38), psDate: daysAgoISO(35), psPaid: true,
+        orderDate: monthsAgoISO(2, 14), psDate: monthsAgoISO(2, 16), psPaid: true,
         nama: 'Haryanto', hp: '081234560030', area: 'Banjarnegara',
         aoi: 'AOI-882124', paket: 'Internet 50 Mbps (Booster 75 Mbps)', speed: '50 Mbps', harga: 262800, installFee: 55500, commissionSales: 176295,
         odp: 'ODP-MDR-FB/06', teknisiName: 'Mas Agus Teknisi', teknisiFeePaid: true,
@@ -315,7 +324,7 @@
     localStorage.setItem(BRIEF_KEY, JSON.stringify(Array.from(briefs).sort()));
 
     if (global.RK18_APP && global.RK18_APP.refreshAll) {
-      global.RK18_APP.refreshAll('30 Data Demo lengkap (semua status & 6 kendala) berhasil dimuat.');
+      global.RK18_APP.refreshAll('30 Data Demo lengkap (semua status, 6 kendala, Bill 1 Prorata & Bill 2 Full) berhasil dimuat.');
     }
   }
 
