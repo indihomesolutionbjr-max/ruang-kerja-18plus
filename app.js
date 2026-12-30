@@ -1,15 +1,14 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v6.0 FINAL
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v7.0 FINAL
  * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Penyimpanan Permanen Lintas Bulan/Tahun.
  * - Tombol Undo (hingga 15 langkah) di header & toast.
- * - Mode Siang / Malam / Otomatis.
- * - 22 Paket Resmi Banjarnegara & Purbalingga (Speed Dasar -> Booster -> Harga, tanpa dobel speed) + Tangga Downline Rp30rb–Rp125rb.
- * - KPI Bulanan Otomatis 100%: Briefing (10%/20), DJP ODP (20%/100), Prospek Homepass (10%/600),
- *   RE (10%/30 sesuai bulan input, termasuk Cancel AO), PS (30%/25 sesuai bulan PS), TMW/CFD (10%/2), Sales Fee PS (10%/Rp4.500.000).
- * - Kendala P2P, Tanam Tiang (status izin Clear/Belum Clear + Tiang Sudah Ditanam), ODP Butuh Pasif (ke Mas Farid),
- *   Mentok (WA permohonan maaf pelanggan + auto-arsip saat ganti bulan), & Checklist Done universal (keluar dari Zoom Pagi).
- * - Folder Sudah PS: WA pembayaran QRIS/VA & WA terima kasih + minta ulasan + simpan nomor.
- * - Semua japri TL/Tim diawali "Moban [Nama],". Semua label "Mitra" diubah menjadi "Downline".
+ * - Paket otomatis sesuai Wilayah: Banjarnegara/Purbalingga (25 paket) & Wonosobo (21 paket).
+ * - Aturan Radar WO per Wilayah:
+ *   • Banjarnegara: Full akses (Japri Teknisi, Grup Offline, Grup Tiang, Mas Farid Workfall/Pasif, Mbak Meylin/Eka).
+ *   • Purbalingga & Wonosobo: Mode dorong saja (Push TL Wilayah, Mbak Sulis, Mas Ni'am, Mas Zaki + Cek Grup Kolaborasi tanpa salin teks + Cancel Mbak Meylin/Eka).
+ * - Nama & Username TL Purbalingga / Wonosobo bisa diedit di Tab Atur (tombol & sapaan "Moban [Nama]" otomatis ikut berubah).
+ * - KPI Bulanan 100% + Kirim Rekap Data Langsung ke Martian (@martianeks) tanpa sapaan + Wajib Lokasi TMW/CFD.
+ * - CTB dipisah 2 Folder (Banjarnegara ke Rin vs Purbalingga/Wonosobo) — hanya Nomor Internet Lama tanpa nama.
  */
 
 (function (global) {
@@ -52,7 +51,8 @@
     offline: 'tg://openmessage?chat_id=498557034&message_id=426043',
     tanamTiang: 'https://t.me/c/1518600678/12558',
     reportTg: 'https://t.me/c/3962041266/24/12328',
-    laporanInputTg: 'https://t.me/c/3962041266/2/12252'
+    laporanInputTg: 'https://t.me/c/3962041266/2/12252',
+    kolaborasi: ''
   };
 
   const DEFAULT_CONTACTS = {
@@ -65,10 +65,11 @@
     rin: '@yustikaah',
     farid: '@BANJARNEGARA_FARID',
     meylin: '@Meylinanan15',
-    eka: '@ekafredhani'
+    eka: '@ekafredhani',
+    martian: '@martianeks'
   };
 
-  const CONTACT_NAMES = {
+  const DEFAULT_CONTACT_NAMES = {
     teguh: 'Mas Teguh',
     abbas: 'Mas Abbas',
     bayu: 'Mas Bayu',
@@ -78,44 +79,78 @@
     rin: 'Rin',
     farid: 'Mas Farid',
     meylin: 'Mbak Meylin',
-    eka: 'Mbak Eka'
+    eka: 'Mbak Eka',
+    martian: 'Martian'
   };
 
-  // 22 Paket Resmi Banjarnegara & Purbalingga:
-  // [namaRapi (Speed Dasar -> Booster), speedDasar, hargaDasar, feeSales, feeDownlineDefault]
-  const RAW_PACKAGES = [
-    ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 148153, 68136, 30000],
-    ["Internet 50 Mbps (Booster 75 Mbps)", "50 Mbps", 230000, 176295, 50000],
-    ["Internet 75 Mbps (Booster 200 Mbps)", "75 Mbps", 240000, 183960, 50000],
-    ["Internet 100 Mbps (Booster 300 Mbps)", "100 Mbps", 270000, 206955, 65000],
-    ["Internet 150 Mbps (Booster 500 Mbps)", "150 Mbps", 300000, 229950, 75000],
-    ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 350000, 295103, 100000],
-    ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 500000, 498225, 125000],
-    ["One Dynamic 20 Mbps + 30GB", "20 Mbps", 200000, 153300, 40000],
-    ["One Dynamic 50 Mbps + 15GB (Booster 75 Mbps)", "50 Mbps", 270000, 206955, 50000],
-    ["One Dynamic 50 Mbps + 30GB (Booster 75 Mbps)", "50 Mbps", 295000, 226118, 65000],
-    ["One Dynamic 75 Mbps + 15GB (Booster 150 Mbps)", "75 Mbps", 285000, 218453, 65000],
-    ["One Dynamic 75 Mbps + 30GB (Booster 150 Mbps)", "75 Mbps", 310000, 237615, 65000],
-    ["One Dynamic 75 Mbps + 30GB (Booster 200 Mbps)", "75 Mbps", 280000, 214620, 65000],
-    ["One Dynamic 75 Mbps + 50GB (Booster 200 Mbps)", "75 Mbps", 290000, 222285, 65000],
-    ["One Dynamic 100 Mbps + 30GB (Booster 300 Mbps)", "100 Mbps", 310000, 237615, 75000],
-    ["One Dynamic 100 Mbps + 50GB (Booster 300 Mbps)", "100 Mbps", 320000, 245280, 75000],
-    ["One Dynamic 150 Mbps + 30GB (Booster 500 Mbps)", "150 Mbps", 340000, 260610, 75000],
-    ["One Dynamic 150 Mbps + 50GB (Booster 500 Mbps)", "150 Mbps", 350000, 295103, 100000],
-    ["One Dynamic 200 Mbps + 30GB (Booster 500 Mbps)", "200 Mbps", 365000, 307750, 100000],
-    ["One Dynamic 200 Mbps + 50GB (Booster 500 Mbps)", "200 Mbps", 375000, 316181, 100000],
-    ["One Dynamic 300 Mbps + 30GB (Booster 500 Mbps)", "300 Mbps", 515000, 513172, 125000],
-    ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 525000, 523136, 125000]
+  // Format: [namaRapi, speedDasar, monthlyPriceNet, installFee, feeSales, feeDownline]
+  const RAW_PACKAGES_BJR_PBG = [
+    ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
+    ["Internet 50 Mbps (Booster 75 Mbps)", "50 Mbps", 262800, 55500, 176295, 50000],
+    ["Internet 75 Mbps (Booster 200 Mbps)", "75 Mbps", 273900, 55500, 183960, 50000],
+    ["Internet 100 Mbps (Booster 300 Mbps)", "100 Mbps", 307200, 55500, 206955, 65000],
+    ["Internet 150 Mbps (Booster 500 Mbps)", "150 Mbps", 340500, 55500, 229950, 75000],
+    ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 396000, 55500, 295103, 100000],
+    ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 562500, 55500, 498225, 125000],
+    ["One Dynamic 20 Mbps + 30GB", "20 Mbps", 229500, 99000, 153300, 40000],
+    ["One Dynamic 30 Mbps + 30GB", "30 Mbps", 246150, 99000, 164798, 55000],
+    ["One Dynamic 50 Mbps + 30GB (Booster 150 Mbps)", "50 Mbps", 296100, 55500, 199290, 65000],
+    ["One Dynamic 50 Mbps + 50GB (Booster 150 Mbps)", "50 Mbps", 307200, 55500, 206955, 65000],
+    ["One Dynamic 50 Mbps + 15GB (Booster 75 Mbps)", "50 Mbps", 307200, 99000, 206955, 50000],
+    ["One Dynamic 50 Mbps + 30GB (Booster 75 Mbps)", "50 Mbps", 334950, 99000, 226118, 65000],
+    ["One Dynamic 75 Mbps + 15GB (Booster 150 Mbps)", "75 Mbps", 323850, 55500, 218453, 65000],
+    ["One Dynamic 75 Mbps + 30GB (Booster 150 Mbps)", "75 Mbps", 351600, 55500, 237615, 65000],
+    ["One Dynamic 75 Mbps + 30GB (Booster 200 Mbps)", "75 Mbps", 318300, 55500, 214620, 65000],
+    ["One Dynamic 75 Mbps + 50GB (Booster 200 Mbps)", "75 Mbps", 329400, 55500, 222285, 65000],
+    ["One Dynamic 100 Mbps + 30GB (Booster 300 Mbps)", "100 Mbps", 351600, 55500, 237615, 75000],
+    ["One Dynamic 100 Mbps + 50GB (Booster 300 Mbps)", "100 Mbps", 362700, 55500, 245280, 75000],
+    ["One Dynamic 150 Mbps + 30GB (Booster 500 Mbps)", "150 Mbps", 384900, 55500, 260610, 75000],
+    ["One Dynamic 150 Mbps + 50GB (Booster 500 Mbps)", "150 Mbps", 396000, 55500, 295103, 100000],
+    ["One Dynamic 200 Mbps + 30GB (Booster 500 Mbps)", "200 Mbps", 412650, 55500, 307750, 100000],
+    ["One Dynamic 200 Mbps + 50GB (Booster 500 Mbps)", "200 Mbps", 423750, 55500, 316181, 100000],
+    ["One Dynamic 300 Mbps + 30GB (Booster 500 Mbps)", "300 Mbps", 579150, 55500, 513172, 125000],
+    ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 590250, 55500, 523136, 125000]
   ];
 
-  const PACKAGE_CATALOG = RAW_PACKAGES.map((row) => ({
-    name: row[0],
-    speed: row[1],
-    basePrice: row[2],
-    monthlyPrice: Math.round(row[2] * 1.11) + 7500,
-    feeSales: row[3],
-    feeDownline: row[4]
-  }));
+  // 21 Paket Resmi Area Wonosobo (Brosur 1P + One Dynamic + Promo 171)
+  const RAW_PACKAGES_WONOSOBO = [
+    ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
+    ["Internet 20 Mbps (EZnet)", "20 Mbps", 207300, 99000, 91214, 30000],
+    ["Internet 50 Mbps (Booster 75 Mbps)", "50 Mbps", 273900, 55500, 176295, 50000],
+    ["Internet 75 Mbps (Booster 150 Mbps)", "75 Mbps", 285000, 55500, 183960, 50000],
+    ["Internet 100 Mbps (Booster 200 Mbps)", "100 Mbps", 318300, 55500, 206955, 65000],
+    ["Internet 150 Mbps (Booster 300 Mbps)", "150 Mbps", 351600, 55500, 229950, 75000],
+    ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 396000, 55500, 295103, 100000],
+    ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 562500, 55500, 498225, 125000],
+    ["One Dynamic 20 Mbps + 30GB", "20 Mbps", 240600, 99000, 153300, 40000],
+    ["One Dynamic 50 Mbps + 15GB (Booster 75 Mbps)", "50 Mbps", 318300, 99000, 206955, 50000],
+    ["One Dynamic 50 Mbps + 30GB (Booster 75 Mbps)", "50 Mbps", 346050, 99000, 226118, 65000],
+    ["One Dynamic 75 Mbps + 30GB (Booster 150 Mbps)", "75 Mbps", 329400, 55500, 214620, 65000],
+    ["One Dynamic 75 Mbps + 50GB (Booster 150 Mbps)", "75 Mbps", 340500, 55500, 222285, 65000],
+    ["One Dynamic 100 Mbps + 30GB (Booster 200 Mbps)", "100 Mbps", 362700, 55500, 237615, 75000],
+    ["One Dynamic 100 Mbps + 50GB (Booster 200 Mbps)", "100 Mbps", 373800, 55500, 245280, 75000],
+    ["One Dynamic 150 Mbps + 30GB (Booster 300 Mbps)", "150 Mbps", 396000, 55500, 260610, 75000],
+    ["One Dynamic 150 Mbps + 50GB (Booster 300 Mbps)", "150 Mbps", 407100, 55500, 295103, 100000],
+    ["One Dynamic 200 Mbps + 30GB (Booster 500 Mbps)", "200 Mbps", 440400, 55500, 307750, 100000],
+    ["One Dynamic 200 Mbps + 50GB (Booster 500 Mbps)", "200 Mbps", 451500, 55500, 316181, 100000],
+    ["One Dynamic 300 Mbps + 30GB (Booster 500 Mbps)", "300 Mbps", 606900, 55500, 513172, 125000],
+    ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 618000, 55500, 523136, 125000]
+  ];
+
+  function mapPackages(rows) {
+    return rows.map((r) => ({
+      name: r[0], speed: r[1], monthlyPrice: r[2], installFee: r[3], feeSales: r[4], feeDownline: r[5]
+    }));
+  }
+
+  const PACKAGES_BY_AREA = {
+    bjrPbg: mapPackages(RAW_PACKAGES_BJR_PBG),
+    wonosobo: mapPackages(RAW_PACKAGES_WONOSOBO)
+  };
+
+  function getPackagesForArea(area) {
+    return area === 'Wonosobo' ? PACKAGES_BY_AREA.wonosobo : PACKAGES_BY_AREA.bjrPbg;
+  }
 
   const DAILY_CHECKLIST_ITEMS = [
     { id: 'zoom', label: 'Briefing & Absen Zoom' },
@@ -125,36 +160,13 @@
     { id: 'laporan_sore', label: 'Laporan Kegiatan & Deal' }
   ];
 
-  const CONTACT_GROUPS = {
-    zoomEscalation: [
-      { key: 'teguh', name: 'Mas Teguh', role: 'TL Sales' },
-      { key: 'abbas', name: 'Mas Abbas', role: 'TL Sales' },
-      { key: 'bayu', name: 'Mas Bayu', role: 'TL Sales' },
-      { key: 'sulis', name: 'Mbak Sulis', role: 'TL Sales' },
-      { key: 'zaki', name: 'Mas Zaki', role: 'Zoom' },
-      { key: 'niam', name: "Mas Ni'am", role: 'Zoom' }
-    ],
-    radarTlTeknis: [
-      { key: 'farid', name: 'Mas Farid', role: 'TL Teknis BJR' }
-    ],
-    radarTlSales: [
-      { key: 'teguh', name: 'Mas Teguh', role: 'TL Sales' },
-      { key: 'abbas', name: 'Mas Abbas', role: 'TL Sales' },
-      { key: 'bayu', name: 'Mas Bayu', role: 'TL Sales' },
-      { key: 'sulis', name: 'Mbak Sulis', role: 'TL Sales' }
-    ],
-    cancelOnly: [
-      { key: 'meylin', name: 'Mbak Meylin', role: 'Cancel AO' },
-      { key: 'eka', name: 'Mbak Eka', role: 'Cancel AO' }
-    ]
-  };
-
   function defaultSettings() {
     return {
       pin: DEFAULT_PIN,
       links: Object.assign({}, OFFICIAL_LINKS),
       groups: Object.assign({}, DEFAULT_GROUPS),
-      contacts: Object.assign({}, DEFAULT_CONTACTS)
+      contacts: Object.assign({}, DEFAULT_CONTACTS),
+      contactNames: Object.assign({}, DEFAULT_CONTACT_NAMES)
     };
   }
 
@@ -162,7 +174,9 @@
     const out = Object.assign({}, defaults);
     if (saved && typeof saved === 'object') {
       Object.keys(defaults).forEach((k) => {
-        if (saved[k] && String(saved[k]).trim() !== '') out[k] = saved[k];
+        if (saved[k] !== undefined && saved[k] !== null && String(saved[k]).trim() !== '') {
+          out[k] = saved[k];
+        }
       });
     }
     return out;
@@ -188,6 +202,10 @@
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  function getContactName(key) {
+    return (state.settings && state.settings.contactNames && state.settings.contactNames[key]) || DEFAULT_CONTACT_NAMES[key] || key;
+  }
 
   function escHtml(str) {
     return String(str == null ? '' : str)
@@ -258,22 +276,21 @@
     window.open(num ? `https://wa.me/${num}?text=${enc}` : `https://wa.me/?text=${enc}`, '_blank', 'noopener');
   }
 
+  function openTelegramLinkOnly(targetRaw, emptyMsg) {
+    const target = String(targetRaw || '').trim();
+    if (!target) { showToast(emptyMsg || 'Link grup belum diisi di Tab Atur.'); return; }
+    if (/^tg:\/\//i.test(target)) { window.location.href = target; return; }
+    if (/^https?:\/\//i.test(target)) { window.open(target, '_blank', 'noopener'); return; }
+    window.open(`https://t.me/${target.replace(/^@/, '')}`, '_blank', 'noopener');
+  }
+
   function sendTelegramWithCopy(targetRaw, text, label) {
     const target = String(targetRaw || '').trim();
     if (text) copyText(text, `Pesan disalin. Membuka Telegram ${label || ''}...`);
-    if (target && /^tg:\/\//i.test(target)) {
-      window.location.href = target;
-      return;
-    }
-    if (target && /^https?:\/\//i.test(target)) {
-      window.open(target, '_blank', 'noopener');
-      return;
-    }
+    if (target && /^tg:\/\//i.test(target)) { window.location.href = target; return; }
+    if (target && /^https?:\/\//i.test(target)) { window.open(target, '_blank', 'noopener'); return; }
     const handle = target.replace(/^@/, '');
-    if (handle) {
-      window.open(`https://t.me/${handle}`, '_blank', 'noopener');
-      return;
-    }
+    if (handle) { window.open(`https://t.me/${handle}`, '_blank', 'noopener'); return; }
     window.open(`https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text || '')}`, '_blank', 'noopener');
   }
 
@@ -287,10 +304,7 @@
   }
 
   function pushUndoSnapshot(actionLabel) {
-    state.undoStack.push({
-      label: actionLabel || 'Perubahan terakhir',
-      orders: JSON.stringify(state.orders)
-    });
+    state.undoStack.push({ label: actionLabel || 'Perubahan terakhir', orders: JSON.stringify(state.orders) });
     if (state.undoStack.length > 15) state.undoStack.shift();
     updateUndoHeaderBtn();
   }
@@ -300,13 +314,9 @@
     const snap = state.undoStack.pop();
     try {
       state.orders = JSON.parse(snap.orders);
-      saveOrders();
-      renderAllViews();
-      updateUndoHeaderBtn();
+      saveOrders(); renderAllViews(); updateUndoHeaderBtn();
       showToast(`↩ Dibatalkan: ${snap.label}`);
-    } catch (_) {
-      showToast('Gagal mengembalikan data.');
-    }
+    } catch (_) { showToast('Gagal mengembalikan data.'); }
   }
 
   let toastTimer = null;
@@ -319,24 +329,18 @@
       const uBtn = $('#toast-undo-btn');
       if (uBtn) uBtn.addEventListener('click', () => performUndo());
     } else {
-      el.textContent = msg;
-      el.style.pointerEvents = 'none';
+      el.textContent = msg; el.style.pointerEvents = 'none';
     }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.classList.remove('show');
-      el.style.pointerEvents = 'none';
-    }, allowUndo ? 5500 : 2800);
+    toastTimer = setTimeout(() => { el.classList.remove('show'); el.style.pointerEvents = 'none'; }, allowUndo ? 5500 : 2800);
   }
 
   function copyText(text, msg) {
     if (!text) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => showToast(msg || 'Tersalin.')).catch(() => fallbackCopy(text, msg));
-    } else {
-      fallbackCopy(text, msg);
-    }
+    } else { fallbackCopy(text, msg); }
   }
 
   function fallbackCopy(text, msg) {
@@ -347,12 +351,8 @@
     document.body.removeChild(ta);
   }
 
-  function readJSON(k, fb) {
-    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; }
-  }
-  function writeJSON(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; }
-  }
+  function readJSON(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
 
   /* ===== MODE SIANG / MALAM / OTOMATIS ===== */
   function resolveTheme(mode) {
@@ -382,24 +382,19 @@
   }
 
   /* ===== PIN KEAMANAN ===== */
-  function getActivePin() {
-    return (state.settings && state.settings.pin && String(state.settings.pin).trim()) || DEFAULT_PIN;
-  }
-
+  function getActivePin() { return (state.settings && state.settings.pin && String(state.settings.pin).trim()) || DEFAULT_PIN; }
   function checkPinGate() {
     const unlocked = localStorage.getItem(KEYS.pinUnlocked) === 'yes';
     $('#pin-overlay').classList.toggle('hidden', unlocked);
     if (!unlocked) {
-      $('#pin-input').value = '';
-      $('#pin-error').textContent = '';
+      $('#pin-input').value = ''; $('#pin-error').textContent = '';
       setTimeout(() => { if ($('#pin-input')) $('#pin-input').focus(); }, 100);
     }
   }
 
   /* ===== FIREBASE CLOUD SYNC ===== */
   function setSyncPill(text, isOffline) {
-    const pill = $('#sync-status-pill');
-    const detail = $('#cloud-sync-detail');
+    const pill = $('#sync-status-pill'), detail = $('#cloud-sync-detail');
     if (pill) { pill.textContent = text; pill.classList.toggle('offline', Boolean(isOffline)); }
     if (detail) {
       detail.textContent = isOffline
@@ -419,26 +414,16 @@
     if (!db) return;
     try {
       await db.collection('rk18_state').doc('main').set({
-        orders: state.orders,
-        settings: state.settings,
-        checklist: state.checklist,
-        reports: state.reports,
-        briefingDates: state.briefingDates,
-        updatedAt: Date.now(),
-        updatedBy: state.clientId
+        orders: state.orders, settings: state.settings, checklist: state.checklist,
+        reports: state.reports, briefingDates: state.briefingDates,
+        updatedAt: Date.now(), updatedBy: state.clientId
       }, { merge: true });
       setSyncPill('☁️ Tersinkron', false);
-    } catch (err) {
-      console.error('Firebase push error:', err);
-      setSyncPill('⚠️ Gagal Sync', true);
-    }
+    } catch (err) { console.error('Firebase push error:', err); setSyncPill('⚠️ Gagal Sync', true); }
   }
 
   async function pushOdpsToCloud(showSuccessToast) {
-    if (!db) {
-      if (showSuccessToast) showToast('ODP tersimpan lokal (Cloud belum terhubung).');
-      return;
-    }
+    if (!db) { if (showSuccessToast) showToast('ODP tersimpan lokal (Cloud belum terhubung).'); return; }
     setSyncPill('⏳ Upload ODP ke Cloud...', false);
     try {
       const compact = state.odps.map((o) => [
@@ -448,9 +433,8 @@
       const chunkCount = Math.ceil(compact.length / ODP_CHUNK_SIZE);
       const version = Date.now();
       for (let i = 0; i < chunkCount; i++) {
-        const slice = compact.slice(i * ODP_CHUNK_SIZE, (i + 1) * ODP_CHUNK_SIZE);
         await db.collection('rk18_odp_chunks').doc(`chunk_${i}`).set({
-          version, index: i, items: JSON.stringify(slice)
+          version, index: i, items: JSON.stringify(compact.slice(i * ODP_CHUNK_SIZE, (i + 1) * ODP_CHUNK_SIZE))
         });
       }
       await db.collection('rk18_state').doc('odp_meta').set({
@@ -484,25 +468,18 @@
       for (let i = 0; i < meta.chunks; i++) {
         const cSnap = await db.collection('rk18_odp_chunks').doc(`chunk_${i}`).get();
         if (!cSnap.exists) continue;
-        const rows = JSON.parse((cSnap.data() || {}).items || '[]');
-        rows.forEach((r, idx) => loaded.push({
+        JSON.parse((cSnap.data() || {}).items || '[]').forEach((r, idx) => loaded.push({
           id: `o-${i}-${idx}`, name: r[0], sto: r[1], lat: r[2], lng: r[3], av: r[4], kec: r[5] || '', kel: r[6] || ''
         }));
       }
       state.odps = loaded; writeJSON(KEYS.odps, loaded);
       localStorage.setItem(KEYS.odpVersion, String(meta.version || Date.now()));
-      renderAturTab();
-      setSyncPill('☁️ Tersinkron', false);
-    } catch (err) {
-      console.error('Firebase ODP pull error:', err);
-    }
+      renderAturTab(); setSyncPill('☁️ Tersinkron', false);
+    } catch (err) { console.error('Firebase ODP pull error:', err); }
   }
 
   function initFirebaseSync() {
-    if (!global.firebase || !global.firebase.initializeApp) {
-      setSyncPill('⚠️ Mode Lokal', true);
-      return;
-    }
+    if (!global.firebase || !global.firebase.initializeApp) { setSyncPill('⚠️ Mode Lokal', true); return; }
     try {
       if (!global.firebase.apps.length) global.firebase.initializeApp(FIREBASE_CONFIG);
       db = global.firebase.firestore();
@@ -518,24 +495,18 @@
         if (data.checklist) writeJSON(KEYS.checklist, data.checklist);
         if (Array.isArray(data.reports)) writeJSON(KEYS.reports, data.reports);
         if (Array.isArray(data.briefingDates)) writeJSON(KEYS.briefings, data.briefingDates);
-        loadAllStorage();
-        renderAllViews();
+        loadAllStorage(); renderAllViews();
         state.applyingRemote = false;
         setSyncPill('☁️ Tersinkron', false);
       }, () => setSyncPill('⚠️ Offline', true));
 
       db.collection('rk18_state').doc('odp_meta').onSnapshot((snap) => {
         if (!snap.exists) return;
-        const meta = snap.data() || {};
-        if (meta.updatedBy === state.clientId) return;
+        if ((snap.data() || {}).updatedBy === state.clientId) return;
         pullOdpsFromCloud(false);
       });
-
       pullOdpsFromCloud(false);
-    } catch (err) {
-      console.error('Firebase init error:', err);
-      setSyncPill('⚠️ Mode Lokal', true);
-    }
+    } catch (err) { console.error('Firebase init error:', err); setSyncPill('⚠️ Mode Lokal', true); }
   }
 
   function loadAllStorage() {
@@ -546,8 +517,9 @@
     state.settings = s ? {
       pin: (s.pin && String(s.pin).trim()) ? String(s.pin).trim() : def.pin,
       links: mergeNonEmpty(def.links, s.links),
-      groups: mergeNonEmpty(def.groups, s.groups),
-      contacts: mergeNonEmpty(def.contacts, s.contacts)
+      groups: Object.assign({}, def.groups, s.groups || {}),
+      contacts: mergeNonEmpty(def.contacts, s.contacts),
+      contactNames: mergeNonEmpty(def.contactNames, s.contactNames)
     } : def;
 
     const today = todayISO();
@@ -567,13 +539,12 @@
   function syncBriefingDateToday(checked) {
     const today = todayISO();
     const set = new Set(state.briefingDates || []);
-    if (checked) set.add(today);
-    else set.delete(today);
+    if (checked) set.add(today); else set.delete(today);
     state.briefingDates = Array.from(set).sort();
     saveBriefings();
   }
 
-  /* ===== HELPER STATUS KENDALA & ROLLOVER BULAN ===== */
+  /* ===== HELPER STATUS KENDALA, WILAYAH & CTB ===== */
   function isPastMonthMentok(o) {
     if (o.stage !== 'kendala' || o.kendalaType !== 'Mentok') return false;
     const refDate = o.mentokDate || o.orderDate || '';
@@ -588,24 +559,33 @@
     return true;
   }
 
-  /* ===== HITUNGAN KPI BULANAN (100% BOBOT) ===== */
-  function calculateMonthlyKPI(ym) {
-    // 1. Briefing / Absensi (10%, target 20)
-    const briefingCount = (state.briefingDates || []).filter((d) => String(d).startsWith(ym)).length;
+  function isBanjarnegaraOrder(o) {
+    return (o.area || 'Banjarnegara') === 'Banjarnegara';
+  }
 
-    // 2. Laporan Sore bulan terpilih: DJP ODP (20%/100), Prospek Homepass (10%/600), TMW/CFD (10%/2)
+  function detectCtbRegion(o) {
+    const odpUpper = String(o.odp || '').toUpperCase();
+    if (odpUpper.includes('WOS') || o.area === 'Wonosobo') return 'Wonosobo';
+    if (odpUpper.includes('PBG') || odpUpper.includes('BBT') || o.area === 'Purbalingga') return 'Purbalingga';
+    return 'Banjarnegara';
+  }
+
+  /* ===== HITUNGAN KPI BULANAN (100% BOBOT) & REKAP MARTIAN ===== */
+  function calculateMonthlyKPI(ym) {
+    const briefingCount = (state.briefingDates || []).filter((d) => String(d).startsWith(ym)).length;
     const monthReports = (state.reports || []).filter((r) => (r.date || '').startsWith(ym));
     const djpOdp = monthReports.reduce((s, r) => s + (Number(r.djpOdp) || 0), 0);
     const prospekHp = monthReports.reduce((s, r) => s + (Number(r.prospekHomepass != null ? r.prospekHomepass : r.prospek) || 0), 0);
-    const tmwCfd = monthReports.filter((r) => Boolean(r.isTmwCfd)).length;
+    const tmwReports = monthReports.filter((r) => Boolean(r.isTmwCfd));
+    const tmwCfd = tmwReports.length;
+    const tmwLocations = tmwReports.map((r) => ({ date: r.date, location: r.tmwLocation || '-' }));
 
-    // 3. RE / Inputan (10%, target 30): semua yg sudah input sesuai bulan orderDate (termasuk Cancel AO!)
-    const reOrders = state.orders.filter((o) =>
+    // RE sesuai bulan input (termasuk Cancel AO!)
+    const reCount = state.orders.filter((o) =>
       o.stage !== 'prospek' && o.stage !== 'siap_digipos' && (o.orderDate || '').startsWith(ym)
-    );
-    const reCount = reOrders.length;
+    ).length;
 
-    // 4. PS (30%, target 25) & Sales Fee PS (10%, target Rp 4.500.000): sesuai bulan psDate!
+    // PS & Sales Fee sesuai bulan psDate
     const psOrders = state.orders.filter((o) =>
       o.stage === 'ps' && (o.psDate || o.orderDate || '').startsWith(ym)
     );
@@ -631,10 +611,28 @@
     });
 
     return {
-      ym, items,
-      totalScore: Number(totalScore.toFixed(1)),
-      briefingCount, djpOdp, prospekHp, tmwCfd, reCount, psCount, salesFeePs
+      ym, items, totalScore: Number(totalScore.toFixed(1)),
+      briefingCount, djpOdp, prospekHp, tmwCfd, tmwLocations, reCount, psCount, salesFeePs
     };
+  }
+
+  // Format langsung data murni untuk Martian (tanpa sapaan)
+  function buildMartianKpiMessage(ym) {
+    const kpi = calculateMonthlyKPI(ym);
+    const lines = [
+      `REKAP KPI — ${formatYMName(ym).toUpperCase()}`,
+      `Total Skor: ${kpi.totalScore}%`,
+      ''
+    ];
+    kpi.items.forEach((it, i) => {
+      const actStr = it.isMoney ? formatRupiah(it.actual) : `${it.actual}${it.unit}`;
+      const tgtStr = it.isMoney ? formatRupiah(it.target) : `${it.target}${it.unit}`;
+      lines.push(`${i + 1}. ${it.label}: ${actStr} / ${tgtStr} (${it.score}% / ${it.weight}%)`);
+      if (it.label === 'Aktivitas TMW / CFD' && kpi.tmwLocations.length) {
+        kpi.tmwLocations.forEach((loc) => lines.push(`   - ${formatDateID(loc.date)}: ${loc.location}`));
+      }
+    });
+    return lines.join('\n');
   }
 
   /* ===== MAPS PARSER & ODP (OSRM FOOT <= 250M) ===== */
@@ -837,7 +835,7 @@
       lines.push('KENDALA AKTIF:');
       kd.forEach((o, i) => {
         const izinTxt = (o.kendalaType === 'Tanam Tiang' || o.kendalaType === 'P2P') ? ` | Izin: ${o.izinStatus || 'Belum Clear'}` : '';
-        lines.push(`${i + 1}. [${o.kendalaType || '-'} • H+${calcDaysDiff(o.orderDate)}] ${o.nama} | HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'}${izinTxt} | ${o.kendalaNote || '-'}`);
+        lines.push(`${i + 1}. [${o.kendalaType || '-'} • H+${calcDaysDiff(o.orderDate)}] ${o.nama} (${o.area}) | HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'}${izinTxt} | ${o.kendalaNote || '-'}`);
       });
     }
     if (!bv.length && !kd.length) lines.push('(Semua WO aman / sudah clear)');
@@ -848,8 +846,17 @@
     $('#zoom-link-preview').textContent = state.settings.links.zoomPagi || 'Belum diisi di Tab Atur';
     $('#absen-link-preview').textContent = state.settings.links.absenZoom || 'Belum diisi di Tab Atur';
     $('#zoom-script-output').value = buildZoomScript();
-    $('#zoom-quick-contacts').innerHTML = CONTACT_GROUPS.zoomEscalation.map((c) => `
-      <button type="button" class="btn btn-sm btn-tg" data-tg-zoom="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>
+
+    const zoomContacts = [
+      { key: 'teguh', role: 'TL BJR' },
+      { key: 'abbas', role: 'TL PBG' },
+      { key: 'bayu', role: 'TL WSB' },
+      { key: 'sulis', role: 'TL Sales' },
+      { key: 'zaki', role: 'Zoom' },
+      { key: 'niam', role: 'Zoom' }
+    ];
+    $('#zoom-quick-contacts').innerHTML = zoomContacts.map((c) => `
+      <button type="button" class="btn btn-sm btn-tg" data-tg-zoom="${c.key}">✈️ ${escHtml(getContactName(c.key))} (${escHtml(c.role)})</button>
     `).join('');
   }
 
@@ -951,6 +958,27 @@
     ].join('\n');
   }
 
+  function buildPushRegionalMessage(o, targetKey) {
+    const targetName = getContactName(targetKey);
+    const age = calcDaysDiff(o.orderDate);
+    const lines = [
+      `Moban ${targetName}, mohon bantu push/kawal WO area ${o.area} [H+${age}]:`,
+      `AOI: ${o.aoi || '-'}`,
+      `Nama: ${o.nama}`,
+      `No. HP: ${o.hp || '-'}`,
+      `Alamat: ${o.alamat || '-'}`,
+      `ODP: ${o.odp || '-'}`,
+      `Paket: ${o.paket || '-'}`
+    ];
+    if (o.stage === 'kendala' && o.kendalaType) {
+      lines.push(`Kendala: ${o.kendalaType}${o.kendalaType === 'Tanam Tiang' ? ` (${o.tiangCount || 1} tiang, Izin: ${o.izinStatus || 'Belum Clear'})` : ''}`);
+      if (o.kendalaNote) lines.push(`Catatan: ${o.kendalaNote}`);
+    } else {
+      lines.push('Keterangan: Mohon dibantu dorong agar segera divisit teknisi. Terima kasih.');
+    }
+    return lines.join('\n');
+  }
+
   function buildLaporanInputMessage(list) {
     const lines = [`LAPORAN INPUT — ${formatLongToday()}`, ''];
     list.forEach((o, i) => {
@@ -980,7 +1008,7 @@
   function buildButuhPasifMessage(o) {
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
     return [
-      'Moban Mas Farid, izin pengajuan penambahan pasif:',
+      `Moban ${getContactName('farid')}, izin pengajuan penambahan pasif:`,
       `AOI: ${o.aoi || '-'}`,
       `Nama: ${o.nama}`,
       `No. HP: ${o.hp || '-'}`,
@@ -1005,14 +1033,33 @@
     return `Terima kasih banyak ${o.nama} atas pembayarannya, semoga WiFi-nya lancar dan bermanfaat ya.\n\nBoleh minta tolong simpan nomor WA saya ini ya, nanti kalau ada kendala atau butuh bantuan bisa langsung hubungi saya. Jika berkenan, boleh juga bantu kasih ulasan bintang 5 di Google Maps "Pasang WiFi IndiHome - Mas Rudi". Dan kalau nanti ada saudara, teman, atau tetangga yang mau pasang WiFi, bisa kabari saya ya. Terima kasih!`;
   }
 
-  function renderRadarTab() {
-    $('#radar-kendala-contacts').innerHTML = [
-      ...CONTACT_GROUPS.radarTlTeknis.map((c) => `<button type="button" class="btn btn-xs btn-navy" data-tg-radar="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>`),
-      ...CONTACT_GROUPS.radarTlSales.map((c) => `<button type="button" class="btn btn-xs btn-soft-blue" data-tg-radar="${c.key}">✈️ ${escHtml(c.name)} (${escHtml(c.role)})</button>`)
-    ].join('');
+  function renderPushButtonsForOutsideBjr(o) {
+    const tlKey = o.area === 'Wonosobo' ? 'bayu' : 'abbas';
+    const tlName = getContactName(tlKey);
+    return `
+      <button type="button" class="btn btn-xs btn-tg" data-act="push-wo" data-target="${tlKey}" data-id="${o.id}">✈️ Push ${escHtml(tlName)}</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="sulis" data-id="${o.id}">✈️ Mbak Sulis</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="niam" data-id="${o.id}">✈️ Mas Ni'am</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="zaki" data-id="${o.id}">✈️ Mas Zaki</button>
+    `;
+  }
 
-    $('#radar-cancel-contacts').innerHTML = CONTACT_GROUPS.cancelOnly.map((c) => `
-      <button type="button" class="btn btn-xs btn-danger" data-tg-cancel="${c.key}">✈️ ${escHtml(c.name)} (Cancel AO)</button>
+  function renderRadarTab() {
+    const radarContacts = [
+      { key: 'farid', role: 'TL Teknis BJR', cls: 'btn-navy' },
+      { key: 'teguh', role: 'TL BJR', cls: 'btn-soft-blue' },
+      { key: 'abbas', role: 'TL PBG', cls: 'btn-soft-blue' },
+      { key: 'bayu', role: 'TL WSB', cls: 'btn-soft-blue' },
+      { key: 'sulis', role: 'TL Sales', cls: 'btn-soft-blue' },
+      { key: 'niam', role: 'Push', cls: 'btn-soft-blue' },
+      { key: 'zaki', role: 'Push', cls: 'btn-soft-blue' }
+    ];
+    $('#radar-kendala-contacts').innerHTML = radarContacts.map((c) => `
+      <button type="button" class="btn btn-xs ${c.cls}" data-tg-radar="${c.key}">✈️ ${escHtml(getContactName(c.key))} (${escHtml(c.role)})</button>
+    `).join('');
+
+    $('#radar-cancel-contacts').innerHTML = ['meylin', 'eka'].map((k) => `
+      <button type="button" class="btn btn-xs btn-danger" data-tg-cancel="${k}">✈️ ${escHtml(getContactName(k))} (Cancel AO)</button>
     `).join('');
 
     const q = ($('#radar-search').value || '').toLowerCase().trim();
@@ -1021,7 +1068,6 @@
     const match = (o) => (!area || o.area === area) && (!q || `${o.nama} ${o.aoi} ${o.alamat} ${o.odp} ${o.kendalaType}`.toLowerCase().includes(q));
 
     const bvAll = state.orders.filter((o) => o.stage === 'belum_visit');
-    // Mentok bulan lalu otomatis hilang dari daftar aktif Radar WO; WO belum jelas tetap tampil lintas bulan!
     const kdAll = state.orders.filter((o) => o.stage === 'kendala' && !isPastMonthMentok(o));
     const cnAll = state.orders.filter((o) => o.stage === 'cancel_ao');
 
@@ -1032,10 +1078,11 @@
     const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
     $('#list-belum-visit').innerHTML = bvList.length ? bvList.map((o) => {
       const age = calcDaysDiff(o.orderDate);
+      const isBjr = isBanjarnegaraOrder(o);
       return `
         <article class="order-card ${age >= 3 ? 'urgent' : (age >= 1 ? 'warn' : 'info')}">
           <div class="order-top">
-            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Input: <strong>${formatDateID(o.orderDate)}</strong> • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Input: <strong>${formatDateID(o.orderDate)}</strong> • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)} ${!isBjr ? '<span class="badge badge-purple">Push Only</span>' : ''}</div></div>
             <span class="badge ${age >= 3 ? 'badge-red' : 'badge-amber'}">H+${age}</span>
           </div>
           <div class="order-meta">
@@ -1045,8 +1092,10 @@
             <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
           </div>
           <div class="order-actions">
-            <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
-            <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
+            ${isBjr ? `
+              <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
+              <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
+            ` : renderPushButtonsForOutsideBjr(o)}
             <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
             <button type="button" class="btn btn-xs btn-danger" data-act="to-kendala" data-id="${o.id}">⚠️ Tandai Kendala</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
@@ -1057,6 +1106,7 @@
 
     const kdList = kdAll.filter((o) => match(o) && (!kType || o.kendalaType === kType));
     $('#list-kendala').innerHTML = kdList.length ? kdList.map((o) => {
+      const isBjr = isBanjarnegaraOrder(o);
       const isMentok = o.kendalaType === 'Mentok';
       const isDone = Boolean(o.kendalaDone);
       const isPlanted = o.kendalaType === 'Tanam Tiang' && Boolean(o.tiangPlanted);
@@ -1065,7 +1115,7 @@
       return `
         <article class="order-card ${cardClass}">
           <div class="order-top">
-            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)} ${!isBjr ? '<span class="badge badge-purple">Push Only</span>' : ''}</div></div>
             <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
               <span class="badge ${isMentok ? '' : 'badge-red'}">${escHtml(o.kendalaType || 'Kendala')}</span>
               ${isDone ? '<span class="badge badge-green">✓ Done</span>' : ''}
@@ -1083,11 +1133,17 @@
           </div>
           <div class="order-actions">
             ${isMentok ? `<button type="button" class="btn btn-xs btn-wa" data-act="wa-mentok" data-id="${o.id}">💬 WA Info Mentok</button>` : ''}
-            ${!isMentok ? `<button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>` : ''}
-            ${!isMentok ? `<button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>` : ''}
-            ${o.kendalaType === 'Tanam Tiang' && !isPlanted ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tiang</button>` : ''}
+            ${!isMentok && isBjr ? `
+              <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
+              <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
+              ${o.kendalaType === 'Tanam Tiang' && !isPlanted ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tiang</button>` : ''}
+              ${o.kendalaType === 'ODP Butuh Pasif' && !isDone ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
+            ` : ''}
+            ${!isMentok && !isBjr ? `
+              ${renderPushButtonsForOutsideBjr(o)}
+              ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">👀 Cek Grup Kolaborasi</button>` : ''}
+            ` : ''}
             ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="toggle-tiang-planted" data-id="${o.id}">${isPlanted ? '↩ Belum Ditanam' : '🗼 Sudah Ditanam'}</button>` : ''}
-            ${o.kendalaType === 'ODP Butuh Pasif' && !isDone ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
             <button type="button" class="btn btn-xs ${isDone ? '' : 'btn-soft-green'}" data-act="toggle-kendala-done" data-id="${o.id}">${isDone ? '↩ Batal Done' : '☑️ Done'}</button>
             ${!isMentok ? `<button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>` : ''}
             ${!isMentok ? `<button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>` : ''}
@@ -1099,21 +1155,22 @@
 
     const cnList = cnAll.filter(match);
     $('#list-cancel-ao').innerHTML = cnList.length ? cnList.map((o) => {
-      const needWorkfall = !o.workfallDone;
+      const isBjr = isBanjarnegaraOrder(o);
+      const needWorkfall = isBjr && !o.workfallDone;
       const isDone = Boolean(o.cancelDone);
       return `
         <article class="order-card ${isDone ? 'muted-card' : ''}">
           <div class="order-top">
             <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">Input: ${formatDateID(o.orderDate)} • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${isDone ? '<span class="badge badge-green">✓ Cancel Done (RE saja)</span>' : `<span class="badge">${o.workfallDone ? 'Sudah Workfall' : 'Cek Workfall'}</span>`}
+              ${isDone ? '<span class="badge badge-green">✓ Cancel Done (RE saja)</span>' : (isBjr ? `<span class="badge">${o.workfallDone ? 'Sudah Workfall' : 'Cek Workfall'}</span>` : '<span class="badge badge-blue">Langsung Cancel AO</span>')}
             </div>
           </div>
           ${o.cancelReason ? `<div class="order-note">${escHtml(o.cancelReason)}</div>` : ''}
           <div class="order-actions">
             ${!isDone && needWorkfall ? `<button type="button" class="btn btn-xs btn-navy" data-act="workfall-farid" data-id="${o.id}">1. Workfall Mas Farid</button>` : ''}
-            ${!isDone ? `<button type="button" class="btn btn-xs btn-danger" data-act="cancel-meylin" data-id="${o.id}">2. Cancel Mbak Meylin</button>` : ''}
-            ${!isDone ? `<button type="button" class="btn btn-xs btn-danger" data-act="cancel-eka" data-id="${o.id}">2. Cancel Mbak Eka</button>` : ''}
+            ${!isDone ? `<button type="button" class="btn btn-xs btn-danger" data-act="cancel-meylin" data-id="${o.id}">${isBjr ? '2. ' : ''}Cancel Mbak Meylin</button>` : ''}
+            ${!isDone ? `<button type="button" class="btn btn-xs btn-danger" data-act="cancel-eka" data-id="${o.id}">${isBjr ? '2. ' : ''}Cancel Mbak Eka</button>` : ''}
             <button type="button" class="btn btn-xs ${isDone ? '' : 'btn-soft-green'}" data-act="toggle-cancel-done" data-id="${o.id}">${isDone ? '↩ Batal Done' : '☑️ Cancel Done'}</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
           </div>
@@ -1122,10 +1179,10 @@
     }).join('') : '<div class="empty-state">Arsip Cancel AO kosong.</div>';
   }
 
-  /* ===== KAWAL: SUDAH PS, BILL 1-2, KPI & GAJI, CTB ===== */
+  /* ===== KAWAL: SUDAH PS, BILL 1-2, KPI & GAJI, CTB (2 FOLDER) ===== */
   function renderKawalTab() {
     const psAll = state.orders.filter((o) => o.stage === 'ps').sort((a, b) => (b.psDate || b.orderDate || '').localeCompare(a.psDate || a.orderDate || ''));
-    const ctbAll = state.orders.filter((o) => o.isCtb);
+    const ctbAll = state.orders.filter((o) => o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId));
 
     // 1. Folder Sudah PS
     $('#count-sudah-ps').textContent = psAll.length;
@@ -1205,6 +1262,15 @@
       `;
     }).join('');
 
+    const tmwBox = $('#kpi-tmw-locations-box');
+    if (kpi.tmwLocations.length) {
+      tmwBox.classList.remove('hidden');
+      tmwBox.innerHTML = `<strong>🎪 Lokasi TMW / CFD Bulan ${escHtml(formatYMName(sel))}:</strong><br/>` +
+        kpi.tmwLocations.map((l, i) => `${i + 1}. ${formatDateID(l.date)} — <strong>${escHtml(l.location)}</strong>`).join('<br/>');
+    } else {
+      tmwBox.classList.add('hidden');
+    }
+
     const dl = state.orders.filter((o) => o.isDownline && o.stage !== 'prospek' && o.stage !== 'cancel_ao');
     const dlUnpaid = dl.filter((o) => !o.downlinePaid);
     const dlPaid = dl.filter((o) => o.downlinePaid);
@@ -1223,29 +1289,70 @@
       </article>
     `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
 
-    // 4. CTB
+    // 4. CTB — DIPISAH 2 FOLDER (BANJARNEGARA vs PURBALINGGA & WONOSOBO) — HANYA NO. INTERNET LAMA
     const now = new Date();
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const monthName = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
     const next6 = new Date(now.getFullYear(), now.getMonth() + 1, 6).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    $('#ctb-schedule-banner').innerHTML = `<strong>📅 Jadwal CTB:</strong> Tutup akhir bulan (<strong>${lastDay} ${escHtml(monthName)}</strong>), kirim ke <strong>Rin</strong> tanggal <strong>${escHtml(next6)}</strong>.`;
+    $('#ctb-schedule-banner').innerHTML = `<strong>📅 Jadwal CTB:</strong> Tutup akhir bulan (<strong>${lastDay} ${escHtml(monthName)}</strong>), kirim CTB Banjarnegara ke <strong>Rin</strong> tanggal <strong>${escHtml(next6)}</strong>. Hanya mencantumkan <strong>Nomor Internet Lama</strong> (tanpa nama).`;
 
-    const ctbPending = ctbAll.filter((o) => o.ctbStatus !== 'Sudah Dikirim');
-    const ctbLines = [`Moban Rin, berikut daftar pengajuan CTB untuk bulan ${monthName}:`, ''];
-    if (ctbPending.length) {
-      ctbPending.forEach((o, i) => ctbLines.push(`${i + 1}. ${o.nama} | No. Internet Lama: ${o.oldInternetId || '-'}`));
-      ctbLines.push('', 'Mohon bantuannya untuk segera divisit lebih awal, terima kasih.');
+    const ctbBjr = ctbAll.filter((o) => detectCtbRegion(o) === 'Banjarnegara');
+    const ctbLuar = ctbAll.filter((o) => detectCtbRegion(o) !== 'Banjarnegara');
+    $('#count-ctb-bjr').textContent = ctbBjr.filter((o) => o.ctbStatus !== 'Sudah Dikirim').length;
+    $('#count-ctb-luar').textContent = ctbLuar.filter((o) => o.ctbStatus !== 'Sudah Dikirim').length;
+
+    const ctbBjrPending = ctbBjr.filter((o) => o.ctbStatus !== 'Sudah Dikirim');
+    const bjrLines = [`Moban Rin, berikut daftar nomor internet pengajuan CTB bulan ${monthName}:`, ''];
+    if (ctbBjrPending.length) {
+      ctbBjrPending.forEach((o, i) => bjrLines.push(`${i + 1}. ${o.oldInternetId || '-'}`));
+      bjrLines.push('', 'Mohon bantuannya untuk segera divisit lebih awal, terima kasih.');
     } else {
-      ctbLines.push('(Belum ada pengajuan CTB aktif)');
+      bjrLines.push('(Belum ada nomor internet CTB Banjarnegara aktif)');
     }
-    $('#ctb-preview-text').value = ctbLines.join('\n');
+    $('#ctb-preview-text').value = bjrLines.join('\n');
 
-    $('#list-ctb').innerHTML = ctbAll.length ? ctbAll.map((o) => `
+    $('#list-ctb-bjr').innerHTML = ctbBjr.length ? ctbBjr.map((o) => `
       <article class="order-card info">
-        <div class="order-top"><div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">No. Lama: ${escHtml(o.oldInternetId || '-')}</div></div><span class="badge badge-purple">${escHtml(o.ctbStatus || 'Terkumpul')}</span></div>
-        <div class="order-actions"><button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ctb-sent" data-id="${o.id}">${o.ctbStatus === 'Sudah Dikirim' ? '↩ Terkumpul' : '✅ Sudah Dikirim'}</button></div>
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.oldInternetId || '-')}</h3><div class="text-muted">Banjarnegara • ${escHtml(o.odp || '-')}</div></div>
+          <span class="badge badge-purple">${escHtml(o.ctbStatus || 'Terkumpul')}</span>
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ctb-sent" data-id="${o.id}">${o.ctbStatus === 'Sudah Dikirim' ? '↩ Terkumpul' : '✅ Sudah Dikirim'}</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
       </article>
-    `).join('') : '<div class="empty-state">Belum ada data CTB.</div>';
+    `).join('') : '<div class="empty-state">Belum ada data CTB Banjarnegara.</div>';
+
+    const ctbPbgPending = ctbLuar.filter((o) => detectCtbRegion(o) === 'Purbalingga' && o.ctbStatus !== 'Sudah Dikirim');
+    const ctbWsbPending = ctbLuar.filter((o) => detectCtbRegion(o) === 'Wonosobo' && o.ctbStatus !== 'Sudah Dikirim');
+    const luarLines = [];
+    if (ctbPbgPending.length) {
+      luarLines.push('CTB PURBALINGGA (No. Internet Lama):');
+      ctbPbgPending.forEach((o, i) => luarLines.push(`${i + 1}. ${o.oldInternetId || '-'}`));
+      luarLines.push('');
+    }
+    if (ctbWsbPending.length) {
+      luarLines.push('CTB WONOSOBO (No. Internet Lama):');
+      ctbWsbPending.forEach((o, i) => luarLines.push(`${i + 1}. ${o.oldInternetId || '-'}`));
+    }
+    $('#ctb-preview-luar').value = luarLines.length ? luarLines.join('\n') : '(Belum ada nomor internet CTB Purbalingga / Wonosobo aktif)';
+
+    $('#list-ctb-luar').innerHTML = ctbLuar.length ? ctbLuar.map((o) => {
+      const reg = detectCtbRegion(o);
+      return `
+        <article class="order-card info">
+          <div class="order-top">
+            <div><h3 class="order-name">${escHtml(o.oldInternetId || '-')}</h3><div class="text-muted"><strong>${escHtml(reg)}</strong> • ${escHtml(o.odp || '-')}</div></div>
+            <span class="badge ${reg === 'Wonosobo' ? 'badge-purple' : 'badge-blue'}">${escHtml(o.ctbStatus || 'Terkumpul')}</span>
+          </div>
+          <div class="order-actions">
+            <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ctb-sent" data-id="${o.id}">${o.ctbStatus === 'Sudah Dikirim' ? '↩ Terkumpul' : '✅ Sudah Dikirim'}</button>
+            <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+          </div>
+        </article>
+      `;
+    }).join('') : '<div class="empty-state">Belum ada data CTB Purbalingga / Wonosobo.</div>';
   }
 
   /* ===== LAPORAN SORE ===== */
@@ -1268,6 +1375,7 @@
     if (!$('#lap-tanggal').value) $('#lap-tanggal').value = todayISO();
     if (!$('#lap-wilayah-list').children.length) addDynamicRow('#lap-wilayah-list', 'Wilayah (otomatis terisi dari GPS/Maps)', '', '', '', false);
     if (!$('#lap-kompetitor-list').children.length) addDynamicRow('#lap-kompetitor-list', 'Nama Kompetitor (misal: Biznet)', 'Harga / bulan (misal: 185rb)', '', '', true);
+    $('#wrap-tmw-lokasi').classList.toggle('hidden', !$('#lap-tmw-cfd').checked);
     updateLaporanPreview();
     renderLaporanHistory();
   }
@@ -1281,6 +1389,7 @@
     const dealOt = Number($('#lap-deal-ot').value) || 0;
     const dealLuar = Number($('#lap-deal-luar').value) || 0;
     const isTmw = $('#lap-tmw-cfd').checked;
+    const tmwLoc = ($('#lap-tmw-lokasi').value || '').trim();
     const totalDeal = dealOt + dealLuar;
     const lokasi = extractCleanMapsLink($('#lap-lokasi').value || '');
     const catatan = ($('#lap-catatan').value || '').trim();
@@ -1295,7 +1404,7 @@
 
     const lines = [`LAPORAN KEGIATAN & DEAL`, `Tanggal: ${tgl}`];
     if (keg) lines.push(`Kegiatan: ${keg}`);
-    if (isTmw) lines.push('Aktivitas Khusus: TMW / CFD');
+    if (isTmw) lines.push(`Aktivitas Khusus: TMW / CFD${tmwLoc ? ` — Lokasi: ${tmwLoc}` : ''}`);
     lines.push(
       '',
       `DJP ODP: ${djpOdp} | Prospek Homepass: ${prospekHp} | Brosur: ${brosur}`,
@@ -1313,7 +1422,7 @@
     if (!state.reports.length) { el.innerHTML = '<div class="text-muted">Belum ada riwayat.</div>'; return; }
     el.innerHTML = state.reports.slice(0, 8).map((r) => `
       <div class="order-note" style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div><strong>${formatDateID(r.date)}</strong> • DJP ${r.djpOdp || 0} | Homepass ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${r.isTmwCfd ? ' • <span class="badge badge-purple">TMW/CFD</span>' : ''}</div>
+        <div><strong>${formatDateID(r.date)}</strong> • DJP ${r.djpOdp || 0} | Homepass ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${r.isTmwCfd ? ` • <span class="badge badge-purple">TMW/CFD: ${escHtml(r.tmwLocation || '-')}</span>` : ''}</div>
         <button type="button" class="btn btn-xs btn-tg" data-resend-report="${r.id}">✈️ Kirim</button>
       </div>
     `).join('');
@@ -1332,6 +1441,9 @@
     $('#set-laporan-input-tg').value = s.groups.laporanInputTg || '';
     $('#set-group-offline').value = s.groups.offline || '';
     $('#set-group-tiang').value = s.groups.tanamTiang || '';
+    $('#set-group-kolaborasi').value = s.groups.kolaborasi || '';
+    $('#c-abbas-name').value = getContactName('abbas');
+    $('#c-bayu-name').value = getContactName('bayu');
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) $(`#c-${k}`).value = s.contacts[k] || ''; });
     $('#odp-count-badge').textContent = `${state.odps.length} ODP`;
   }
@@ -1349,20 +1461,31 @@
     s.groups.laporanInputTg = $('#set-laporan-input-tg').value.trim();
     s.groups.offline = $('#set-group-offline').value.trim();
     s.groups.tanamTiang = $('#set-group-tiang').value.trim();
+    s.groups.kolaborasi = $('#set-group-kolaborasi').value.trim();
+    s.contactNames = s.contactNames || Object.assign({}, DEFAULT_CONTACT_NAMES);
+    s.contactNames.abbas = $('#c-abbas-name').value.trim() || DEFAULT_CONTACT_NAMES.abbas;
+    s.contactNames.bayu = $('#c-bayu-name').value.trim() || DEFAULT_CONTACT_NAMES.bayu;
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) s.contacts[k] = $(`#c-${k}`).value.trim(); });
     saveSettings();
     refreshAll('Pengaturan tersimpan & disinkronkan ke Cloud.');
   }
 
   function getSelectedPackageObj() {
+    const area = $('#f-area').value || 'Banjarnegara';
+    const list = getPackagesForArea(area);
     const sel = $('#f-paketSelect');
     const opt = sel && sel.options[sel.selectedIndex];
-    return opt ? PACKAGE_CATALOG[Number(opt.getAttribute('data-idx'))] : null;
+    return opt ? list[Number(opt.getAttribute('data-idx'))] : null;
   }
 
   function populatePackageSelect(currentPaket) {
+    const area = $('#f-area').value || 'Banjarnegara';
+    const list = getPackagesForArea(area);
+    const badge = $('#f-paket-area-badge');
+    if (badge) badge.textContent = area === 'Wonosobo' ? `Area Wonosobo (${list.length} Paket)` : `Area BJR & PBG (${list.length} Paket)`;
+
     const sel = $('#f-paketSelect');
-    sel.innerHTML = PACKAGE_CATALOG.map((p, idx) => `<option value="${escHtml(p.name)}" data-idx="${idx}">${escHtml(p.name)} — ${formatRupiah(p.monthlyPrice)}/bln</option>`).join('');
+    sel.innerHTML = list.map((p, idx) => `<option value="${escHtml(p.name)}" data-idx="${idx}">${escHtml(p.name)} — ${formatRupiah(p.monthlyPrice)}/bln</option>`).join('');
     if (currentPaket) {
       const found = Array.from(sel.options).find((o) => o.value === currentPaket);
       if (found) sel.value = currentPaket;
@@ -1373,7 +1496,7 @@
   function updatePackageInfoHint(syncDownline) {
     const p = getSelectedPackageObj();
     if (!p) return;
-    $('#f-paket-price-info').textContent = `Speed dasar ${p.speed} • Total ${formatRupiah(p.monthlyPrice)}/bln (incl. PPN 11% + admin Rp 7.500) • Fee Sales: ${formatRupiah(p.feeSales)} • Tangga Downline: ${formatRupiah(p.feeDownline)}`;
+    $('#f-paket-price-info').textContent = `Speed dasar ${p.speed} • Total ${formatRupiah(p.monthlyPrice)}/bln • Pasang Baru ${formatRupiah(p.installFee)} • Fee Sales: ${formatRupiah(p.feeSales)} • Downline: ${formatRupiah(p.feeDownline)}`;
     if (syncDownline && $('#f-isDownline').checked) $('#f-commissionDownline').value = p.feeDownline;
   }
 
@@ -1434,6 +1557,7 @@
     $('#f-orderDate').value = o.orderDate || todayISO();
     $('#f-orderType').value = o.orderType || 'PSB';
     $('#f-oldInternetId').value = o.oldInternetId || '';
+    $('#f-isCtb').checked = Boolean(o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId));
     $('#f-nama').value = o.nama || '';
     $('#f-hp').value = o.hp || '';
     $('#f-email').value = o.email || '';
@@ -1510,20 +1634,13 @@
   }
 
   function renderAllViews() {
-    renderHeader();
-    renderBeranda();
-    renderZoomTab();
-    renderOrderTab();
-    renderRadarTab();
-    renderKawalTab();
-    renderAturTab();
-    updateLaporanPreview();
-    renderLaporanHistory();
+    renderHeader(); renderBeranda(); renderZoomTab(); renderOrderTab();
+    renderRadarTab(); renderKawalTab(); renderAturTab();
+    updateLaporanPreview(); renderLaporanHistory();
   }
 
   function refreshAll(msg, allowUndo) {
-    loadAllStorage();
-    renderAllViews();
+    loadAllStorage(); renderAllViews();
     if (msg) showToast(msg, Boolean(allowUndo));
   }
 
@@ -1536,8 +1653,7 @@
         showToast('PIN benar. Selamat bekerja, Mas Rudi!');
       } else {
         $('#pin-error').textContent = 'PIN salah. Coba lagi.';
-        $('#pin-input').value = '';
-        $('#pin-input').focus();
+        $('#pin-input').value = ''; $('#pin-input').focus();
       }
     });
 
@@ -1574,8 +1690,7 @@
       state.checklist.items[id] = e.target.checked;
       saveChecklist();
       if (id === 'zoom') syncBriefingDateToday(e.target.checked);
-      renderBeranda();
-      renderKawalTab();
+      renderBeranda(); renderKawalTab();
     });
 
     ['#btn-load-demo', '#btn-load-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => {
@@ -1596,20 +1711,16 @@
     $('#btn-copy-zoom-link').addEventListener('click', () => copyText(state.settings.links.zoomPagi, 'Link Zoom disalin.'));
     $('#btn-copy-absen-link').addEventListener('click', () => copyText(state.settings.links.absenZoom, 'Link Absensi disalin.'));
     $('#btn-mark-zoom-done').addEventListener('click', () => {
-      state.checklist.items.zoom = true; saveChecklist();
-      syncBriefingDateToday(true);
-      renderBeranda(); renderKawalTab();
-      showToast('Checklist Zoom selesai (+1 KPI Briefing bulan ini).');
+      state.checklist.items.zoom = true; saveChecklist(); syncBriefingDateToday(true);
+      renderBeranda(); renderKawalTab(); showToast('Checklist Zoom selesai (+1 KPI Briefing bulan ini).');
     });
 
-    // Japri Zoom & Eskalasi otomatis diawali "Moban [Nama],"
     $('#zoom-quick-contacts').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tg-zoom]');
       if (!b) return;
       const k = b.getAttribute('data-tg-zoom');
-      const nama = CONTACT_NAMES[k] || k;
-      const text = `Moban ${nama},\n\n${$('#zoom-script-output').value}`;
-      sendTelegramWithCopy(state.settings.contacts[k], text, nama);
+      const nama = getContactName(k);
+      sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama},\n\n${$('#zoom-script-output').value}`, nama);
     });
 
     ['#order-search', '#order-filter-area'].forEach((s) => $(s).addEventListener('input', renderOrderTab));
@@ -1619,9 +1730,15 @@
     $('#gaji-month-picker').addEventListener('change', renderKawalTab);
     $('#downline-filter-status').addEventListener('change', renderKawalTab);
 
+    // Kirim Rekap KPI langsung ke Martian (tanpa sapaan)
+    $('#btn-send-kpi-martian').addEventListener('click', () => {
+      const ym = $('#gaji-month-picker').value || currentYM();
+      sendTelegramWithCopy(state.settings.contacts.martian, buildMartianKpiMessage(ym), 'Martian');
+    });
+
     $('#btn-radar-grup-offline').addEventListener('click', () => {
-      const bv = state.orders.filter((o) => o.stage === 'belum_visit');
-      const txt = bv.length ? bv.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Mohon bantu kawal WO aktif.';
+      const bvBjr = state.orders.filter((o) => o.stage === 'belum_visit' && isBanjarnegaraOrder(o));
+      const txt = bvBjr.length ? bvBjr.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Mohon bantu kawal WO Banjarnegara aktif.';
       sendTelegramWithCopy(state.settings.groups.offline, txt, 'Grup Offline');
     });
     $('#btn-radar-laporan-input').addEventListener('click', () => {
@@ -1630,28 +1747,47 @@
       sendTelegramWithCopy(state.settings.groups.laporanInputTg, txt, 'Laporan Input');
     });
     $('#btn-radar-grup-tiang').addEventListener('click', () => {
-      const tiang = state.orders.filter((o) => o.stage === 'kendala' && o.kendalaType === 'Tanam Tiang' && !o.tiangPlanted && !o.kendalaDone);
-      const txt = tiang.length ? tiang.map((o) => buildTanamTiangMessage(o)).join('\n\n---\n\n') : 'Mohon izin follow up tanam tiang.';
+      const tiang = state.orders.filter((o) => o.stage === 'kendala' && isBanjarnegaraOrder(o) && o.kendalaType === 'Tanam Tiang' && !o.tiangPlanted && !o.kendalaDone);
+      const txt = tiang.length ? tiang.map((o) => buildTanamTiangMessage(o)).join('\n\n---\n\n') : 'Mohon izin follow up tanam tiang Banjarnegara.';
       sendTelegramWithCopy(state.settings.groups.tanamTiang, txt, 'Grup Tanam Tiang');
     });
+    // Khusus Cek Grup Kolaborasi (TANPA salin pesan laporan!)
+    $('#btn-radar-grup-kolaborasi').addEventListener('click', () => {
+      openTelegramLinkOnly(state.settings.groups.kolaborasi, 'Link Grup Kolaborasi belum diisi di Tab Atur.');
+    });
 
-    // Japri TL Radar & Cancel otomatis diawali "Moban [Nama],"
     $('#radar-kendala-contacts').addEventListener('click', (e) => {
       const cr = e.target.closest('[data-tg-radar]');
       if (!cr) return;
       const k = cr.getAttribute('data-tg-radar');
-      const nama = CONTACT_NAMES[k] || k;
+      const nama = getContactName(k);
       sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama},\n\n${buildZoomScript()}`, nama);
     });
     $('#radar-cancel-contacts').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tg-cancel]');
       if (!b) return;
       const k = b.getAttribute('data-tg-cancel');
-      const nama = CONTACT_NAMES[k] || k;
+      const nama = getContactName(k);
       sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama}, izin bantu cancel AO.`, nama);
     });
 
+    // Tombol CTB 2 Folder
     $('#btn-send-ctb-rin').addEventListener('click', () => sendTelegramWithCopy(state.settings.contacts.rin, $('#ctb-preview-text').value, 'Rin'));
+    $('#btn-copy-ctb-bjr').addEventListener('click', () => {
+      const nums = state.orders.filter((o) => (o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId)) && detectCtbRegion(o) === 'Banjarnegara' && o.ctbStatus !== 'Sudah Dikirim').map((o) => o.oldInternetId).filter(Boolean);
+      if (!nums.length) { showToast('Belum ada No. Internet CTB Banjarnegara.'); return; }
+      copyText(nums.join('\n'), `${nums.length} No. Internet CTB Banjarnegara disalin.`);
+    });
+    $('#btn-copy-ctb-pbg').addEventListener('click', () => {
+      const nums = state.orders.filter((o) => (o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId)) && detectCtbRegion(o) === 'Purbalingga' && o.ctbStatus !== 'Sudah Dikirim').map((o) => o.oldInternetId).filter(Boolean);
+      if (!nums.length) { showToast('Belum ada No. Internet CTB Purbalingga.'); return; }
+      copyText(nums.join('\n'), `${nums.length} No. Internet CTB Purbalingga disalin.`);
+    });
+    $('#btn-copy-ctb-wsb').addEventListener('click', () => {
+      const nums = state.orders.filter((o) => (o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId)) && detectCtbRegion(o) === 'Wonosobo' && o.ctbStatus !== 'Sudah Dikirim').map((o) => o.oldInternetId).filter(Boolean);
+      if (!nums.length) { showToast('Belum ada No. Internet CTB Wonosobo.'); return; }
+      copyText(nums.join('\n'), `${nums.length} No. Internet CTB Wonosobo disalin.`);
+    });
 
     // Delegasi aksi kartu
     document.addEventListener('click', (e) => {
@@ -1672,6 +1808,13 @@
       else if (act === 'wa-mentok') openWhatsApp(o.hp, buildMentokWaMessage(o));
       else if (act === 'wa-ps-pay') openWhatsApp(o.hp, buildPsPayWaMessage(o));
       else if (act === 'wa-ps-thanks') openWhatsApp(o.hp, buildPsThanksReviewWaMessage(o));
+      else if (act === 'push-wo') {
+        const tk = btn.getAttribute('data-target');
+        sendTelegramWithCopy(state.settings.contacts[tk], buildPushRegionalMessage(o, tk), getContactName(tk));
+      }
+      else if (act === 'cek-kolaborasi') {
+        openTelegramLinkOnly(state.settings.groups.kolaborasi, 'Link Grup Kolaborasi belum diisi di Tab Atur.');
+      }
       else if (act === 'toggle-ps-paid') {
         pushUndoSnapshot(`Status Bayar PS (${o.nama})`);
         o.psPaid = !o.psPaid; saveOrders(); refreshAll(o.psPaid ? 'Ditandai Sudah Bayar Biaya Pasang.' : 'Status bayar dikembalikan.', true);
@@ -1716,18 +1859,18 @@
       else if (act === 'kawal-offline') sendTelegramWithCopy(state.settings.groups.offline, buildGrupOfflineMessage(o), 'Grup Offline');
       else if (act === 'japri-teknisi-tg') sendTelegramWithCopy('', buildTeknisiMessage(o), 'Pilih Teknisi');
       else if (act === 'tg-tiang') sendTelegramWithCopy(state.settings.groups.tanamTiang, buildTanamTiangMessage(o), 'Grup Tanam Tiang');
-      else if (act === 'tg-pasif-farid') sendTelegramWithCopy(state.settings.contacts.farid, buildButuhPasifMessage(o), 'Mas Farid');
+      else if (act === 'tg-pasif-farid') sendTelegramWithCopy(state.settings.contacts.farid, buildButuhPasifMessage(o), getContactName('farid'));
       else if (act === 'workfall-farid') {
         pushUndoSnapshot(`Workfall (${o.nama})`);
         o.workfallDone = true; saveOrders(); renderRadarTab();
-        sendTelegramWithCopy(state.settings.contacts.farid, `Moban Mas Farid, mohon bantu workfall/down AOI ${o.aoi || '-'} a.n ${o.nama}.`, 'Mas Farid');
+        sendTelegramWithCopy(state.settings.contacts.farid, `Moban ${getContactName('farid')}, mohon bantu workfall/down AOI ${o.aoi || '-'} a.n ${o.nama}.`, getContactName('farid'));
       } else if (act === 'cancel-meylin' || act === 'cancel-eka') {
         const k = act === 'cancel-meylin' ? 'meylin' : 'eka';
-        const nama = CONTACT_NAMES[k];
+        const nama = getContactName(k);
         sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama}, bantu cancel:\nNama: ${o.nama}\nAOI: ${o.aoi || '-'}${o.workfallDone ? '\nKet: Sudah workfall' : ''}`, nama);
       } else if (act === 'remind-bill') openWhatsApp(o.hp, `Halo ${o.nama}, izin mengingatkan tagihan WiFi bulan ini (${formatRupiah(o.harga)}) agar tetap lancar.`);
       else if (act === 'mark-ctb-sent') {
-        pushUndoSnapshot(`Status CTB (${o.nama})`);
+        pushUndoSnapshot(`Status CTB (${o.oldInternetId || o.nama})`);
         o.ctbStatus = o.ctbStatus === 'Sudah Dikirim' ? 'Terkumpul' : 'Sudah Dikirim'; saveOrders(); refreshAll('Status CTB diperbarui.', true);
       }
       else if (act === 'toggle-dl-paid') {
@@ -1739,13 +1882,17 @@
     // Modal events
     $('#btn-close-modal').addEventListener('click', closeOrderModal);
     $('#btn-cancel-modal').addEventListener('click', closeOrderModal);
-    $('#f-orderType').addEventListener('change', () => $('#wrap-old-internet-id').classList.toggle('hidden', $('#f-orderType').value !== 'CULOK'));
+    $('#f-orderType').addEventListener('change', () => {
+      const isCulok = $('#f-orderType').value === 'CULOK';
+      $('#wrap-old-internet-id').classList.toggle('hidden', !isCulok);
+      if (isCulok) $('#f-isCtb').checked = true;
+    });
+    $('#f-area').addEventListener('change', () => populatePackageSelect(''));
     $('#f-kendalaType').addEventListener('change', updateKendalaModalVisibility);
     $('#f-paketSelect').addEventListener('change', () => updatePackageInfoHint(true));
     $('#f-isDownline').addEventListener('change', () => {
       if ($('#f-isDownline').checked && Number($('#f-commissionDownline').value) === 0) {
-        const p = getSelectedPackageObj();
-        if (p) $('#f-commissionDownline').value = p.feeDownline;
+        const p = getSelectedPackageObj(); if (p) $('#f-commissionDownline').value = p.feeDownline;
       }
     });
 
@@ -1773,8 +1920,7 @@
       const res = await resolveMapsCoordsOnly($('#f-mapsLink').value, statusEl);
       if (!res) return;
       $('#f-mapsLink').value = res.link;
-      $('#f-lat').value = res.latStr;
-      $('#f-lng').value = res.lngStr;
+      $('#f-lat').value = res.latStr; $('#f-lng').value = res.lngStr;
       $('#f-coordsDisplay').value = `${res.latStr},${res.lngStr}`;
 
       statusEl.textContent = 'Menghitung jarak menyusuri jalan/gang ke semua ODP sekitar...';
@@ -1816,6 +1962,7 @@
         stage: $('#f-stage').value,
         orderType: $('#f-orderType').value,
         oldInternetId: $('#f-oldInternetId').value.trim(),
+        isCtb: $('#f-orderType').value === 'CULOK' && $('#f-isCtb').checked,
         orderDate: $('#f-orderDate').value || todayISO(),
         nama: $('#f-nama').value.trim(),
         hp: $('#f-hp').value.trim(),
@@ -1862,9 +2009,14 @@
       saveOrders(); closeOrderModal(); refreshAll('Data dihapus.', true);
     });
 
-    // Laporan Sore events
-    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-brosur', '#lap-deal-ot', '#lap-deal-luar', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
-    $('#lap-tmw-cfd').addEventListener('change', updateLaporanPreview);
+    // Laporan Sore events (Wajib isi Lokasi jika TMW/CFD dicentang)
+    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-brosur', '#lap-deal-ot', '#lap-deal-luar', '#lap-tmw-lokasi', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
+    $('#lap-tmw-cfd').addEventListener('change', () => {
+      const on = $('#lap-tmw-cfd').checked;
+      $('#wrap-tmw-lokasi').classList.toggle('hidden', !on);
+      if (on) setTimeout(() => $('#lap-tmw-lokasi').focus(), 50);
+      updateLaporanPreview();
+    });
     $('#btn-add-wilayah').addEventListener('click', () => addDynamicRow('#lap-wilayah-list', 'Wilayah...', '', '', '', false));
     $('#btn-add-kompetitor').addEventListener('click', () => addDynamicRow('#lap-kompetitor-list', 'Kompetitor', 'Harga / bulan', '', '', true));
 
@@ -1896,8 +2048,21 @@
       if (l) window.open(l, '_blank', 'noopener'); else showToast('Belum ada link Maps.');
     });
 
-    $('#btn-lap-tg-group').addEventListener('click', () => sendTelegramWithCopy(state.settings.groups.reportTg, $('#lap-preview').value, 'Grup Laporan'));
+    $('#btn-lap-tg-group').addEventListener('click', () => {
+      if ($('#lap-tmw-cfd').checked && !$('#lap-tmw-lokasi').value.trim()) {
+        showToast('Isi Nama Lokasi TMW / CFD dulu ya, Mas!');
+        $('#lap-tmw-lokasi').focus(); return;
+      }
+      sendTelegramWithCopy(state.settings.groups.reportTg, $('#lap-preview').value, 'Grup Laporan');
+    });
+
     $('#btn-lap-save').addEventListener('click', () => {
+      const isTmw = $('#lap-tmw-cfd').checked;
+      const tmwLocation = ($('#lap-tmw-lokasi').value || '').trim();
+      if (isTmw && !tmwLocation) {
+        showToast('Wajib isi Nama Lokasi TMW / CFD dulu sebelum simpan!');
+        $('#lap-tmw-lokasi').focus(); return;
+      }
       const djpOdp = Number($('#lap-djp-odp').value) || 0;
       const prospekHomepass = Number($('#lap-prospek').value) || 0;
       const dealOt = Number($('#lap-deal-ot').value) || 0;
@@ -1905,17 +2070,14 @@
       state.reports.unshift({
         id: `rep-${Date.now()}`,
         date: $('#lap-tanggal').value || todayISO(),
-        djpOdp,
-        prospekHomepass,
+        djpOdp, prospekHomepass,
         brosur: Number($('#lap-brosur').value) || 0,
-        dealOt, dealLuar,
-        deal: dealOt + dealLuar,
-        isTmwCfd: $('#lap-tmw-cfd').checked,
+        dealOt, dealLuar, deal: dealOt + dealLuar,
+        isTmwCfd: isTmw, tmwLocation,
         text: $('#lap-preview').value
       });
       saveReports();
-      state.checklist.items.laporan_sore = true;
-      saveChecklist();
+      state.checklist.items.laporan_sore = true; saveChecklist();
       renderBeranda(); renderKawalTab(); renderLaporanHistory();
       showToast('Riwayat & KPI bulanan tersimpan ke Cloud.');
     });
@@ -1923,7 +2085,8 @@
     $('#btn-reset-laporan').addEventListener('click', () => {
       $('#lap-tanggal').value = todayISO(); $('#lap-kegiatan').value = '';
       $('#lap-djp-odp').value = 0; $('#lap-prospek').value = 0; $('#lap-brosur').value = 0;
-      $('#lap-deal-ot').value = 0; $('#lap-deal-luar').value = 0; $('#lap-tmw-cfd').checked = false;
+      $('#lap-deal-ot').value = 0; $('#lap-deal-luar').value = 0;
+      $('#lap-tmw-cfd').checked = false; $('#lap-tmw-lokasi').value = '';
       $('#lap-lokasi').value = ''; $('#lap-catatan').value = '';
       $('#lap-wilayah-list').innerHTML = ''; $('#lap-kompetitor-list').innerHTML = '';
       initLaporanForm();
