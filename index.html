@@ -33,25 +33,38 @@
 
     .app-header { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: #fff; position: sticky; top: 0; z-index: 50; box-shadow: 0 3px 14px rgba(15, 30, 58, 0.25); }
     .header-inner { max-width: 1180px; margin: 0 auto; padding: 11px 14px 10px; }
-    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .brand-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .brand-logos { display: inline-flex; align-items: center; gap: 9px; padding: 5px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
-    .brand-logo-img { height: 22px; width: auto; max-width: 115px; object-fit: contain; display: block; }
-    .brand-logo-img.tsel { height: 24px; max-width: 96px; }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .brand-avatar { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.45); background: var(--red); display: grid; place-items: center; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28); }
+    .brand-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.16); display: block; }
+    .brand-avatar-fallback { font-size: 13px; font-weight: 900; color: #fff; }
+    .brand-logo-box { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); flex-shrink: 0; }
+    .brand-logo-img { height: 21px; width: auto; max-width: 112px; object-fit: contain; display: block; }
+    .brand-logo-img.tsel { height: 24px; max-width: 104px; }
     .brand-logo-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.28); }
     .logo-fallback { font-size: 12px; font-weight: 800; color: #fff; letter-spacing: 0.3px; }
-    .brand-title { margin: 0; font-size: 15.5px; font-weight: 800; line-height: 1.2; }
-    .brand-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
-    .header-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .date-pill { font-size: 11.5px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); padding: 5px 10px; border-radius: 999px; color: #f8fafc; font-weight: 600; }
+    .brand-text-wrap { min-width: 0; }
+    .brand-title { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-right-tsel { flex-shrink: 0; display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
+    @media (max-width: 560px) {
+      .brand-avatar { width: 36px; height: 36px; }
+      .brand-logo-img { height: 17px; max-width: 82px; }
+      .brand-logo-img.tsel { height: 19px; max-width: 78px; }
+      .brand-logo-box, .brand-right-tsel { padding: 3px 6px; }
+      .brand-title { font-size: 13.5px; }
+      .brand-sub { display: none; }
+    }
+    .header-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .date-pill { font-size: 11.5px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 999px; color: #f8fafc; font-weight: 600; }
     .sync-pill { font-size: 11px; background: rgba(34,197,94,0.2); border: 1px solid rgba(74,222,128,0.45); padding: 4px 9px; border-radius: 999px; color: #bbf7d0; font-weight: 700; cursor: pointer; }
     .sync-pill.offline { background: rgba(245,158,11,0.22); border-color: rgba(251,191,36,0.5); color: #fde68a; }
-    .theme-btn { font-size: 11.5px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.24); padding: 5px 10px; border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
-    .undo-btn { font-size: 11.5px; background: #f59e0b; border: 1px solid #f59e0b; padding: 5px 10px; border-radius: 999px; color: #1e293b; font-weight: 800; cursor: pointer; }
+    .theme-btn { font-size: 11.5px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.24); padding: 4px 10px; border-radius: 999px; color: #fff; font-weight: 700; cursor: pointer; }
+    .undo-btn { font-size: 11.5px; background: #f59e0b; border: 1px solid #f59e0b; padding: 4px 10px; border-radius: 999px; color: #1e293b; font-weight: 800; cursor: pointer; }
     .demo-indicator { font-size: 11px; background: #f59e0b; color: #1e293b; padding: 4px 9px; border-radius: 999px; font-weight: 800; display: none; }
     .demo-indicator.active { display: inline-flex; }
 
-    .shortcuts-bar { display: flex; gap: 7px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .shortcuts-bar { display: flex; gap: 7px; margin-top: 9px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
     .shortcuts-bar::-webkit-scrollbar { display: none; }
     .shortcut-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .shortcut-btn.primary { background: var(--red); border-color: var(--red); }
@@ -228,8 +241,10 @@
 
     .pin-overlay { position: fixed; inset: 0; background: linear-gradient(145deg, #0b132b 0%, #0f1e3a 60%, #1c2541 100%); z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .pin-card { width: 100%; max-width: 370px; background: #111827; border: 1px solid #334155; border-radius: 18px; padding: 24px 20px; text-align: center; color: #f8fafc; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
-    .pin-logos { display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 14px; padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
-    .pin-logos img { height: 26px; width: auto; max-width: 125px; object-fit: contain; display: block; }
+    .pin-avatar { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; margin: 0 auto 12px; border: 2.5px solid rgba(255,255,255,0.45); background: var(--red); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+    .pin-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.16); display: block; }
+    .pin-logos { display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; padding: 7px 14px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .pin-logos img { height: 22px; width: auto; max-width: 115px; object-fit: contain; display: block; }
     .pin-card h2 { margin: 0 0 4px; font-size: 18px; }
     .pin-card p { margin: 0 0 16px; font-size: 12.5px; color: #94a3b8; }
     .pin-input { width: 100%; text-align: center; font-size: 24px; letter-spacing: 8px; font-weight: 800; padding: 12px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-bottom: 12px; outline: none; }
@@ -244,9 +259,13 @@
 </head>
 <body>
 
-  <!-- LAYAR KUNCI PIN (LOGO PUTIH INDIHOME & TELKOMSEL + CADANGAN TEKS) -->
+  <!-- LAYAR KUNCI PIN (FOTO PROFIL + LOGO INDIHOME & TELKOMSEL) -->
   <div id="pin-overlay" class="pin-overlay hidden" role="dialog" aria-modal="true">
     <div class="pin-card">
+      <div class="pin-avatar">
+        <img src="foto-profil.jpg" alt="Mas Rudi" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+        <span class="brand-avatar-fallback" style="display:none; font-size:20px;">18+</span>
+      </div>
       <div class="pin-logos">
         <img src="logo-indihome.png" alt="IndiHome by Telkomsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
         <span class="logo-fallback" style="display:none;">IndiHome</span>
@@ -264,30 +283,36 @@
     </div>
   </div>
 
-  <!-- HEADER & 3 PINTASAN INTI -->
+  <!-- HEADER: KIRI = FOTO PROFIL + LOGO INDIHOME + JUDUL | POJOK KANAN = LOGO TELKOMSEL -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-row">
         <div class="brand-left">
-          <div class="brand-logos" title="IndiHome by Telkomsel">
+          <div class="brand-avatar" title="Mas Rudi">
+            <img src="foto-profil.jpg" alt="Mas Rudi" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <span class="brand-avatar-fallback" style="display:none;">18+</span>
+          </div>
+          <div class="brand-logo-box" title="IndiHome by Telkomsel">
             <img src="logo-indihome.png" alt="IndiHome by Telkomsel" class="brand-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
             <span class="logo-fallback" style="display:none;">IndiHome</span>
-            <span class="brand-logo-sep"></span>
-            <img src="logo-telkomsel.webp" alt="Telkomsel" class="brand-logo-img tsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
-            <span class="logo-fallback" style="display:none;">Telkomsel</span>
           </div>
-          <div>
+          <div class="brand-text-wrap">
             <h1 class="brand-title">Ruang Kerja 18+</h1>
             <div class="brand-sub">Sales Lapangan IndiHome &amp; Telkomsel • Banjarnegara • Purbalingga • Wonosobo</div>
           </div>
         </div>
-        <div class="header-meta">
-          <button type="button" id="btn-header-undo" class="undo-btn hidden" title="Batalkan perubahan terakhir">↩ Undo</button>
-          <button type="button" id="sync-status-pill" class="sync-pill" title="Klik untuk sinkronkan sekarang">☁️ Menghubungkan...</button>
-          <span id="demo-indicator" class="demo-indicator">🧪 Mode Demo Aktif</span>
-          <button type="button" id="btn-theme-toggle" class="theme-btn" title="Ganti Mode Otomatis / Siang / Malam">🌗 Otomatis</button>
-          <span id="header-today" class="date-pill">Memuat tanggal...</span>
+        <div class="brand-right-tsel" title="Telkomsel">
+          <img src="logo-telkomsel.webp" alt="Telkomsel" class="brand-logo-img tsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+          <span class="logo-fallback" style="display:none;">Telkomsel</span>
         </div>
+      </div>
+
+      <div class="header-meta">
+        <button type="button" id="btn-header-undo" class="undo-btn hidden" title="Batalkan perubahan terakhir">↩ Undo</button>
+        <button type="button" id="sync-status-pill" class="sync-pill" title="Klik untuk sinkronkan sekarang">☁️ Menghubungkan...</button>
+        <span id="demo-indicator" class="demo-indicator">🧪 Mode Demo Aktif</span>
+        <button type="button" id="btn-theme-toggle" class="theme-btn" title="Ganti Mode Otomatis / Siang / Malam">🌗 Otomatis</button>
+        <span id="header-today" class="date-pill">Memuat tanggal...</span>
       </div>
 
       <div class="shortcuts-bar" id="top-shortcuts" aria-label="Pintasan Inti">
@@ -438,7 +463,7 @@
       </div>
 
       <div id="subtab-order-siap" class="subtab-panel active">
-        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Klik <strong>↗ Buka Digipos</strong> &amp; <strong>💬 WA Pelanggan</strong> saat input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input (masuk sebagai <strong>H+0</strong> &amp; otomatis terhitung RE di KPI).</div>
+        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Gunakan <strong>📋 Salin Koordinat</strong> &amp; <strong>💬 WA Pelanggan</strong> saat proses input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input (masuk sebagai <strong>H+0</strong> &amp; otomatis terhitung RE di KPI).</div>
         <div id="list-siap-digipos" class="order-list cols-2"></div>
       </div>
 
@@ -495,7 +520,7 @@
           <div class="btn-row" style="margin-bottom:8px;">
             <span class="text-muted"><strong>Grup &amp; Eskalasi Telegram:</strong></span>
             <button type="button" class="btn btn-sm btn-amber" id="btn-radar-grup-tiang">🗼 Grup Tanam Tiang (BJR)</button>
-            <button type="button" class="btn btn-sm btn-soft-purple" id="btn-radar-grup-kolaborasi">👀 Cek Grup Kolaborasi (PBG/WSB)</button>
+            <button type="button" class="btn btn-sm btn-soft-purple" id="btn-radar-grup-kolaborasi">🔍 Grup Kolaborasi (BJR / PBG / WSB)</button>
           </div>
           <div id="radar-kendala-contacts" class="btn-row"></div>
         </div>
@@ -848,7 +873,7 @@
           <div class="field"><label for="set-laporan-input-tg">Laporan Input (Semua Wilayah)</label><input type="text" id="set-laporan-input-tg" /></div>
           <div class="field"><label for="set-group-offline">Grup Offline (Khusus Banjarnegara)</label><input type="text" id="set-group-offline" /></div>
           <div class="field"><label for="set-group-tiang">Grup Tanam Tiang (Khusus Banjarnegara)</label><input type="text" id="set-group-tiang" /></div>
-          <div class="field"><label for="set-group-kolaborasi">Grup Kolaborasi Tanam Tiang PBG &amp; WSB (Khusus Cek Progres Saja)</label><input type="text" id="set-group-kolaborasi" placeholder="Tempel link grup kolaborasi Telegram..." /></div>
+          <div class="field"><label for="set-group-kolaborasi">Grup Kolaborasi (BJR, PBG &amp; WSB — Salin AOI &amp; Cek Progres)</label><input type="text" id="set-group-kolaborasi" placeholder="Tempel link grup kolaborasi Telegram..." /></div>
         </div>
       </div>
 
@@ -989,7 +1014,7 @@
           </div>
           <div class="field hidden" id="wrap-alamat" style="margin-top:8px;">
             <label for="f-alamat">Alamat Lengkap Pemasangan *</label>
-            <textarea id="f-alamat" rows="2" placeholder="Desa/Kelurahan, RT/RW, Kecamatan..."></textarea>
+            <textarea id="f-alamat" rows="2" placeholder="Otomatis terisi saat klik Ambil Lokasi / Baca Maps (bisa tambah RT/RW)..."></textarea>
           </div>
           <div class="field hidden" id="wrap-aoi-order" style="margin-top:8px;">
             <label for="f-aoi">Nomor AOI (Isi jika sudah input Digipos)</label>
@@ -1006,7 +1031,7 @@
               <button type="button" class="btn btn-sm btn-amber" id="btn-parse-maps">⚡ Baca</button>
               <button type="button" class="btn btn-sm btn-navy" id="btn-modal-gps">📍 Ambil Lokasi</button>
             </div>
-            <span class="field-hint" id="f-maps-status">Menghitung jarak menyusuri jalan/gang (maks. 250 m) &amp; menampilkan semua ODP + AVAI.</span>
+            <span class="field-hint" id="f-maps-status">Otomatis mengisi Alamat (Desa, Kecamatan, Kabupaten) + mendeteksi ODP terdekat ≤ 250 m.</span>
           </div>
           <div class="field" style="margin-bottom:8px;">
             <label for="f-coordsDisplay">Koordinat (Siap Salin untuk Input)</label>
