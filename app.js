@@ -1,17 +1,17 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.1 FINAL
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.2 FINAL
  * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Undo 15 langkah.
  * - Checklist Harian 4 poin (tanpa Update Google Bisnis).
  * - Zoom Pagi: Otomatis tampilkan Laporan Sore terakhir/kemarin + WO Belum Visit & Kendala Aktif.
  * - Paket otomatis sesuai Wilayah: Banjarnegara/Purbalingga (25 paket) & Wonosobo (21 paket).
- * - Form Prospek & Tambah Inputan: Tombol Ambil Lokasi (GPS) + Deteksi ODP <= 250m.
+ * - Order / Tambah Inputan: Tanpa tombol Digipos (cukup WA Pelanggan); Ambil Lokasi GPS otomatis isi Alamat Lengkap (Desa, Kecamatan, Kabupaten) + Deteksi ODP <= 250m.
  * - Blok Downline tampil bersih di Tambah Inputan (tersembunyi jika tidak dicentang) + No. HP/WA.
- * - Belum Visit: Masuk Radar WO otomatis H+0; Grup Offline & Laporan Input hanya muncul di H+0, hilang otomatis di H+1+.
- * - Kendala Lapangan: Tanpa tombol Grup Offline & tanpa tombol Done; Sudah PS di urutan paling belakang; Tanam Tiang jelas (Belum/Sudah Ditanam).
+ * - Belum Visit: Masuk Radar WO otomatis H+0; Grup Offline & Laporan Input hanya di H+0; mulai H+1+ hilang otomatis & muncul Cek Kolaborasi (Salin AOI) untuk BJR, PBG & WSB.
+ * - Kendala Lapangan: Tanpa tombol Grup Offline & tanpa tombol Done; Cek Kolaborasi (Salin AOI) aktif untuk semua 3 wilayah; Sudah PS di urutan paling belakang.
  * - Folder Sudah PS: Bersih khusus follow up pelanggan (WA QRIS/VA, Sudah Bayar, WA Ulasan, Edit).
  * - Kawal Bill 1-2 (Pascabayar): PS bulan ini tidak masuk Bill 1; Bill 1 (Prorata) = +1 bulan kalender; Bill 2 (Full) = +2 bulan kalender (tgl 4-20).
  * - Tab KPI, Gaji & Fee: Pusat pelacakan Komisi Downline (WA 2 tahap) & Fee Teknisi (TG "Jon, ..." 2 tahap).
- * - Laporan Sore: 2 Blok fleksibel + Multi-Lokasi GPS lengkap (Desa, Kecamatan, Kabupaten) + Auto-Save Draft.
+ * - Laporan Sore: 2 Blok fleksibel + Multi-Lokasi GPS lengkap (Desa, Kecamatan, Kabupaten) via Dual-Engine + Auto-Save Draft.
  */
 
 (function (global) {
@@ -781,48 +781,78 @@
     return { lat: coords.lat, lng: coords.lng, latStr, lngStr, link: finalLink };
   }
 
-  // Pembacaan GPS lengkap: Desa/Kelurahan, Kecamatan, Kabupaten (plus fallback display_name Jawa Tengah)
+  // Dual-Engine Reverse Geocode (BigDataCloud + Nominatim) untuk akurat membaca: Desa, Kecamatan, Kabupaten
+  function cleanAdminLabel(s) {
+    return String(s || '').replace(/^(?:Desa|Kelurahan|Kel\.|Kecamatan|Kec\.|Kabupaten|Kab\.)\s+/i, '').trim();
+  }
+
   async function reverseGeocodeArea(lat, lng) {
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&zoom=18&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
-      if (!res.ok) return '';
-      const json = await res.json();
-      const a = json.address || {};
-      let desa = a.village || a.suburb || a.hamlet || a.neighbourhood || '';
-      let kec = a.municipality || a.city_district || a.subdistrict || a.district || a.town || '';
-      let kab = (a.county || a.regency || a.city || '').replace(/^Kabupaten\s+/i, '');
+    let desa = '', kec = '', kab = '';
 
-      // Fallback dari display_name jika Kecamatan tidak masuk field standar Nominatim
-      if ((!kec || !desa) && json.display_name) {
-        const ignoreExact = /^(?:jawa tengah|jawa|indonesia|central java|java)$/i;
-        const rawParts = json.display_name
-          .split(',')
-          .map((s) => s.trim())
-          .filter((s) => s && !ignoreExact.test(s) && !/^\d{4,6}$/.test(s) && !/^(?:jalan|jl\.?|gang|gg\.?|rt\b|rw\b)/i.test(s));
+    const [bdcRes, nomRes] = await Promise.allSettled([
+      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=id`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&zoom=18&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null))
+    ]);
 
-        const kabIdx = kab
-          ? rawParts.findIndex((p) => p.replace(/^Kabupaten\s+/i, '').toLowerCase() === kab.toLowerCase())
-          : -1;
+    // 1. Parse BigDataCloud (sangat akurat untuk level Kecamatan & Desa di Indonesia)
+    if (bdcRes.status === 'fulfilled' && bdcRes.value) {
+      const bdc = bdcRes.value;
+      const admins = ((bdc.localityInfo && bdc.localityInfo.administrative) || [])
+        .slice()
+        .sort((a, b) => (a.adminLevel || a.order || 0) - (b.adminLevel || b.order || 0));
 
-        if (kabIdx > 0) {
-          const beforeKab = rawParts.slice(0, kabIdx);
-          if (!kec && beforeKab.length >= 1) {
-            const candKec = beforeKab[beforeKab.length - 1];
-            if (!desa || candKec.toLowerCase() !== desa.toLowerCase()) kec = candKec;
-          }
-          if (!desa && beforeKab.length >= 2) {
-            desa = beforeKab[beforeKab.length - 2];
-          }
-        }
-      }
-
-      const parts = [];
-      [desa, kec, kab].forEach((p) => {
-        const clean = String(p || '').replace(/^(?:Desa|Kelurahan|Kecamatan|Kec\.|Kabupaten|Kab\.)\s+/i, '').trim();
-        if (clean && !parts.some((x) => x.toLowerCase() === clean.toLowerCase())) parts.push(clean);
+      const belowProv = admins.filter((x) => {
+        const nm = cleanAdminLabel(x.name);
+        if (!nm) return false;
+        if (/^(?:indonesia|jawa|java|jawa tengah|central java|daerah istimewa yogyakarta)$/i.test(nm)) return false;
+        if ((x.adminLevel && x.adminLevel <= 4)) return false;
+        return true;
       });
-      return parts.join(', ');
-    } catch (_) { return ''; }
+
+      belowProv.forEach((x) => {
+        const rawName = String(x.name || '');
+        const desc = String(x.description || '').toLowerCase();
+        const nm = cleanAdminLabel(rawName);
+        if (/^kabupaten\b|^kota\b/i.test(rawName) || desc.includes('regency') || desc.includes('kabupaten')) {
+          if (!kab) kab = nm;
+        } else if (/^kecamatan\b/i.test(rawName) || desc.includes('district of') || desc.includes('kecamatan') || desc.includes('subdistrict')) {
+          if (!kec) kec = nm;
+        } else if (/^desa\b|^kelurahan\b/i.test(rawName) || desc.includes('village') || desc.includes('desa') || desc.includes('kelurahan')) {
+          if (!desa) desa = nm;
+        }
+      });
+
+      // Fallback berdasarkan urutan hierarki resmi setelah Provinsi: [Kabupaten, Kecamatan, Desa]
+      if (!kab && belowProv[0]) kab = cleanAdminLabel(belowProv[0].name);
+      if (!kec && belowProv[1]) {
+        const c = cleanAdminLabel(belowProv[1].name);
+        if (c.toLowerCase() !== kab.toLowerCase()) kec = c;
+      }
+      if (!desa && belowProv[2]) {
+        const c = cleanAdminLabel(belowProv[2].name);
+        if (c.toLowerCase() !== kec.toLowerCase() && c.toLowerCase() !== kab.toLowerCase()) desa = c;
+      }
+      if (!desa && bdc.locality) {
+        const loc = cleanAdminLabel(bdc.locality);
+        if (loc && loc.toLowerCase() !== kec.toLowerCase() && loc.toLowerCase() !== kab.toLowerCase()) desa = loc;
+      }
+    }
+
+    // 2. Lengkapi dari Nominatim jika ada bagian yang masih kosong
+    if (nomRes.status === 'fulfilled' && nomRes.value) {
+      const json = nomRes.value;
+      const a = json.address || {};
+      if (!desa) desa = cleanAdminLabel(a.village || a.suburb || a.hamlet || a.neighbourhood || '');
+      if (!kec) kec = cleanAdminLabel(a.municipality || a.city_district || a.subdistrict || a.district || a.town || '');
+      if (!kab) kab = cleanAdminLabel(a.county || a.regency || a.city || '');
+    }
+
+    const parts = [];
+    [desa, kec, kab].forEach((p) => {
+      const clean = cleanAdminLabel(p);
+      if (clean && !parts.some((x) => x.toLowerCase() === clean.toLowerCase())) parts.push(clean);
+    });
+    return parts.join(', ');
   }
 
   async function detectModalOdpsForCoords(lat, lng, latStr, lngStr, link) {
@@ -832,22 +862,31 @@
     $('#f-lng').value = lngStr;
     $('#f-coordsDisplay').value = `${latStr},${lngStr}`;
 
-    statusEl.textContent = 'Menghitung jarak menyusuri jalan/gang ke semua ODP sekitar...';
-    const found = await findNearbyOdpsByRoad(lat, lng, 250);
+    statusEl.textContent = 'Membaca alamat (Desa, Kecamatan, Kabupaten) & jarak ODP sekitar...';
+    const [areaTxt, found] = await Promise.all([
+      reverseGeocodeArea(lat, lng),
+      findNearbyOdpsByRoad(lat, lng, 250)
+    ]);
+
+    if (areaTxt && $('#f-alamat')) {
+      $('#f-alamat').value = areaTxt;
+    }
+
+    const addrNote = areaTxt ? `Alamat terisi: ${areaTxt}. ` : '';
     if (found.within.length) {
       state.modalOdpCandidates = found.within;
       const preferred = found.within.find((x) => x.odp.av === null || x.odp.av === undefined || x.odp.av === '' || Number(x.odp.av) > 0) || found.within[0];
       applySelectedOdpCandidate(preferred);
       $('#f-dist-warning').classList.add('hidden');
-      statusEl.textContent = `Terdeteksi ${found.within.length} ODP dalam jarak jalan ≤ 250 m. Klik salah satu untuk memilih.`;
+      statusEl.textContent = `${addrNote}Terdeteksi ${found.within.length} ODP dalam jarak jalan ≤ 250 m.`;
     } else {
       state.modalOdpCandidates = found.closestFallback;
       if (found.closestFallback.length) {
         applySelectedOdpCandidate(found.closestFallback[0]);
-        statusEl.textContent = `Tidak ada ODP ≤ 250 m. Menampilkan ${found.closestFallback.length} ODP terdekat.`;
+        statusEl.textContent = `${addrNote}Tidak ada ODP ≤ 250 m. Menampilkan ${found.closestFallback.length} ODP terdekat.`;
       } else {
         $('#f-odp-candidates').innerHTML = '';
-        statusEl.textContent = `Koordinat ${latStr}, ${lngStr} terbaca. Import file KML/XML ODP di Tab Atur.`;
+        statusEl.textContent = `${addrNote}Koordinat ${latStr}, ${lngStr} terbaca. Import file KML/XML ODP di Tab Atur.`;
       }
       $('#f-dist-warning').classList.remove('hidden');
     }
@@ -963,7 +1002,7 @@
     `).join('');
   }
 
-  /* ===== ORDER (PROSPEK & TAMBAH INPUTAN) ===== */
+  /* ===== ORDER (PROSPEK & TAMBAH INPUTAN — TANPA TOMBOL DIGIPOS) ===== */
   function renderOrderTab() {
     const q = ($('#order-search').value || '').toLowerCase().trim();
     const area = $('#order-filter-area').value;
@@ -989,7 +1028,6 @@
           <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''} ${o.odp ? formatAvBadge(o.odpAv) : ''}</div>
         </div>
         <div class="order-actions">
-          <button type="button" class="btn btn-xs btn-primary" data-act="open-digipos">↗ Buka Digipos</button>
           ${(o.lat && o.lng) ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="copy-coords" data-id="${o.id}">📋 Salin Koordinat</button>` : ''}
           <button type="button" class="btn btn-xs btn-wa" data-act="wa-pelanggan" data-id="${o.id}">💬 WA Pelanggan</button>
           <button type="button" class="btn btn-xs btn-soft-green" data-act="to-belum-visit" data-id="${o.id}">📡 Masuk Radar WO</button>
@@ -1202,7 +1240,7 @@
     $('#count-kendala').textContent = kdAll.filter((o) => o.kendalaType !== 'Mentok').length;
     $('#count-cancel').textContent = cnAll.filter((o) => !o.cancelDone).length;
 
-    // Belum Visit: Grup Offline & Laporan Input HANYA muncul di H+0, hilang otomatis di H+1+
+    // Belum Visit: H+0 = Grup Offline (BJR) & Laporan Input; H+1+ = hilang keduanya, muncul Cek Kolaborasi (Salin AOI) untuk BJR, PBG, WSB
     const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
     $('#list-belum-visit').innerHTML = bvList.length ? bvList.map((o) => {
       const age = calcDaysDiff(o.orderDate);
@@ -1223,6 +1261,7 @@
           <div class="order-actions">
             ${isH0 && isBjr ? `<button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>` : ''}
             ${isH0 ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="laporan-input-single" data-id="${o.id}">✈️ Laporan Input</button>` : ''}
+            ${!isH0 ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">🔍 Cek Kolaborasi</button>` : ''}
             ${isBjr ? `<button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>` : renderPushButtonsForOutsideBjr(o)}
             <button type="button" class="btn btn-xs btn-amber" data-act="to-kendala" data-id="${o.id}">⚠️ Kendala</button>
             <button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>
@@ -1233,7 +1272,7 @@
       `;
     }).join('') : '<div class="empty-state">Tidak ada WO Belum Visit.</div>';
 
-    // Kendala Lapangan: TANPA tombol Grup Offline, TANPA tombol Done, Sudah PS di paling akhir
+    // Kendala Lapangan: Cek Kolaborasi (Salin AOI) selalu ada untuk semua 3 wilayah selama aktif (bukan Mentok); tanpa Grup Offline & tanpa Done; Sudah PS paling akhir
     const kdList = kdAll.filter((o) => match(o) && (!kType || o.kendalaType === kType));
     $('#list-kendala').innerHTML = kdList.length ? kdList.map((o) => {
       const isBjr = isBanjarnegaraOrder(o);
@@ -1263,15 +1302,13 @@
           </div>
           <div class="order-actions">
             ${isMentok ? `<button type="button" class="btn btn-xs btn-wa" data-act="wa-mentok" data-id="${o.id}">💬 WA Info Mentok</button>` : ''}
+            ${!isMentok ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">🔍 Cek Kolaborasi</button>` : ''}
             ${!isMentok && isBjr ? `
               <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
               ${isTiang && !isPlanted ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tiang</button>` : ''}
               ${o.kendalaType === 'ODP Butuh Pasif' ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
             ` : ''}
-            ${!isMentok && !isBjr ? `
-              ${renderPushButtonsForOutsideBjr(o)}
-              ${isTiang && !isPlanted ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">👀 Cek Grup Kolaborasi</button>` : ''}
-            ` : ''}
+            ${!isMentok && !isBjr ? renderPushButtonsForOutsideBjr(o) : ''}
             ${isTiang ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="toggle-tiang-planted" data-id="${o.id}">${isPlanted ? '↩ Belum Ditanam' : '🗼 Sudah Ditanam'}</button>` : ''}
             ${!isMentok ? `<button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>` : ''}
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
@@ -1434,7 +1471,7 @@
       </article>
     `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
 
-    // Pelacakan Fee Teknisi (Sudah PS) — dipindah dari Folder Sudah PS ke sini
+    // Pelacakan Fee Teknisi (Sudah PS)
     const tekFilter = ($('#teknisi-filter-status') && $('#teknisi-filter-status').value) || '';
     const tekShown = psAll.filter((o) => tekFilter === 'unpaid' ? !o.teknisiFeePaid : (tekFilter === 'paid' ? o.teknisiFeePaid : true));
     $('#list-teknisi-fee').innerHTML = tekShown.length ? tekShown.map((o) => `
@@ -1942,11 +1979,12 @@
     $('#f-dist-warning').classList.add('hidden');
     $('#f-maps-status').textContent = o.odp
       ? `ODP tersimpan: ${o.odp}${o.odpDistance ? ` (${o.odpDistance} m)` : ''}`
-      : 'Menghitung jarak menyusuri jalan/gang (maks. 250 m) & menampilkan semua ODP + AVAI.';
+      : 'Otomatis mengisi Alamat (Desa, Kecamatan, Kabupaten) + mendeteksi ODP terdekat ≤ 250 m.';
 
+    // Bersih tanpa tombol Digipos di Form Order/Tambah Inputan
     const qa = $('#modal-quick-actions');
     if (st === 'prospek') qa.innerHTML = `<button type="button" class="btn btn-sm btn-wa" id="m-wa-prospek">💬 Follow Up WA</button>`;
-    else if (st === 'siap_digipos') qa.innerHTML = `<button type="button" class="btn btn-sm btn-navy" id="m-open-digipos">↗ Digipos</button><button type="button" class="btn btn-sm btn-wa" id="m-wa-pelanggan">💬 WA Pelanggan</button>`;
+    else if (st === 'siap_digipos') qa.innerHTML = `<button type="button" class="btn btn-sm btn-wa" id="m-wa-pelanggan">💬 WA Pelanggan</button>`;
     else qa.innerHTML = '';
 
     $('#order-modal').classList.add('open');
@@ -2131,7 +2169,6 @@
       if (!btn) return;
       const act = btn.getAttribute('data-act');
       const o = state.orders.find((x) => x.id === btn.getAttribute('data-id'));
-      if (act === 'open-digipos') { window.open(state.settings.links.digipos || OFFICIAL_LINKS.digipos, '_blank', 'noopener'); return; }
       if (!o) return;
 
       if (act === 'edit') openOrderModal(o);
@@ -2155,8 +2192,14 @@
         const tk = btn.getAttribute('data-target');
         sendTelegramWithCopy(state.settings.contacts[tk], buildPushRegionalMessage(o, tk), getContactName(tk));
       }
+      // Cek Kolaborasi: Salin Nomor AOI saja lalu buka Grup Kolaborasi (semua 3 wilayah)
       else if (act === 'cek-kolaborasi') {
-        openTelegramLinkOnly(state.settings.groups.kolaborasi, 'Link Grup Kolaborasi belum diisi di Tab Atur.');
+        const grp = (state.settings.groups.kolaborasi || '').trim();
+        const aoiStr = (o.aoi || '').trim();
+        if (aoiStr) copyText(aoiStr, grp ? `AOI disalin: ${aoiStr}. Membuka Grup Kolaborasi...` : `AOI disalin: ${aoiStr}. Link Grup Kolaborasi belum diisi di Tab Atur.`);
+        else if (!grp) { showToast('Nomor AOI & link Grup Kolaborasi belum diisi.'); return; }
+        else showToast('Nomor AOI kosong. Membuka Grup Kolaborasi...');
+        if (grp) openTelegramLinkOnly(grp);
       }
       else if (act === 'toggle-ps-paid') {
         pushUndoSnapshot(`Status Bayar PS (${o.nama})`);
@@ -2170,7 +2213,7 @@
       else if (act === 'to-belum-visit') {
         pushUndoSnapshot(`Masuk Radar WO (${o.nama})`);
         o.stage = 'belum_visit';
-        o.orderDate = todayISO(); // Selalu mulai dari H+0 saat masuk Radar WO
+        o.orderDate = todayISO();
         saveOrders(); refreshAll('Masuk Radar WO sebagai H+0 (+1 RE).', true);
       }
       else if (act === 'to-kendala') {
@@ -2243,7 +2286,6 @@
     });
 
     $('#modal-quick-actions').addEventListener('click', (e) => {
-      if (e.target.id === 'm-open-digipos') window.open(state.settings.links.digipos || OFFICIAL_LINKS.digipos, '_blank', 'noopener');
       if (e.target.id === 'm-wa-prospek') openWhatsApp($('#f-hp').value, `Halo ${$('#f-nama').value || ''}, izin follow up paket WiFi.`);
       if (e.target.id === 'm-wa-pelanggan') openWhatsApp($('#f-hp').value, `Halo ${$('#f-nama').value || ''}, data sedang diproses input.`);
     });
