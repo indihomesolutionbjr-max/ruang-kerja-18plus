@@ -1,16 +1,17 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.0 FINAL
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.1 FINAL
  * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Undo 15 langkah.
  * - Checklist Harian 4 poin (tanpa Update Google Bisnis).
  * - Zoom Pagi: Otomatis tampilkan Laporan Sore terakhir/kemarin + WO Belum Visit & Kendala Aktif.
  * - Paket otomatis sesuai Wilayah: Banjarnegara/Purbalingga (25 paket) & Wonosobo (21 paket).
  * - Form Prospek & Tambah Inputan: Tombol Ambil Lokasi (GPS) + Deteksi ODP <= 250m.
  * - Blok Downline tampil bersih di Tambah Inputan (tersembunyi jika tidak dicentang) + No. HP/WA.
- * - Pesan 2 Tahap untuk Downline (WA) & Teknisi (Telegram "Jon, ..."): Minta Rekening -> Kirim Bukti + Terima Kasih.
- * - Pesan Grup Offline & Teknisi menyertakan Harga Bulanan (net PPN) & Biaya Pasang Baru; tanpa H+ / tanpa "belum visit".
+ * - Belum Visit: Masuk Radar WO otomatis H+0; Grup Offline & Laporan Input hanya muncul di H+0, hilang otomatis di H+1+.
  * - Kendala Lapangan: Tanpa tombol Grup Offline & tanpa tombol Done; Sudah PS di urutan paling belakang; Tanam Tiang jelas (Belum/Sudah Ditanam).
- * - Laporan Sore: 2 Blok fleksibel (OT/D2D Multi-Lokasi GPS + Homepass otomatis, & TMW/CFD/Open Table) + Auto-Save Draft.
- * - Jabatan Kontak sesuai struktur + Nama/Username TL PBG, TL WSB (siap ganti Mas Muslih), & Organik 2 (Mas Ni'am) bisa diedit di Tab Atur.
+ * - Folder Sudah PS: Bersih khusus follow up pelanggan (WA QRIS/VA, Sudah Bayar, WA Ulasan, Edit).
+ * - Kawal Bill 1-2 (Pascabayar): PS bulan ini tidak masuk Bill 1; Bill 1 (Prorata) = +1 bulan kalender; Bill 2 (Full) = +2 bulan kalender (tgl 4-20).
+ * - Tab KPI, Gaji & Fee: Pusat pelacakan Komisi Downline (WA 2 tahap) & Fee Teknisi (TG "Jon, ..." 2 tahap).
+ * - Laporan Sore: 2 Blok fleksibel + Multi-Lokasi GPS lengkap (Desa, Kecamatan, Kabupaten) + Auto-Save Draft.
  */
 
 (function (global) {
@@ -164,7 +165,6 @@
     return { monthly, install, dlFee };
   }
 
-  // Checklist Harian 4 Poin (Update Google Bisnis dihapus)
   const DAILY_CHECKLIST_ITEMS = [
     { id: 'zoom', label: 'Briefing & Absen Zoom' },
     { id: 'status_wa', label: 'Update Status WA' },
@@ -265,14 +265,14 @@
     return Math.max(0, Math.floor((today - new Date(p[0], p[1] - 1, p[2])) / 86400000));
   }
 
-  function calcMonthsSince(isoDate) {
-    if (!isoDate) return 0;
-    const p = isoDate.split('-').map(Number);
+  // Sistem Pascabayar IndiHome: selisih bulan kalender dari bulan PS
+  // 0 = bulan PS (belum ada tagihan bulanan), 1 = Bill 1 (Prorata), 2 = Bill 2 (Full)
+  function calcBillNumber(psIso) {
+    if (!psIso) return 0;
+    const p = psIso.split('-').map(Number);
     if (p.length !== 3) return 0;
     const now = new Date();
-    let m = (now.getFullYear() - p[0]) * 12 + (now.getMonth() - (p[1] - 1));
-    if (now.getDate() < p[2]) m -= 1;
-    return Math.max(0, m);
+    return (now.getFullYear() - p[0]) * 12 + (now.getMonth() - (p[1] - 1));
   }
 
   function normalizePhone(raw) {
@@ -781,18 +781,44 @@
     return { lat: coords.lat, lng: coords.lng, latStr, lngStr, link: finalLink };
   }
 
-  // Format lengkap: Desa/Kelurahan, Kecamatan, Kabupaten
+  // Pembacaan GPS lengkap: Desa/Kelurahan, Kecamatan, Kabupaten (plus fallback display_name Jawa Tengah)
   async function reverseGeocodeArea(lat, lng) {
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&zoom=18&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
       if (!res.ok) return '';
-      const a = (await res.json()).address || {};
-      const desa = a.village || a.suburb || a.hamlet || a.neighbourhood || '';
-      const kec = a.municipality || a.city_district || a.district || a.town || '';
-      const kab = (a.county || a.regency || a.city || '').replace(/^Kabupaten\s+/i, '');
+      const json = await res.json();
+      const a = json.address || {};
+      let desa = a.village || a.suburb || a.hamlet || a.neighbourhood || '';
+      let kec = a.municipality || a.city_district || a.subdistrict || a.district || a.town || '';
+      let kab = (a.county || a.regency || a.city || '').replace(/^Kabupaten\s+/i, '');
+
+      // Fallback dari display_name jika Kecamatan tidak masuk field standar Nominatim
+      if ((!kec || !desa) && json.display_name) {
+        const ignoreExact = /^(?:jawa tengah|jawa|indonesia|central java|java)$/i;
+        const rawParts = json.display_name
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => s && !ignoreExact.test(s) && !/^\d{4,6}$/.test(s) && !/^(?:jalan|jl\.?|gang|gg\.?|rt\b|rw\b)/i.test(s));
+
+        const kabIdx = kab
+          ? rawParts.findIndex((p) => p.replace(/^Kabupaten\s+/i, '').toLowerCase() === kab.toLowerCase())
+          : -1;
+
+        if (kabIdx > 0) {
+          const beforeKab = rawParts.slice(0, kabIdx);
+          if (!kec && beforeKab.length >= 1) {
+            const candKec = beforeKab[beforeKab.length - 1];
+            if (!desa || candKec.toLowerCase() !== desa.toLowerCase()) kec = candKec;
+          }
+          if (!desa && beforeKab.length >= 2) {
+            desa = beforeKab[beforeKab.length - 2];
+          }
+        }
+      }
+
       const parts = [];
       [desa, kec, kab].forEach((p) => {
-        const clean = String(p || '').trim();
+        const clean = String(p || '').replace(/^(?:Desa|Kelurahan|Kecamatan|Kec\.|Kabupaten|Kab\.)\s+/i, '').trim();
         if (clean && !parts.some((x) => x.toLowerCase() === clean.toLowerCase())) parts.push(clean);
       });
       return parts.join(', ');
@@ -878,13 +904,12 @@
     $('#checklist-progress-bar').style.width = `${Math.round((done / DAILY_CHECKLIST_ITEMS.length) * 100)}%`;
   }
 
-  /* ===== ZOOM PAGI (TERMASUK LAPORAN KEGIATAN KEMARIN / TERAKHIR) ===== */
+  /* ===== ZOOM PAGI ===== */
   function buildZoomScript() {
     const bv = state.orders.filter((o) => o.stage === 'belum_visit');
     const kd = state.orders.filter(isActiveKendalaForZoom);
     const lines = [`BRIEFING ZOOM PAGI — ${formatLongToday()}`, ''];
 
-    // Ringkasan Laporan Sore terakhir / kemarin
     const today = todayISO();
     const lastRep = (state.reports || []).find((r) => r.date && r.date < today) || (state.reports || [])[0];
     lines.push('LAPORAN KEGIATAN KEMARIN / TERAKHIR:');
@@ -1019,7 +1044,6 @@
     return lines.join('\n');
   }
 
-  // Grup Offline simpel: "Moban kawal WO:", TANPA H+, TANPA "belum visit", + Harga net PPN & Pasang Baru
   function buildGrupOfflineMessage(o) {
     const meta = lookupPackageMeta(o);
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
@@ -1110,7 +1134,13 @@
     return `Terima kasih banyak ${o.nama} atas pembayarannya, semoga WiFi-nya lancar dan bermanfaat ya.\n\nBoleh minta tolong simpan nomor WA saya ini ya, nanti kalau ada kendala atau butuh bantuan bisa langsung hubungi saya. Jika berkenan, boleh juga bantu kasih ulasan bintang 5 di Google Maps "Pasang WiFi IndiHome - Mas Rudi". Dan kalau nanti ada saudara, teman, atau tetangga yang mau pasang WiFi, bisa kabari saya ya. Terima kasih!`;
   }
 
-  // Pesan 2 Tahap Downline (WA)
+  function buildBillReminderWaMessage(o, billNum) {
+    if (billNum === 1) {
+      return `Halo ${o.nama}, izin mengingatkan untuk tagihan pertama (Bill 1 — dihitung prorata sesuai tanggal aktif pemasangan kemarin) sudah muncul mulai tanggal 4 ya. Mohon dibayarkan sebelum batas maksimal tanggal 20 agar WiFi tetap lancar tanpa isolir. Terima kasih!`;
+    }
+    return `Halo ${o.nama}, izin mengingatkan untuk tagihan WiFi bulan ini (Bill 2 — tagihan full ${formatRupiah(o.harga)}) sudah muncul mulai tanggal 4 ya. Mohon dibayarkan sebelum batas maksimal tanggal 20 agar WiFi tetap lancar. Terima kasih!`;
+  }
+
   function buildDownlineWaMessage(o) {
     const dlName = (o.downlineName || '').trim() || 'Kak';
     const sapaan = dlName.toLowerCase().startsWith('kak ') ? dlName : `Kak ${dlName}`;
@@ -1121,7 +1151,6 @@
     return `Halo ${sapaan}, untuk pemasangan atas nama ${o.nama} sudah PS ya.\nPaket yang diambil: ${o.paket || '-'}\nKomisi/fee yang didapat: ${formatRupiah(meta.dlFee)}\nBoleh minta nomor rekeningnya ya Kak untuk pengiriman fee-nya. Terima kasih!`;
   }
 
-  // Pesan 2 Tahap Teknisi saat Sudah PS (Telegram "Jon, ...")
   function buildTeknisiPsTelegramMessage(o) {
     if (o.teknisiFeePaid) {
       return `Jon, sudah saya transfer ya, silakan dicek. Makasih banyak kerja samanya. Kalau ada info lagi langsung kabarin aja ya Jon!`;
@@ -1173,15 +1202,17 @@
     $('#count-kendala').textContent = kdAll.filter((o) => o.kendalaType !== 'Mentok').length;
     $('#count-cancel').textContent = cnAll.filter((o) => !o.cancelDone).length;
 
+    // Belum Visit: Grup Offline & Laporan Input HANYA muncul di H+0, hilang otomatis di H+1+
     const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
     $('#list-belum-visit').innerHTML = bvList.length ? bvList.map((o) => {
       const age = calcDaysDiff(o.orderDate);
+      const isH0 = age === 0;
       const isBjr = isBanjarnegaraOrder(o);
       return `
         <article class="order-card ${age >= 3 ? 'urgent' : (age >= 1 ? 'warn' : 'info')}">
           <div class="order-top">
             <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Input: <strong>${formatDateID(o.orderDate)}</strong> • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)} ${!isBjr ? '<span class="badge badge-purple">Push Only</span>' : ''}</div></div>
-            <span class="badge ${age >= 3 ? 'badge-red' : 'badge-amber'}">H+${age}</span>
+            <span class="badge ${age >= 3 ? 'badge-red' : (isH0 ? 'badge-blue' : 'badge-amber')}">H+${age}</span>
           </div>
           <div class="order-meta">
             <div>📦 ${escHtml(o.paket || '-')} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
@@ -1190,10 +1221,9 @@
             <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
           </div>
           <div class="order-actions">
-            ${isBjr ? `
-              <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
-              <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
-            ` : renderPushButtonsForOutsideBjr(o)}
+            ${isH0 && isBjr ? `<button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>` : ''}
+            ${isH0 ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="laporan-input-single" data-id="${o.id}">✈️ Laporan Input</button>` : ''}
+            ${isBjr ? `<button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>` : renderPushButtonsForOutsideBjr(o)}
             <button type="button" class="btn btn-xs btn-amber" data-act="to-kendala" data-id="${o.id}">⚠️ Kendala</button>
             <button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
@@ -1277,16 +1307,16 @@
     }).join('') : '<div class="empty-state">Arsip Cancel AO kosong.</div>';
   }
 
-  /* ===== KAWAL: SUDAH PS, BILL 1-2, KPI & GAJI, CTB (2 FOLDER) ===== */
+  /* ===== KAWAL: SUDAH PS (KHUSUS PELANGGAN), BILL 1-2 (PASCABAYAR), KPI/GAJI/FEE, CTB ===== */
   function renderKawalTab() {
     const psAll = state.orders.filter((o) => o.stage === 'ps').sort((a, b) => (b.psDate || b.orderDate || '').localeCompare(a.psDate || a.orderDate || ''));
     const ctbAll = state.orders.filter((o) => o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId));
 
-    // 1. Folder Sudah PS (+ Pintasan Telegram Teknisi & WA Downline 2 Tahap)
+    // 1. Folder Sudah PS — BERSIH KHUSUS FOLLOW UP PELANGGAN SAJA
     $('#count-sudah-ps').textContent = psAll.length;
     const psQ = ($('#ps-search').value || '').toLowerCase().trim();
     const psArea = $('#ps-filter-area').value;
-    const psFiltered = psAll.filter((o) => (!psArea || o.area === psArea) && (!psQ || `${o.nama} ${o.paket} ${o.alamat} ${o.teknisiName || ''}`.toLowerCase().includes(psQ)));
+    const psFiltered = psAll.filter((o) => (!psArea || o.area === psArea) && (!psQ || `${o.nama} ${o.paket} ${o.alamat}`.toLowerCase().includes(psQ)));
 
     $('#list-sudah-ps').innerHTML = psFiltered.length ? psFiltered.map((o) => `
       <article class="order-card ${o.psPaid ? 'ok' : 'info'}">
@@ -1297,24 +1327,22 @@
         <div class="order-meta">
           <div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div>
           ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
-          ${o.teknisiName ? `<div>🔧 Teknisi: <strong>${escHtml(o.teknisiName)}</strong> ${o.teknisiFeePaid ? '<span class="badge badge-green">Fee Teknisi Paid</span>' : ''}</div>` : ''}
-          ${o.isDownline ? `<div>🤝 Downline: <strong>${escHtml(o.downlineName || '-')}</strong> ${o.downlinePaid ? '<span class="badge badge-green">Fee DL Paid</span>' : '<span class="badge badge-amber">Fee DL Belum Bayar</span>'}</div>` : ''}
         </div>
         <div class="order-actions">
           <button type="button" class="btn btn-xs btn-wa" data-act="wa-ps-pay" data-id="${o.id}">💳 1. WA QRIS / VA</button>
           <button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-ps-paid" data-id="${o.id}">${o.psPaid ? '↩ Belum Bayar' : '✅ Sudah Bayar'}</button>
           <button type="button" class="btn btn-xs btn-soft-blue" data-act="wa-ps-thanks" data-id="${o.id}">⭐ 2. WA Ulasan</button>
-          <button type="button" class="btn btn-xs btn-tg" data-act="tg-teknisi-ps" data-id="${o.id}">${o.teknisiFeePaid ? '✈️ TG Teknisi (Bukti TF)' : '✈️ TG Teknisi (Minta Rek)'}</button>
-          <button type="button" class="btn btn-xs" data-act="toggle-teknisi-paid" data-id="${o.id}">${o.teknisiFeePaid ? '↩ Fee Teknisi' : '💸 Fee Teknisi Paid'}</button>
-          ${o.isDownline ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="wa-downline" data-id="${o.id}">${o.downlinePaid ? '💬 WA DL (Bukti TF)' : '💬 WA DL (Minta Rek)'}</button>` : ''}
           <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
         </div>
       </article>
     `).join('') : '<div class="empty-state">Belum ada data di folder Sudah PS.</div>';
 
-    // 2. Kawal Bill 1-2
+    // 2. Kawal Bill 1-2 (Pascabayar: PS bulan ini TIDAK masuk; Bill 1 = +1 bulan kalender, Bill 2 = +2 bulan kalender)
     const area = $('#bill-filter-area').value;
-    const bill12 = psAll.filter((o) => calcMonthsSince(o.psDate || o.orderDate) < 2);
+    const bill12 = psAll.filter((o) => {
+      const b = calcBillNumber(o.psDate || o.orderDate);
+      return b === 1 || b === 2;
+    });
     $('#bill-count-rawan').textContent = bill12.length;
     $('#bill-count-ps').textContent = psAll.length;
     $('#count-ps-all').textContent = bill12.length;
@@ -1322,23 +1350,27 @@
 
     const shown = bill12.filter((o) => !area || o.area === area);
     $('#list-kawal-bill').innerHTML = shown.length ? shown.map((o) => {
-      const b = calcMonthsSince(o.psDate || o.orderDate) + 1;
+      const b = calcBillNumber(o.psDate || o.orderDate);
+      const billLabel = b === 1 ? 'Bill 1 (Prorata)' : 'Bill 2 (Full)';
       return `
         <article class="order-card urgent">
           <div class="order-top">
-            <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">PS: ${formatDateID(o.psDate || o.orderDate)} • ${escHtml(o.area)}</div></div>
-            <span class="badge badge-red">Bill ${b}</span>
+            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">PS: ${formatDateID(o.psDate || o.orderDate)} • ${escHtml(o.area)}</div></div>
+            <span class="badge ${b === 1 ? 'badge-amber' : 'badge-red'}">${billLabel}</span>
           </div>
-          <div class="order-meta"><div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div></div>
+          <div class="order-meta">
+            <div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div>
+            <div class="text-muted">📅 Tagihan muncul mulai tgl 4 • Batas bayar maks. tgl 20</div>
+          </div>
           <div class="order-actions">
             <button type="button" class="btn btn-xs btn-wa" data-act="remind-bill" data-id="${o.id}">💬 Ingatkan Bayar WA</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
           </div>
         </article>
       `;
-    }).join('') : '<div class="empty-state">Tidak ada data Bill 1–2.</div>';
+    }).join('') : '<div class="empty-state">Belum ada pelanggan di periode Bill 1–2 bulan ini (PS bulan ini baru bayar biaya pasang).</div>';
 
-    // 3. KPI Bulanan, Gaji & Downline
+    // 3. KPI Bulanan, Gaji, Downline & Fee Teknisi
     const mp = $('#gaji-month-picker');
     if (!mp.value) mp.value = currentYM();
     const sel = mp.value;
@@ -1401,6 +1433,26 @@
         </div>
       </article>
     `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
+
+    // Pelacakan Fee Teknisi (Sudah PS) — dipindah dari Folder Sudah PS ke sini
+    const tekFilter = ($('#teknisi-filter-status') && $('#teknisi-filter-status').value) || '';
+    const tekShown = psAll.filter((o) => tekFilter === 'unpaid' ? !o.teknisiFeePaid : (tekFilter === 'paid' ? o.teknisiFeePaid : true));
+    $('#list-teknisi-fee').innerHTML = tekShown.length ? tekShown.map((o) => `
+      <article class="order-card ${o.teknisiFeePaid ? 'ok' : 'info'}">
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Teknisi: <strong>${escHtml(o.teknisiName || 'Belum diisi')}</strong> • PS: ${formatDateID(o.psDate || o.orderDate)} • ${escHtml(o.area)}</div></div>
+          <span class="badge ${o.teknisiFeePaid ? 'badge-green' : 'badge-amber'}">${o.teknisiFeePaid ? 'Sudah Dibayar' : 'Belum Dibayar'}</span>
+        </div>
+        <div class="order-meta">
+          <div>📦 ${escHtml(o.paket || '-')}</div>
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-tg" data-act="tg-teknisi-ps" data-id="${o.id}">${o.teknisiFeePaid ? '✈️ TG Bukti TF & Terima Kasih' : '✈️ TG Minta Rekening'}</button>
+          <button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-teknisi-paid" data-id="${o.id}">${o.teknisiFeePaid ? '↩ Belum Dibayar' : '✅ Sudah Dibayar'}</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
+      </article>
+    `).join('') : '<div class="empty-state">Belum ada data PS untuk fee teknisi.</div>';
 
     // 4. CTB — DIPISAH 2 FOLDER (BANJARNEGARA vs PURBALINGGA & WONOSOBO) — HANYA NO. INTERNET LAMA
     const now = new Date();
@@ -1877,7 +1929,6 @@
     $('#f-alamat').required = !isProspek;
     $('#wrap-aoi-order').classList.toggle('hidden', isProspek);
 
-    // Blok Downline: tampil di Tambah Inputan & Radar/PS, detailnya tersembunyi jika belum dicentang
     $('#box-downline-fields').classList.toggle('hidden', isProspek);
     $('#wrap-downline-details').classList.toggle('hidden', !$('#f-isDownline').checked);
 
@@ -2014,21 +2065,23 @@
     $('#bill-filter-area').addEventListener('change', renderKawalTab);
     $('#gaji-month-picker').addEventListener('change', renderKawalTab);
     $('#downline-filter-status').addEventListener('change', renderKawalTab);
+    if ($('#teknisi-filter-status')) $('#teknisi-filter-status').addEventListener('change', renderKawalTab);
 
     $('#btn-send-kpi-martian').addEventListener('click', () => {
       const ym = $('#gaji-month-picker').value || currentYM();
       sendTelegramWithCopy(state.settings.contacts.martian, buildMartianKpiMessage(ym), 'Martian');
     });
 
+    // Tombol Massal H+0 di Radar WO
     $('#btn-radar-grup-offline').addEventListener('click', () => {
-      const bvBjr = state.orders.filter((o) => o.stage === 'belum_visit' && isBanjarnegaraOrder(o));
-      const txt = bvBjr.length ? bvBjr.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Moban kawal WO Banjarnegara.';
-      sendTelegramWithCopy(state.settings.groups.offline, txt, 'Grup Offline');
+      const bvH0Bjr = state.orders.filter((o) => o.stage === 'belum_visit' && isBanjarnegaraOrder(o) && calcDaysDiff(o.orderDate) === 0);
+      if (!bvH0Bjr.length) { showToast('Tidak ada WO H+0 Banjarnegara untuk dikirim ke Grup Offline.'); return; }
+      sendTelegramWithCopy(state.settings.groups.offline, bvH0Bjr.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n'), 'Grup Offline');
     });
     $('#btn-radar-laporan-input').addEventListener('click', () => {
-      const bv = state.orders.filter((o) => o.stage === 'belum_visit');
-      const txt = bv.length ? buildLaporanInputMessage(bv) : 'Laporan Input';
-      sendTelegramWithCopy(state.settings.groups.laporanInputTg, txt, 'Laporan Input');
+      const bvH0 = state.orders.filter((o) => o.stage === 'belum_visit' && calcDaysDiff(o.orderDate) === 0);
+      if (!bvH0.length) { showToast('Tidak ada WO H+0 untuk Laporan Input hari ini.'); return; }
+      sendTelegramWithCopy(state.settings.groups.laporanInputTg, buildLaporanInputMessage(bvH0), 'Laporan Input');
     });
     $('#btn-radar-grup-tiang').addEventListener('click', () => {
       const tiang = state.orders.filter((o) => o.stage === 'kendala' && isBanjarnegaraOrder(o) && o.kendalaType === 'Tanam Tiang' && !o.tiangPlanted);
@@ -2096,7 +2149,7 @@
       else if (act === 'toggle-teknisi-paid') {
         pushUndoSnapshot(`Status Fee Teknisi (${o.nama})`);
         o.teknisiFeePaid = !o.teknisiFeePaid; saveOrders();
-        refreshAll(o.teknisiFeePaid ? 'Fee Teknisi ditandai Paid. Tombol TG siap kirim pesan bukti TF.' : 'Status fee teknisi dikembalikan.', true);
+        refreshAll(o.teknisiFeePaid ? 'Fee Teknisi ditandai Sudah Dibayar. Tombol TG siap kirim pesan bukti TF.' : 'Status fee teknisi dikembalikan.', true);
       }
       else if (act === 'push-wo') {
         const tk = btn.getAttribute('data-target');
@@ -2116,7 +2169,9 @@
       }
       else if (act === 'to-belum-visit') {
         pushUndoSnapshot(`Masuk Radar WO (${o.nama})`);
-        o.stage = 'belum_visit'; saveOrders(); refreshAll('Masuk Radar WO (+1 RE).', true);
+        o.stage = 'belum_visit';
+        o.orderDate = todayISO(); // Selalu mulai dari H+0 saat masuk Radar WO
+        saveOrders(); refreshAll('Masuk Radar WO sebagai H+0 (+1 RE).', true);
       }
       else if (act === 'to-kendala') {
         pushUndoSnapshot(`Tandai Kendala (${o.nama})`);
@@ -2143,6 +2198,7 @@
         refreshAll('Ditandai Sudah PS! Masuk folder Sudah PS & KPI bulan ini.', true);
       }
       else if (act === 'kawal-offline') sendTelegramWithCopy(state.settings.groups.offline, buildGrupOfflineMessage(o), 'Grup Offline');
+      else if (act === 'laporan-input-single') sendTelegramWithCopy(state.settings.groups.laporanInputTg, buildLaporanInputMessage([o]), 'Laporan Input');
       else if (act === 'japri-teknisi-tg') sendTelegramWithCopy('', buildTeknisiMessage(o), 'Pilih Teknisi');
       else if (act === 'tg-tiang') sendTelegramWithCopy(state.settings.groups.tanamTiang, buildTanamTiangMessage(o), 'Grup Tanam Tiang');
       else if (act === 'tg-pasif-farid') sendTelegramWithCopy(state.settings.contacts.farid, buildButuhPasifMessage(o), getContactName('farid'));
@@ -2154,12 +2210,13 @@
         const k = act === 'cancel-meylin' ? 'meylin' : 'eka';
         const nama = getContactName(k);
         sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama}, bantu cancel:\nNama: ${o.nama}\nAOI: ${o.aoi || '-'}${o.workfallDone ? '\nKet: Sudah workfall' : ''}`, nama);
-      } else if (act === 'remind-bill') openWhatsApp(o.hp, `Halo ${o.nama}, izin mengingatkan tagihan WiFi bulan ini (${formatRupiah(o.harga)}) agar tetap lancar.`);
-      else if (act === 'mark-ctb-sent') {
+      } else if (act === 'remind-bill') {
+        const bNum = calcBillNumber(o.psDate || o.orderDate);
+        openWhatsApp(o.hp, buildBillReminderWaMessage(o, bNum));
+      } else if (act === 'mark-ctb-sent') {
         pushUndoSnapshot(`Status CTB (${o.oldInternetId || o.nama})`);
         o.ctbStatus = o.ctbStatus === 'Sudah Dikirim' ? 'Terkumpul' : 'Sudah Dikirim'; saveOrders(); refreshAll('Status CTB diperbarui.', true);
-      }
-      else if (act === 'toggle-dl-paid') {
+      } else if (act === 'toggle-dl-paid') {
         pushUndoSnapshot(`Status Downline (${o.nama})`);
         o.downlinePaid = !o.downlinePaid; saveOrders();
         refreshAll(o.downlinePaid ? 'Komisi downline ditandai Sudah Dibayar. Tombol WA siap kirim pesan bukti TF.' : 'Status komisi downline dikembalikan.', true);
@@ -2210,7 +2267,6 @@
       await detectModalOdpsForCoords(res.lat, res.lng, res.latStr, res.lngStr, res.link);
     });
 
-    // Tombol Ambil Lokasi (GPS) langsung di Form Prospek & Tambah Inputan
     $('#btn-modal-gps').addEventListener('click', () => {
       const statusEl = $('#f-maps-status');
       if (!navigator.geolocation) { statusEl.textContent = 'Browser tidak mendukung GPS.'; return; }
@@ -2313,7 +2369,7 @@
     $('#btn-add-wilayah').addEventListener('click', () => { addLocationCard(); updateLaporanPreview(); saveReportDraft(); });
     $('#btn-add-kompetitor').addEventListener('click', () => { addKompetitorRow('', ''); updateLaporanPreview(); saveReportDraft(); });
 
-    // GPS khusus Blok TMW / CFD / Open Table
+    // GPS khusus Blok TMW / CFD / Open Table (Desa, Kecamatan, Kabupaten)
     $('#btn-lap-tmw-gps').addEventListener('click', () => {
       const st = $('#lap-tmw-gps-status');
       if (!navigator.geolocation) { st.textContent = 'Browser tidak mendukung GPS.'; return; }
@@ -2321,9 +2377,14 @@
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
         $('#lap-tmw-maps').value = `https://maps.google.com/?q=${lat},${lng}`;
+        st.textContent = `GPS acara terbaca (${lat}, ${lng}). Mencari Desa, Kecamatan, Kabupaten...`;
         const areaTxt = await reverseGeocodeArea(lat, lng);
-        if (areaTxt && !$('#lap-tmw-lokasi').value.trim()) $('#lap-tmw-lokasi').value = areaTxt;
-        st.textContent = `GPS acara terbaca (${lat}, ${lng}).`;
+        if (areaTxt) {
+          if (!$('#lap-tmw-lokasi').value.trim()) $('#lap-tmw-lokasi').value = areaTxt;
+          st.textContent = `Wilayah terbaca: ${areaTxt}`;
+        } else {
+          st.textContent = `GPS acara terbaca (${lat}, ${lng}).`;
+        }
         updateLaporanPreview(); saveReportDraft();
       }, () => { st.textContent = 'GPS gagal/ditolak. Tempel link Maps manual.'; });
     });
@@ -2334,7 +2395,7 @@
       $('#lap-tmw-maps').value = res.link;
       const areaTxt = await reverseGeocodeArea(res.latStr, res.lngStr);
       if (areaTxt && !$('#lap-tmw-lokasi').value.trim()) $('#lap-tmw-lokasi').value = areaTxt;
-      $('#lap-tmw-gps-status').textContent = `Titik acara terbaca (${res.latStr}, ${res.lngStr}).`;
+      $('#lap-tmw-gps-status').textContent = areaTxt ? `Wilayah terbaca: ${areaTxt}` : `Titik acara terbaca (${res.latStr}, ${res.lngStr}).`;
       updateLaporanPreview(); saveReportDraft();
     });
 
