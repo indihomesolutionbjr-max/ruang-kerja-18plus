@@ -1,14 +1,16 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v7.0 FINAL
- * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Penyimpanan Permanen Lintas Bulan/Tahun.
- * - Tombol Undo (hingga 15 langkah) di header & toast.
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.0 FINAL
+ * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Undo 15 langkah.
+ * - Checklist Harian 4 poin (tanpa Update Google Bisnis).
+ * - Zoom Pagi: Otomatis tampilkan Laporan Sore terakhir/kemarin + WO Belum Visit & Kendala Aktif.
  * - Paket otomatis sesuai Wilayah: Banjarnegara/Purbalingga (25 paket) & Wonosobo (21 paket).
- * - Aturan Radar WO per Wilayah:
- *   • Banjarnegara: Full akses (Japri Teknisi, Grup Offline, Grup Tiang, Mas Farid Workfall/Pasif, Mbak Meylin/Eka).
- *   • Purbalingga & Wonosobo: Mode dorong saja (Push TL Wilayah, Mbak Sulis, Mas Ni'am, Mas Zaki + Cek Grup Kolaborasi tanpa salin teks + Cancel Mbak Meylin/Eka).
- * - Nama & Username TL Purbalingga / Wonosobo bisa diedit di Tab Atur (tombol & sapaan "Moban [Nama]" otomatis ikut berubah).
- * - KPI Bulanan 100% + Kirim Rekap Data Langsung ke Martian (@martianeks) tanpa sapaan + Wajib Lokasi TMW/CFD.
- * - CTB dipisah 2 Folder (Banjarnegara ke Rin vs Purbalingga/Wonosobo) — hanya Nomor Internet Lama tanpa nama.
+ * - Form Prospek & Tambah Inputan: Tombol Ambil Lokasi (GPS) + Deteksi ODP <= 250m.
+ * - Blok Downline tampil bersih di Tambah Inputan (tersembunyi jika tidak dicentang) + No. HP/WA.
+ * - Pesan 2 Tahap untuk Downline (WA) & Teknisi (Telegram "Jon, ..."): Minta Rekening -> Kirim Bukti + Terima Kasih.
+ * - Pesan Grup Offline & Teknisi menyertakan Harga Bulanan (net PPN) & Biaya Pasang Baru; tanpa H+ / tanpa "belum visit".
+ * - Kendala Lapangan: Tanpa tombol Grup Offline & tanpa tombol Done; Sudah PS di urutan paling belakang; Tanam Tiang jelas (Belum/Sudah Ditanam).
+ * - Laporan Sore: 2 Blok fleksibel (OT/D2D Multi-Lokasi GPS + Homepass otomatis, & TMW/CFD/Open Table) + Auto-Save Draft.
+ * - Jabatan Kontak sesuai struktur + Nama/Username TL PBG, TL WSB (siap ganti Mas Muslih), & Organik 2 (Mas Ni'am) bisa diedit di Tab Atur.
  */
 
 (function (global) {
@@ -33,6 +35,7 @@
     settings: 'rk18_settings_v2',
     checklist: 'rk18_checklist_v2',
     reports: 'rk18_reports_v2',
+    reportDraft: 'rk18_report_draft_v1',
     briefings: 'rk18_briefing_dates_v1',
     theme: 'rk18_theme_mode_v1',
     pinUnlocked: 'rk18_pin_unlocked_v1',
@@ -112,7 +115,7 @@
     ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 590250, 55500, 523136, 125000]
   ];
 
-  // 21 Paket Resmi Area Wonosobo (Brosur 1P + One Dynamic + Promo 171)
+  // 21 Paket Resmi Area Wonosobo
   const RAW_PACKAGES_WONOSOBO = [
     ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
     ["Internet 20 Mbps (EZnet)", "20 Mbps", 207300, 99000, 91214, 30000],
@@ -152,10 +155,19 @@
     return area === 'Wonosobo' ? PACKAGES_BY_AREA.wonosobo : PACKAGES_BY_AREA.bjrPbg;
   }
 
+  function lookupPackageMeta(o) {
+    const list = getPackagesForArea(o && o.area);
+    const found = list.find((p) => p.name === (o && o.paket));
+    const monthly = (o && Number(o.harga)) || (found ? found.monthlyPrice : 0);
+    const install = (o && Number(o.installFee)) || (found ? found.installFee : 55500);
+    const dlFee = (o && Number(o.commissionDownline)) || (found ? found.feeDownline : 0);
+    return { monthly, install, dlFee };
+  }
+
+  // Checklist Harian 4 Poin (Update Google Bisnis dihapus)
   const DAILY_CHECKLIST_ITEMS = [
     { id: 'zoom', label: 'Briefing & Absen Zoom' },
     { id: 'status_wa', label: 'Update Status WA' },
-    { id: 'google_bisnis', label: 'Update Google Bisnis' },
     { id: 'kawal_wo', label: 'Kawal WO Aktif' },
     { id: 'laporan_sore', label: 'Laporan Kegiatan & Deal' }
   ];
@@ -188,6 +200,7 @@
     settings: defaultSettings(),
     checklist: { date: '', items: {} },
     reports: [],
+    reportDraft: null,
     briefingDates: [],
     modalOdpCandidates: [],
     themeMode: 'auto',
@@ -415,7 +428,8 @@
     try {
       await db.collection('rk18_state').doc('main').set({
         orders: state.orders, settings: state.settings, checklist: state.checklist,
-        reports: state.reports, briefingDates: state.briefingDates,
+        reports: state.reports, reportDraft: state.reportDraft || null,
+        briefingDates: state.briefingDates,
         updatedAt: Date.now(), updatedBy: state.clientId
       }, { merge: true });
       setSyncPill('☁️ Tersinkron', false);
@@ -494,8 +508,9 @@
         if (data.settings) writeJSON(KEYS.settings, data.settings);
         if (data.checklist) writeJSON(KEYS.checklist, data.checklist);
         if (Array.isArray(data.reports)) writeJSON(KEYS.reports, data.reports);
+        if (data.reportDraft !== undefined) writeJSON(KEYS.reportDraft, data.reportDraft);
         if (Array.isArray(data.briefingDates)) writeJSON(KEYS.briefings, data.briefingDates);
-        loadAllStorage(); renderAllViews();
+        loadAllStorage(); renderAllViews(); applyReportDraftToForm();
         state.applyingRemote = false;
         setSyncPill('☁️ Tersinkron', false);
       }, () => setSyncPill('⚠️ Offline', true));
@@ -526,6 +541,7 @@
     const chk = readJSON(KEYS.checklist, null);
     state.checklist = (!chk || chk.date !== today) ? { date: today, items: {} } : chk;
     state.reports = readJSON(KEYS.reports, []);
+    state.reportDraft = readJSON(KEYS.reportDraft, null);
     state.briefingDates = readJSON(KEYS.briefings, []);
   }
 
@@ -553,7 +569,6 @@
 
   function isActiveKendalaForZoom(o) {
     if (o.stage !== 'kendala') return false;
-    if (o.kendalaDone) return false;
     if (o.kendalaType === 'Mentok') return false;
     if (o.kendalaType === 'Tanam Tiang' && o.tiangPlanted) return false;
     return true;
@@ -578,14 +593,17 @@
     const prospekHp = monthReports.reduce((s, r) => s + (Number(r.prospekHomepass != null ? r.prospekHomepass : r.prospek) || 0), 0);
     const tmwReports = monthReports.filter((r) => Boolean(r.isTmwCfd));
     const tmwCfd = tmwReports.length;
-    const tmwLocations = tmwReports.map((r) => ({ date: r.date, location: r.tmwLocation || '-' }));
+    const tmwLocations = tmwReports.map((r) => ({
+      date: r.date,
+      type: r.tmwType || 'TMW/CFD',
+      waktu: r.tmwWaktu || '',
+      location: r.tmwLocation || '-'
+    }));
 
-    // RE sesuai bulan input (termasuk Cancel AO!)
     const reCount = state.orders.filter((o) =>
       o.stage !== 'prospek' && o.stage !== 'siap_digipos' && (o.orderDate || '').startsWith(ym)
     ).length;
 
-    // PS & Sales Fee sesuai bulan psDate
     const psOrders = state.orders.filter((o) =>
       o.stage === 'ps' && (o.psDate || o.orderDate || '').startsWith(ym)
     );
@@ -598,7 +616,7 @@
       { label: 'Prospek Homepass', weight: 10, actual: prospekHp, target: 600, unit: '' },
       { label: 'RE (Inputan)', weight: 10, actual: reCount, target: 30, unit: ' WO' },
       { label: 'PS (Pasang Selesai)', weight: 30, actual: psCount, target: 25, unit: ' PS' },
-      { label: 'Aktivitas TMW / CFD', weight: 10, actual: tmwCfd, target: 2, unit: 'x' },
+      { label: 'Aktivitas TMW / CFD / Open Table', weight: 10, actual: tmwCfd, target: 2, unit: 'x' },
       { label: 'Sales Fee (Khusus PS)', weight: 10, actual: salesFeePs, target: 4500000, isMoney: true }
     ];
 
@@ -616,7 +634,6 @@
     };
   }
 
-  // Format langsung data murni untuk Martian (tanpa sapaan)
   function buildMartianKpiMessage(ym) {
     const kpi = calculateMonthlyKPI(ym);
     const lines = [
@@ -628,8 +645,11 @@
       const actStr = it.isMoney ? formatRupiah(it.actual) : `${it.actual}${it.unit}`;
       const tgtStr = it.isMoney ? formatRupiah(it.target) : `${it.target}${it.unit}`;
       lines.push(`${i + 1}. ${it.label}: ${actStr} / ${tgtStr} (${it.score}% / ${it.weight}%)`);
-      if (it.label === 'Aktivitas TMW / CFD' && kpi.tmwLocations.length) {
-        kpi.tmwLocations.forEach((loc) => lines.push(`   - ${formatDateID(loc.date)}: ${loc.location}`));
+      if (it.label.startsWith('Aktivitas TMW') && kpi.tmwLocations.length) {
+        kpi.tmwLocations.forEach((loc) => {
+          const tag = [loc.type, loc.waktu].filter(Boolean).join(' ');
+          lines.push(`   - ${formatDateID(loc.date)} [${tag}]: ${loc.location}`);
+        });
       }
     });
     return lines.join('\n');
@@ -761,13 +781,50 @@
     return { lat: coords.lat, lng: coords.lng, latStr, lngStr, link: finalLink };
   }
 
+  // Format lengkap: Desa/Kelurahan, Kecamatan, Kabupaten
   async function reverseGeocodeArea(lat, lng) {
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } });
       if (!res.ok) return '';
       const a = (await res.json()).address || {};
-      return [a.village || a.hamlet || a.suburb, a.district || a.city_district, a.county || a.city].filter(Boolean).join(', ');
+      const desa = a.village || a.suburb || a.hamlet || a.neighbourhood || '';
+      const kec = a.municipality || a.city_district || a.district || a.town || '';
+      const kab = (a.county || a.regency || a.city || '').replace(/^Kabupaten\s+/i, '');
+      const parts = [];
+      [desa, kec, kab].forEach((p) => {
+        const clean = String(p || '').trim();
+        if (clean && !parts.some((x) => x.toLowerCase() === clean.toLowerCase())) parts.push(clean);
+      });
+      return parts.join(', ');
     } catch (_) { return ''; }
+  }
+
+  async function detectModalOdpsForCoords(lat, lng, latStr, lngStr, link) {
+    const statusEl = $('#f-maps-status');
+    $('#f-mapsLink').value = link;
+    $('#f-lat').value = latStr;
+    $('#f-lng').value = lngStr;
+    $('#f-coordsDisplay').value = `${latStr},${lngStr}`;
+
+    statusEl.textContent = 'Menghitung jarak menyusuri jalan/gang ke semua ODP sekitar...';
+    const found = await findNearbyOdpsByRoad(lat, lng, 250);
+    if (found.within.length) {
+      state.modalOdpCandidates = found.within;
+      const preferred = found.within.find((x) => x.odp.av === null || x.odp.av === undefined || x.odp.av === '' || Number(x.odp.av) > 0) || found.within[0];
+      applySelectedOdpCandidate(preferred);
+      $('#f-dist-warning').classList.add('hidden');
+      statusEl.textContent = `Terdeteksi ${found.within.length} ODP dalam jarak jalan ≤ 250 m. Klik salah satu untuk memilih.`;
+    } else {
+      state.modalOdpCandidates = found.closestFallback;
+      if (found.closestFallback.length) {
+        applySelectedOdpCandidate(found.closestFallback[0]);
+        statusEl.textContent = `Tidak ada ODP ≤ 250 m. Menampilkan ${found.closestFallback.length} ODP terdekat.`;
+      } else {
+        $('#f-odp-candidates').innerHTML = '';
+        statusEl.textContent = `Koordinat ${latStr}, ${lngStr} terbaca. Import file KML/XML ODP di Tab Atur.`;
+      }
+      $('#f-dist-warning').classList.remove('hidden');
+    }
   }
 
   /* ===== HEADER & BERANDA ===== */
@@ -821,11 +878,32 @@
     $('#checklist-progress-bar').style.width = `${Math.round((done / DAILY_CHECKLIST_ITEMS.length) * 100)}%`;
   }
 
-  /* ===== ZOOM PAGI ===== */
+  /* ===== ZOOM PAGI (TERMASUK LAPORAN KEGIATAN KEMARIN / TERAKHIR) ===== */
   function buildZoomScript() {
     const bv = state.orders.filter((o) => o.stage === 'belum_visit');
     const kd = state.orders.filter(isActiveKendalaForZoom);
-    const lines = [`BRIEFING ZOOM PAGI — ${formatLongToday()}`, `Belum Visit: ${bv.length} | Kendala Aktif: ${kd.length}`, ''];
+    const lines = [`BRIEFING ZOOM PAGI — ${formatLongToday()}`, ''];
+
+    // Ringkasan Laporan Sore terakhir / kemarin
+    const today = todayISO();
+    const lastRep = (state.reports || []).find((r) => r.date && r.date < today) || (state.reports || [])[0];
+    lines.push('LAPORAN KEGIATAN KEMARIN / TERAKHIR:');
+    if (lastRep) {
+      lines.push(`Tanggal: ${formatDateID(lastRep.date)} | Kegiatan: ${lastRep.kegiatan || 'OT / D2D'}`);
+      lines.push(`DJP ODP: ${lastRep.djpOdp || 0} | Prospek Homepass: ${lastRep.prospekHomepass != null ? lastRep.prospekHomepass : (lastRep.prospek || 0)} | Total Deal: ${lastRep.deal || 0}`);
+      if (Array.isArray(lastRep.locations) && lastRep.locations.length) {
+        const wilStr = lastRep.locations.map((l) => l.name ? `${l.name}${l.hp ? ` (${l.hp} HP)` : ''}` : '').filter(Boolean).join('; ');
+        if (wilStr) lines.push(`Wilayah: ${wilStr}`);
+      }
+      if (lastRep.isTmwCfd) {
+        const tag = [lastRep.tmwType || 'TMW/CFD', lastRep.tmwWaktu].filter(Boolean).join(' ');
+        lines.push(`Aktivitas Khusus: ${tag} — ${lastRep.tmwLocation || '-'} (Deal: ${lastRep.dealTmw || 0})`);
+      }
+    } else {
+      lines.push('(Belum ada riwayat Laporan Sore tersimpan)');
+    }
+
+    lines.push('', `STATUS WO — Belum Visit: ${bv.length} | Kendala Aktif: ${kd.length}`, '');
     if (bv.length) {
       lines.push('BELUM VISIT:');
       bv.forEach((o, i) => lines.push(`${i + 1}. [H+${calcDaysDiff(o.orderDate)}] ${o.nama} (${o.area}) | HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'} | ODP: ${o.odp || '-'}`));
@@ -848,12 +926,12 @@
     $('#zoom-script-output').value = buildZoomScript();
 
     const zoomContacts = [
-      { key: 'teguh', role: 'TL BJR' },
-      { key: 'abbas', role: 'TL PBG' },
-      { key: 'bayu', role: 'TL WSB' },
-      { key: 'sulis', role: 'TL Sales' },
-      { key: 'zaki', role: 'Zoom' },
-      { key: 'niam', role: 'Zoom' }
+      { key: 'sulis', role: 'SPV' },
+      { key: 'teguh', role: 'TL Sales BJR' },
+      { key: 'abbas', role: 'TL Sales PBG' },
+      { key: 'bayu', role: 'TL Sales WSB' },
+      { key: 'zaki', role: 'Organik' },
+      { key: 'niam', role: 'Organik' }
     ];
     $('#zoom-quick-contacts').innerHTML = zoomContacts.map((c) => `
       <button type="button" class="btn btn-sm btn-tg" data-tg-zoom="${c.key}">✈️ ${escHtml(getContactName(c.key))} (${escHtml(c.role)})</button>
@@ -875,7 +953,7 @@
     $('#list-siap-digipos').innerHTML = siapList.length ? siapList.map((o) => `
       <article class="order-card info">
         <div class="order-top">
-          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Tgl Input: <strong>${formatDateID(o.orderDate)}</strong> • ${escHtml(o.orderType || 'PSB')} • ${escHtml(o.area)}</div></div>
+          <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Tgl Input: <strong>${formatDateID(o.orderDate)}</strong> • ${escHtml(o.orderType || 'PSB')} • ${escHtml(o.area)}${o.isDownline ? ` • <span class="badge badge-purple">DL: ${escHtml(o.downlineName || '-')}</span>` : ''}</div></div>
           <span class="badge badge-blue">Siap Input</span>
         </div>
         <div class="order-meta">
@@ -916,9 +994,10 @@
     `).join('') : '<div class="empty-state">Tidak ada Prospek.</div>';
   }
 
-  /* ===== FORMAT PESAN RADAR WO & WA ===== */
+  /* ===== FORMAT PESAN RADAR WO, TEKNISI, DOWNLINE & WA ===== */
   function buildTeknisiMessage(o) {
     const type = (o.orderType || 'PSB').toUpperCase();
+    const meta = lookupPackageMeta(o);
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
     const lines = [type];
     if (type === 'CULOK') lines.push(`ID Internet Lama: ${o.oldInternetId || '-'}`);
@@ -931,6 +1010,7 @@
       `Alamat: ${o.alamat || '-'}`,
       `ODP Terdekat: ${o.odp || '-'} (Estimasi jarak jalan: ${o.odpDistance ? o.odpDistance + ' m' : '-'})`,
       `Paket: ${o.paket || '-'}`,
+      `Harga: ${formatRupiah(meta.monthly)}/bln (net PPN) | Pasang Baru: ${formatRupiah(meta.install)}`,
       `Sharelok: ${mapsUrl}`
     );
     if (o.kendalaType === 'Tanam Tiang' && o.tiangPlanted) {
@@ -939,42 +1019,38 @@
     return lines.join('\n');
   }
 
+  // Grup Offline simpel: "Moban kawal WO:", TANPA H+, TANPA "belum visit", + Harga net PPN & Pasang Baru
   function buildGrupOfflineMessage(o) {
-    const age = calcDaysDiff(o.orderDate);
+    const meta = lookupPackageMeta(o);
     const mapsUrl = o.mapsLink || (o.lat && o.lng ? `https://maps.google.com/?q=${o.lat},${o.lng}` : '-');
-    const ket = (o.kendalaType === 'Tanam Tiang' && o.tiangPlanted)
-      ? 'Tiang sudah ditanam, mohon bantu FU lanjut PSB.'
-      : (o.kendalaNote || 'Belum visit teknisi, mohon dibantu percepatan.');
     return [
-      `Mohon bantu kawal WO [H+${age}]:`,
+      'Moban kawal WO:',
       `AOI: ${o.aoi || '-'}`,
       `Nama: ${o.nama}`,
       `No. HP: ${o.hp || '-'}`,
       `Alamat: ${o.alamat || '-'}`,
       `ODP: ${o.odp || '-'} (${o.odpDistance ? o.odpDistance + ' m' : '-'})`,
       `Paket: ${o.paket || '-'}`,
-      `Sharelok: ${mapsUrl}`,
-      `Keterangan: ${ket}`
+      `Harga: ${formatRupiah(meta.monthly)}/bln (net PPN) | Pasang Baru: ${formatRupiah(meta.install)}`,
+      `Sharelok: ${mapsUrl}`
     ].join('\n');
   }
 
   function buildPushRegionalMessage(o, targetKey) {
     const targetName = getContactName(targetKey);
-    const age = calcDaysDiff(o.orderDate);
+    const meta = lookupPackageMeta(o);
     const lines = [
-      `Moban ${targetName}, mohon bantu push/kawal WO area ${o.area} [H+${age}]:`,
+      `Moban ${targetName}, mohon bantu push/kawal WO area ${o.area}:`,
       `AOI: ${o.aoi || '-'}`,
       `Nama: ${o.nama}`,
       `No. HP: ${o.hp || '-'}`,
       `Alamat: ${o.alamat || '-'}`,
       `ODP: ${o.odp || '-'}`,
-      `Paket: ${o.paket || '-'}`
+      `Paket: ${o.paket || '-'} (${formatRupiah(meta.monthly)}/bln net PPN)`
     ];
     if (o.stage === 'kendala' && o.kendalaType) {
       lines.push(`Kendala: ${o.kendalaType}${o.kendalaType === 'Tanam Tiang' ? ` (${o.tiangCount || 1} tiang, Izin: ${o.izinStatus || 'Belum Clear'})` : ''}`);
       if (o.kendalaNote) lines.push(`Catatan: ${o.kendalaNote}`);
-    } else {
-      lines.push('Keterangan: Mohon dibantu dorong agar segera divisit teknisi. Terima kasih.');
     }
     return lines.join('\n');
   }
@@ -982,10 +1058,11 @@
   function buildLaporanInputMessage(list) {
     const lines = [`LAPORAN INPUT — ${formatLongToday()}`, ''];
     list.forEach((o, i) => {
+      const meta = lookupPackageMeta(o);
       lines.push(
         `${i + 1}. ${o.nama} (${o.area})`,
         `   No. HP: ${o.hp || '-'} | AOI: ${o.aoi || '-'}`,
-        `   Paket: ${o.paket || '-'} | ODP: ${o.odp || '-'}`,
+        `   Paket: ${o.paket || '-'} (${formatRupiah(meta.monthly)}/bln) | ODP: ${o.odp || '-'}`,
         `   Alamat: ${o.alamat || '-'}`
       );
     });
@@ -1033,33 +1110,54 @@
     return `Terima kasih banyak ${o.nama} atas pembayarannya, semoga WiFi-nya lancar dan bermanfaat ya.\n\nBoleh minta tolong simpan nomor WA saya ini ya, nanti kalau ada kendala atau butuh bantuan bisa langsung hubungi saya. Jika berkenan, boleh juga bantu kasih ulasan bintang 5 di Google Maps "Pasang WiFi IndiHome - Mas Rudi". Dan kalau nanti ada saudara, teman, atau tetangga yang mau pasang WiFi, bisa kabari saya ya. Terima kasih!`;
   }
 
+  // Pesan 2 Tahap Downline (WA)
+  function buildDownlineWaMessage(o) {
+    const dlName = (o.downlineName || '').trim() || 'Kak';
+    const sapaan = dlName.toLowerCase().startsWith('kak ') ? dlName : `Kak ${dlName}`;
+    if (o.downlinePaid) {
+      return `Sudah saya transfer ya ${sapaan}, silakan dicek. Terima kasih banyak atas kepercayaan dan kerja samanya. Kalau nanti ada info lagi, jangan lupa langsung kabarin saya ya Kak!`;
+    }
+    const meta = lookupPackageMeta(o);
+    return `Halo ${sapaan}, untuk pemasangan atas nama ${o.nama} sudah PS ya.\nPaket yang diambil: ${o.paket || '-'}\nKomisi/fee yang didapat: ${formatRupiah(meta.dlFee)}\nBoleh minta nomor rekeningnya ya Kak untuk pengiriman fee-nya. Terima kasih!`;
+  }
+
+  // Pesan 2 Tahap Teknisi saat Sudah PS (Telegram "Jon, ...")
+  function buildTeknisiPsTelegramMessage(o) {
+    if (o.teknisiFeePaid) {
+      return `Jon, sudah saya transfer ya, silakan dicek. Makasih banyak kerja samanya. Kalau ada info lagi langsung kabarin aja ya Jon!`;
+    }
+    const meta = lookupPackageMeta(o);
+    const feeTxt = o.commissionDownline ? formatRupiah(o.commissionDownline) : formatRupiah(meta.dlFee);
+    return `Jon, atas nama ${o.nama} sudah PS ya.\nPaket yang diambil: ${o.paket || '-'}\nFee komisi yang kamu dapat: ${feeTxt}\nMinta nomor rekeningnya ya.`;
+  }
+
   function renderPushButtonsForOutsideBjr(o) {
     const tlKey = o.area === 'Wonosobo' ? 'bayu' : 'abbas';
     const tlName = getContactName(tlKey);
     return `
       <button type="button" class="btn btn-xs btn-tg" data-act="push-wo" data-target="${tlKey}" data-id="${o.id}">✈️ Push ${escHtml(tlName)}</button>
-      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="sulis" data-id="${o.id}">✈️ Mbak Sulis</button>
-      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="niam" data-id="${o.id}">✈️ Mas Ni'am</button>
-      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="zaki" data-id="${o.id}">✈️ Mas Zaki</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="sulis" data-id="${o.id}">✈️ ${escHtml(getContactName('sulis'))}</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="niam" data-id="${o.id}">✈️ ${escHtml(getContactName('niam'))}</button>
+      <button type="button" class="btn btn-xs btn-soft-blue" data-act="push-wo" data-target="zaki" data-id="${o.id}">✈️ ${escHtml(getContactName('zaki'))}</button>
     `;
   }
 
   function renderRadarTab() {
     const radarContacts = [
-      { key: 'farid', role: 'TL Teknis BJR', cls: 'btn-navy' },
-      { key: 'teguh', role: 'TL BJR', cls: 'btn-soft-blue' },
-      { key: 'abbas', role: 'TL PBG', cls: 'btn-soft-blue' },
-      { key: 'bayu', role: 'TL WSB', cls: 'btn-soft-blue' },
-      { key: 'sulis', role: 'TL Sales', cls: 'btn-soft-blue' },
-      { key: 'niam', role: 'Push', cls: 'btn-soft-blue' },
-      { key: 'zaki', role: 'Push', cls: 'btn-soft-blue' }
+      { key: 'farid', role: 'TL Teknisi BJR', cls: 'btn-navy' },
+      { key: 'sulis', role: 'SPV', cls: 'btn-soft-blue' },
+      { key: 'teguh', role: 'TL Sales BJR', cls: 'btn-soft-blue' },
+      { key: 'abbas', role: 'TL Sales PBG', cls: 'btn-soft-blue' },
+      { key: 'bayu', role: 'TL Sales WSB', cls: 'btn-soft-blue' },
+      { key: 'niam', role: 'Organik', cls: 'btn-soft-blue' },
+      { key: 'zaki', role: 'Organik', cls: 'btn-soft-blue' }
     ];
     $('#radar-kendala-contacts').innerHTML = radarContacts.map((c) => `
       <button type="button" class="btn btn-xs ${c.cls}" data-tg-radar="${c.key}">✈️ ${escHtml(getContactName(c.key))} (${escHtml(c.role)})</button>
     `).join('');
 
     $('#radar-cancel-contacts').innerHTML = ['meylin', 'eka'].map((k) => `
-      <button type="button" class="btn btn-xs btn-danger" data-tg-cancel="${k}">✈️ ${escHtml(getContactName(k))} (Cancel AO)</button>
+      <button type="button" class="btn btn-xs btn-danger" data-tg-cancel="${k}">✈️ ${escHtml(getContactName(k))} (Admin Telkomsel)</button>
     `).join('');
 
     const q = ($('#radar-search').value || '').toLowerCase().trim();
@@ -1072,7 +1170,7 @@
     const cnAll = state.orders.filter((o) => o.stage === 'cancel_ao');
 
     $('#count-belum-visit').textContent = bvAll.length;
-    $('#count-kendala').textContent = kdAll.filter((o) => !o.kendalaDone && o.kendalaType !== 'Mentok').length;
+    $('#count-kendala').textContent = kdAll.filter((o) => o.kendalaType !== 'Mentok').length;
     $('#count-cancel').textContent = cnAll.filter((o) => !o.cancelDone).length;
 
     const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
@@ -1086,7 +1184,7 @@
             <span class="badge ${age >= 3 ? 'badge-red' : 'badge-amber'}">H+${age}</span>
           </div>
           <div class="order-meta">
-            <div>📦 ${escHtml(o.paket || '-')}</div>
+            <div>📦 ${escHtml(o.paket || '-')} • <strong>${formatRupiah(o.harga)}/bln</strong></div>
             ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
             <div>📍 ${escHtml(o.alamat || '-')}</div>
             <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
@@ -1096,38 +1194,40 @@
               <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
               <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
             ` : renderPushButtonsForOutsideBjr(o)}
-            <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
-            <button type="button" class="btn btn-xs btn-danger" data-act="to-kendala" data-id="${o.id}">⚠️ Tandai Kendala</button>
+            <button type="button" class="btn btn-xs btn-amber" data-act="to-kendala" data-id="${o.id}">⚠️ Kendala</button>
+            <button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+            <button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>
           </div>
         </article>
       `;
     }).join('') : '<div class="empty-state">Tidak ada WO Belum Visit.</div>';
 
+    // Kendala Lapangan: TANPA tombol Grup Offline, TANPA tombol Done, Sudah PS di paling akhir
     const kdList = kdAll.filter((o) => match(o) && (!kType || o.kendalaType === kType));
     $('#list-kendala').innerHTML = kdList.length ? kdList.map((o) => {
       const isBjr = isBanjarnegaraOrder(o);
       const isMentok = o.kendalaType === 'Mentok';
-      const isDone = Boolean(o.kendalaDone);
-      const isPlanted = o.kendalaType === 'Tanam Tiang' && Boolean(o.tiangPlanted);
-      const isIzinType = o.kendalaType === 'Tanam Tiang' || o.kendalaType === 'P2P';
-      const cardClass = isDone || isMentok ? 'muted-card' : (isPlanted ? 'ok' : 'urgent');
+      const isTiang = o.kendalaType === 'Tanam Tiang';
+      const isPlanted = isTiang && Boolean(o.tiangPlanted);
+      const isIzinType = isTiang || o.kendalaType === 'P2P';
+      const cardClass = isMentok ? 'muted-card' : (isPlanted ? 'ok' : 'urgent');
       return `
         <article class="order-card ${cardClass}">
           <div class="order-top">
             <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)} ${!isBjr ? '<span class="badge badge-purple">Push Only</span>' : ''}</div></div>
             <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
               <span class="badge ${isMentok ? '' : 'badge-red'}">${escHtml(o.kendalaType || 'Kendala')}</span>
-              ${isDone ? '<span class="badge badge-green">✓ Done</span>' : ''}
               ${isMentok ? '<span class="badge">Tidak Didorong</span>' : ''}
-              ${isPlanted ? '<span class="badge badge-green">FU Tiang Ditanam → Lanjut PSB</span>' : ''}
+              ${isTiang && !isPlanted ? '<span class="badge badge-amber">⏳ Tiang Belum Ditanam</span>' : ''}
+              ${isPlanted ? '<span class="badge badge-green">✅ Tiang Sudah Ditanam (FU Lanjut PSB)</span>' : ''}
             </div>
           </div>
           <div class="order-meta">
             ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
             <div>📍 ${escHtml(o.alamat || '-')}</div>
             <div>🛰️ ${escHtml(o.odp || '-')} ${o.odpDistance ? `(${o.odpDistance} m)` : ''}</div>
-            ${o.kendalaType === 'Tanam Tiang' ? `<div>🗼 Butuh Tiang: <strong>${o.tiangCount || 1}</strong></div>` : ''}
+            ${isTiang ? `<div>🗼 Butuh Tiang: <strong>${o.tiangCount || 1}</strong></div>` : ''}
             ${isIzinType ? `<div>📋 Status Izin: <strong>${escHtml(o.izinStatus || 'Belum Clear')}</strong></div>` : ''}
             ${o.kendalaNote ? `<div class="order-note">${escHtml(o.kendalaNote)}</div>` : ''}
           </div>
@@ -1135,19 +1235,17 @@
             ${isMentok ? `<button type="button" class="btn btn-xs btn-wa" data-act="wa-mentok" data-id="${o.id}">💬 WA Info Mentok</button>` : ''}
             ${!isMentok && isBjr ? `
               <button type="button" class="btn btn-xs btn-navy" data-act="japri-teknisi-tg" data-id="${o.id}">✈️ Japri Teknisi</button>
-              <button type="button" class="btn btn-xs btn-tg" data-act="kawal-offline" data-id="${o.id}">✈️ Grup Offline</button>
-              ${o.kendalaType === 'Tanam Tiang' && !isPlanted ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tiang</button>` : ''}
-              ${o.kendalaType === 'ODP Butuh Pasif' && !isDone ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
+              ${isTiang && !isPlanted ? `<button type="button" class="btn btn-xs btn-amber" data-act="tg-tiang" data-id="${o.id}">🗼 Grup Tiang</button>` : ''}
+              ${o.kendalaType === 'ODP Butuh Pasif' ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="tg-pasif-farid" data-id="${o.id}">✈️ Pasif Mas Farid</button>` : ''}
             ` : ''}
             ${!isMentok && !isBjr ? `
               ${renderPushButtonsForOutsideBjr(o)}
-              ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">👀 Cek Grup Kolaborasi</button>` : ''}
+              ${isTiang && !isPlanted ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="cek-kolaborasi" data-id="${o.id}">👀 Cek Grup Kolaborasi</button>` : ''}
             ` : ''}
-            ${o.kendalaType === 'Tanam Tiang' ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="toggle-tiang-planted" data-id="${o.id}">${isPlanted ? '↩ Belum Ditanam' : '🗼 Sudah Ditanam'}</button>` : ''}
-            <button type="button" class="btn btn-xs ${isDone ? '' : 'btn-soft-green'}" data-act="toggle-kendala-done" data-id="${o.id}">${isDone ? '↩ Batal Done' : '☑️ Done'}</button>
-            ${!isMentok ? `<button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>` : ''}
+            ${isTiang ? `<button type="button" class="btn btn-xs btn-soft-blue" data-act="toggle-tiang-planted" data-id="${o.id}">${isPlanted ? '↩ Belum Ditanam' : '🗼 Sudah Ditanam'}</button>` : ''}
             ${!isMentok ? `<button type="button" class="btn btn-xs btn-danger" data-act="to-cancel" data-id="${o.id}">🚫 Cancel AO</button>` : ''}
             <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+            ${!isMentok ? `<button type="button" class="btn btn-xs btn-soft-green" data-act="mark-ps" data-id="${o.id}">✅ Sudah PS</button>` : ''}
           </div>
         </article>
       `;
@@ -1161,7 +1259,7 @@
       return `
         <article class="order-card ${isDone ? 'muted-card' : ''}">
           <div class="order-top">
-            <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">Input: ${formatDateID(o.orderDate)} • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
+            <div><h3 class="order-name">${escHtml(o.nama)} ${o.isDemo ? '<span class="badge badge-amber">Demo</span>' : ''}</h3><div class="text-muted">Input: ${formatDateID(o.orderDate)} • AOI: <strong>${escHtml(o.aoi || '-')}</strong> • ${escHtml(o.area)}</div></div>
             <div style="display:flex; gap:4px; flex-wrap:wrap;">
               ${isDone ? '<span class="badge badge-green">✓ Cancel Done (RE saja)</span>' : (isBjr ? `<span class="badge">${o.workfallDone ? 'Sudah Workfall' : 'Cek Workfall'}</span>` : '<span class="badge badge-blue">Langsung Cancel AO</span>')}
             </div>
@@ -1184,11 +1282,11 @@
     const psAll = state.orders.filter((o) => o.stage === 'ps').sort((a, b) => (b.psDate || b.orderDate || '').localeCompare(a.psDate || a.orderDate || ''));
     const ctbAll = state.orders.filter((o) => o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId));
 
-    // 1. Folder Sudah PS
+    // 1. Folder Sudah PS (+ Pintasan Telegram Teknisi & WA Downline 2 Tahap)
     $('#count-sudah-ps').textContent = psAll.length;
     const psQ = ($('#ps-search').value || '').toLowerCase().trim();
     const psArea = $('#ps-filter-area').value;
-    const psFiltered = psAll.filter((o) => (!psArea || o.area === psArea) && (!psQ || `${o.nama} ${o.paket} ${o.alamat}`.toLowerCase().includes(psQ)));
+    const psFiltered = psAll.filter((o) => (!psArea || o.area === psArea) && (!psQ || `${o.nama} ${o.paket} ${o.alamat} ${o.teknisiName || ''}`.toLowerCase().includes(psQ)));
 
     $('#list-sudah-ps').innerHTML = psFiltered.length ? psFiltered.map((o) => `
       <article class="order-card ${o.psPaid ? 'ok' : 'info'}">
@@ -1199,11 +1297,16 @@
         <div class="order-meta">
           <div>📦 ${escHtml(o.paket || '-')} (${formatRupiah(o.harga)}/bln)</div>
           ${o.hp ? `<div>📞 ${escHtml(o.hp)}</div>` : ''}
+          ${o.teknisiName ? `<div>🔧 Teknisi: <strong>${escHtml(o.teknisiName)}</strong> ${o.teknisiFeePaid ? '<span class="badge badge-green">Fee Teknisi Paid</span>' : ''}</div>` : ''}
+          ${o.isDownline ? `<div>🤝 Downline: <strong>${escHtml(o.downlineName || '-')}</strong> ${o.downlinePaid ? '<span class="badge badge-green">Fee DL Paid</span>' : '<span class="badge badge-amber">Fee DL Belum Bayar</span>'}</div>` : ''}
         </div>
         <div class="order-actions">
           <button type="button" class="btn btn-xs btn-wa" data-act="wa-ps-pay" data-id="${o.id}">💳 1. WA QRIS / VA</button>
           <button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-ps-paid" data-id="${o.id}">${o.psPaid ? '↩ Belum Bayar' : '✅ Sudah Bayar'}</button>
-          <button type="button" class="btn btn-xs btn-soft-blue" data-act="wa-ps-thanks" data-id="${o.id}">⭐ 2. WA Terima Kasih &amp; Ulasan</button>
+          <button type="button" class="btn btn-xs btn-soft-blue" data-act="wa-ps-thanks" data-id="${o.id}">⭐ 2. WA Ulasan</button>
+          <button type="button" class="btn btn-xs btn-tg" data-act="tg-teknisi-ps" data-id="${o.id}">${o.teknisiFeePaid ? '✈️ TG Teknisi (Bukti TF)' : '✈️ TG Teknisi (Minta Rek)'}</button>
+          <button type="button" class="btn btn-xs" data-act="toggle-teknisi-paid" data-id="${o.id}">${o.teknisiFeePaid ? '↩ Fee Teknisi' : '💸 Fee Teknisi Paid'}</button>
+          ${o.isDownline ? `<button type="button" class="btn btn-xs btn-soft-purple" data-act="wa-downline" data-id="${o.id}">${o.downlinePaid ? '💬 WA DL (Bukti TF)' : '💬 WA DL (Minta Rek)'}</button>` : ''}
           <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
         </div>
       </article>
@@ -1265,8 +1368,8 @@
     const tmwBox = $('#kpi-tmw-locations-box');
     if (kpi.tmwLocations.length) {
       tmwBox.classList.remove('hidden');
-      tmwBox.innerHTML = `<strong>🎪 Lokasi TMW / CFD Bulan ${escHtml(formatYMName(sel))}:</strong><br/>` +
-        kpi.tmwLocations.map((l, i) => `${i + 1}. ${formatDateID(l.date)} — <strong>${escHtml(l.location)}</strong>`).join('<br/>');
+      tmwBox.innerHTML = `<strong>🎪 Lokasi TMW / CFD / Open Table Bulan ${escHtml(formatYMName(sel))}:</strong><br/>` +
+        kpi.tmwLocations.map((l, i) => `${i + 1}. ${formatDateID(l.date)} [${escHtml([l.type, l.waktu].filter(Boolean).join(' '))}] — <strong>${escHtml(l.location)}</strong>`).join('<br/>');
     } else {
       tmwBox.classList.add('hidden');
     }
@@ -1283,9 +1386,19 @@
     const dlShown = dl.filter((o) => dlFilter === 'unpaid' ? !o.downlinePaid : (dlFilter === 'paid' ? o.downlinePaid : true));
     $('#list-downline').innerHTML = dlShown.length ? dlShown.map((o) => `
       <article class="order-card ${o.downlinePaid ? 'ok' : 'warn'}">
-        <div class="order-top"><div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">Downline: ${escHtml(o.downlineName || '-')}</div></div><span class="badge ${o.downlinePaid ? 'badge-green' : 'badge-amber'}">${o.downlinePaid ? 'Sudah Dibayar' : 'Belum Dibayar'}</span></div>
-        <div class="order-meta"><div>💰 Fee Downline: <strong>${formatRupiah(o.commissionDownline)}</strong></div></div>
-        <div class="order-actions"><button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-dl-paid" data-id="${o.id}">${o.downlinePaid ? '↩ Belum Dibayar' : '✅ Sudah Dibayar'}</button></div>
+        <div class="order-top">
+          <div><h3 class="order-name">${escHtml(o.nama)}</h3><div class="text-muted">Downline: <strong>${escHtml(o.downlineName || '-')}</strong>${o.downlinePhone ? ` • ${escHtml(o.downlinePhone)}` : ''}</div></div>
+          <span class="badge ${o.downlinePaid ? 'badge-green' : 'badge-amber'}">${o.downlinePaid ? 'Sudah Dibayar' : 'Belum Dibayar'}</span>
+        </div>
+        <div class="order-meta">
+          <div>📦 ${escHtml(o.paket || '-')}</div>
+          <div>💰 Fee Downline: <strong>${formatRupiah(o.commissionDownline)}</strong></div>
+        </div>
+        <div class="order-actions">
+          <button type="button" class="btn btn-xs btn-wa" data-act="wa-downline" data-id="${o.id}">${o.downlinePaid ? '💬 WA Bukti TF & Terima Kasih' : '💬 WA Minta Rekening'}</button>
+          <button type="button" class="btn btn-xs btn-soft-green" data-act="toggle-dl-paid" data-id="${o.id}">${o.downlinePaid ? '↩ Belum Dibayar' : '✅ Sudah Dibayar'}</button>
+          <button type="button" class="btn btn-xs" data-act="edit" data-id="${o.id}">✏️ Edit</button>
+        </div>
       </article>
     `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
 
@@ -1355,65 +1468,228 @@
     }).join('') : '<div class="empty-state">Belum ada data CTB Purbalingga / Wonosobo.</div>';
   }
 
-  /* ===== LAPORAN SORE ===== */
-  function addDynamicRow(containerId, p1, p2, v1, v2, isPrice) {
-    const wrap = $(containerId);
+  /* ===== LAPORAN SORE: 2 BLOK FLEKSIBEL + MULTI-LOKASI GPS + AUTO-SAVE DRAFT ===== */
+  function renumberLocationCards() {
+    $$('#lap-wilayah-list .loc-card').forEach((card, idx) => {
+      const title = card.querySelector('.loc-card-title');
+      if (title) title.textContent = `Lokasi ${idx + 1}`;
+    });
+  }
+
+  function recalcHomepassFromLocations() {
+    const cards = $$('#lap-wilayah-list .loc-card');
+    let sum = 0, hasAny = false;
+    cards.forEach((c) => {
+      const v = Number((c.querySelector('.loc-hp') && c.querySelector('.loc-hp').value) || 0);
+      if (v > 0) { sum += v; hasAny = true; }
+    });
+    if (hasAny) $('#lap-prospek').value = sum;
+  }
+
+  function addLocationCard(locData) {
+    const wrap = $('#lap-wilayah-list');
+    const d = locData || { name: '', hp: 0, maps: '' };
+    const card = document.createElement('div');
+    card.className = 'loc-card';
+    card.innerHTML = `
+      <div class="loc-card-head">
+        <span class="loc-card-title">Lokasi</span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-xs btn-navy btn-loc-gps">📍 Ambil GPS</button>
+          <button type="button" class="btn btn-xs btn-soft-blue btn-loc-open">↗ Maps</button>
+          <button type="button" class="btn btn-xs btn-danger btn-loc-del">&times;</button>
+        </div>
+      </div>
+      <div class="loc-card-grid">
+        <input type="text" class="loc-name" placeholder="Desa, Kecamatan, Kabupaten..." value="${escHtml(d.name || '')}" style="padding:8px 10px; border:1px solid var(--input-border); border-radius:8px; background:var(--input-bg); color:var(--text);" />
+        <input type="number" class="loc-hp" min="0" placeholder="Homepass" title="Jumlah Homepass di lokasi ini" value="${Number(d.hp) || 0}" style="padding:8px 10px; border:1px solid var(--input-border); border-radius:8px; background:var(--input-bg); color:var(--text);" />
+      </div>
+      <input type="text" class="loc-maps" placeholder="Link Google Maps lokasi ini (otomatis dari GPS atau tempel manual)" value="${escHtml(d.maps || '')}" style="padding:7px 10px; border:1px solid var(--input-border); border-radius:8px; background:var(--input-bg); color:var(--text); font-size:12px;" />
+      <div class="field-hint loc-status"></div>
+    `;
+
+    card.querySelector('.loc-name').addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); });
+    card.querySelector('.loc-maps').addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); });
+    card.querySelector('.loc-hp').addEventListener('input', () => { recalcHomepassFromLocations(); updateLaporanPreview(); saveReportDraft(); });
+
+    card.querySelector('.btn-loc-gps').addEventListener('click', () => {
+      const st = card.querySelector('.loc-status');
+      if (!navigator.geolocation) { st.textContent = 'Browser tidak mendukung GPS.'; return; }
+      st.textContent = 'Mengambil titik GPS...';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+        card.querySelector('.loc-maps').value = `https://maps.google.com/?q=${lat},${lng}`;
+        st.textContent = `GPS terbaca (${lat}, ${lng}). Mencari Desa, Kecamatan, Kabupaten...`;
+        const areaTxt = await reverseGeocodeArea(lat, lng);
+        if (areaTxt) card.querySelector('.loc-name').value = areaTxt;
+        st.textContent = areaTxt ? `Terisi otomatis: ${areaTxt}` : `GPS terbaca (${lat}, ${lng}).`;
+        updateLaporanPreview(); saveReportDraft();
+      }, () => { st.textContent = 'GPS gagal/ditolak. Tempel link Maps atau ketik wilayah manual.'; });
+    });
+
+    card.querySelector('.btn-loc-open').addEventListener('click', () => {
+      const l = extractCleanMapsLink(card.querySelector('.loc-maps').value);
+      if (l) window.open(l, '_blank', 'noopener'); else showToast('Belum ada link Maps di lokasi ini.');
+    });
+
+    card.querySelector('.btn-loc-del').addEventListener('click', () => {
+      card.remove();
+      if (!wrap.children.length) addLocationCard();
+      renumberLocationCards(); recalcHomepassFromLocations(); updateLaporanPreview(); saveReportDraft();
+    });
+
+    wrap.appendChild(card);
+    renumberLocationCards();
+  }
+
+  function addKompetitorRow(v1, v2) {
+    const wrap = $('#lap-kompetitor-list');
     const row = document.createElement('div');
     row.className = 'dyn-row';
-    row.innerHTML = isPrice
-      ? `<input type="text" class="comp-name" placeholder="${escHtml(p1)}" value="${escHtml(v1 || '')}" />
-         <input type="text" class="comp-price" placeholder="${escHtml(p2)}" value="${escHtml(v2 || '')}" style="max-width:170px;" />
-         <button type="button" class="btn btn-xs btn-danger">&times;</button>`
-      : `<input type="text" placeholder="${escHtml(p1)}" value="${escHtml(v1 || '')}" />
-         <button type="button" class="btn btn-xs btn-danger">&times;</button>`;
-    row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateLaporanPreview));
-    row.querySelector('button').addEventListener('click', () => { row.remove(); if (!wrap.children.length) addDynamicRow(containerId, p1, p2, '', '', isPrice); updateLaporanPreview(); });
+    row.innerHTML = `<input type="text" class="comp-name" placeholder="Nama Kompetitor (misal: Biznet)" value="${escHtml(v1 || '')}" />
+       <input type="text" class="comp-price" placeholder="Harga / bulan (misal: 185rb)" value="${escHtml(v2 || '')}" style="max-width:170px;" />
+       <button type="button" class="btn btn-xs btn-danger">&times;</button>`;
+    row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); }));
+    row.querySelector('button').addEventListener('click', () => {
+      row.remove();
+      if (!wrap.children.length) addKompetitorRow('', '');
+      updateLaporanPreview(); saveReportDraft();
+    });
     wrap.appendChild(row);
   }
 
-  function initLaporanForm() {
-    if (!$('#lap-tanggal').value) $('#lap-tanggal').value = todayISO();
-    if (!$('#lap-wilayah-list').children.length) addDynamicRow('#lap-wilayah-list', 'Wilayah (otomatis terisi dari GPS/Maps)', '', '', '', false);
-    if (!$('#lap-kompetitor-list').children.length) addDynamicRow('#lap-kompetitor-list', 'Nama Kompetitor (misal: Biznet)', 'Harga / bulan (misal: 185rb)', '', '', true);
-    $('#wrap-tmw-lokasi').classList.toggle('hidden', !$('#lap-tmw-cfd').checked);
+  function collectReportFormData() {
+    const locations = $$('#lap-wilayah-list .loc-card').map((c) => ({
+      name: (c.querySelector('.loc-name') && c.querySelector('.loc-name').value || '').trim(),
+      hp: Number((c.querySelector('.loc-hp') && c.querySelector('.loc-hp').value) || 0),
+      maps: extractCleanMapsLink((c.querySelector('.loc-maps') && c.querySelector('.loc-maps').value) || '')
+    }));
+    const competitors = $$('#lap-kompetitor-list .dyn-row').map((r) => ({
+      name: (r.querySelector('.comp-name') && r.querySelector('.comp-name').value || '').trim(),
+      price: (r.querySelector('.comp-price') && r.querySelector('.comp-price').value || '').trim()
+    }));
+    const isTmw = $('#lap-tmw-cfd').checked;
+    const dealOt = Number($('#lap-deal-ot').value) || 0;
+    const dealLuar = Number($('#lap-deal-luar').value) || 0;
+    const dealTmw = isTmw ? (Number($('#lap-deal-tmw').value) || 0) : 0;
+
+    return {
+      date: $('#lap-tanggal').value || todayISO(),
+      kegiatan: $('#lap-kegiatan').value || 'OT',
+      djpOdp: Number($('#lap-djp-odp').value) || 0,
+      prospekHomepass: Number($('#lap-prospek').value) || 0,
+      dealOt, dealLuar, dealTmw,
+      deal: dealOt + dealLuar + dealTmw,
+      locations,
+      isTmwCfd: isTmw,
+      tmwType: $('#lap-tmw-type').value || 'TMW',
+      tmwWaktu: $('#lap-tmw-waktu').value || 'Pagi',
+      tmwLocation: ($('#lap-tmw-lokasi').value || '').trim(),
+      tmwMaps: extractCleanMapsLink($('#lap-tmw-maps').value || ''),
+      competitors,
+      catatan: ($('#lap-catatan').value || '').trim()
+    };
+  }
+
+  function saveReportDraft() {
+    if (state.applyingRemote) return;
+    const data = collectReportFormData();
+    state.reportDraft = data;
+    writeJSON(KEYS.reportDraft, data);
+    const pill = $('#lap-draft-status');
+    if (pill) pill.textContent = `💾 Draft tersimpan (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+    scheduleCloudPush();
+  }
+
+  function applyReportDraftToForm() {
+    const d = state.reportDraft;
+    $('#lap-wilayah-list').innerHTML = '';
+    $('#lap-kompetitor-list').innerHTML = '';
+
+    if (d && typeof d === 'object') {
+      $('#lap-tanggal').value = d.date || todayISO();
+      $('#lap-kegiatan').value = d.kegiatan || 'OT';
+      $('#lap-djp-odp').value = Number(d.djpOdp) || 0;
+      $('#lap-prospek').value = Number(d.prospekHomepass) || 0;
+      $('#lap-deal-ot').value = Number(d.dealOt) || 0;
+      $('#lap-deal-luar').value = Number(d.dealLuar) || 0;
+      $('#lap-tmw-cfd').checked = Boolean(d.isTmwCfd);
+      $('#lap-tmw-type').value = d.tmwType || 'TMW';
+      $('#lap-tmw-waktu').value = d.tmwWaktu || 'Pagi';
+      $('#lap-tmw-lokasi').value = d.tmwLocation || '';
+      $('#lap-tmw-maps').value = d.tmwMaps || '';
+      $('#lap-deal-tmw').value = Number(d.dealTmw) || 0;
+      $('#lap-catatan').value = d.catatan || '';
+
+      if (Array.isArray(d.locations) && d.locations.length) d.locations.forEach((loc) => addLocationCard(loc));
+      else addLocationCard();
+
+      if (Array.isArray(d.competitors) && d.competitors.length) d.competitors.forEach((c) => addKompetitorRow(c.name, c.price));
+      else addKompetitorRow('', '');
+    } else {
+      $('#lap-tanggal').value = todayISO();
+      $('#lap-kegiatan').value = 'OT';
+      $('#lap-djp-odp').value = 0;
+      $('#lap-prospek').value = 0;
+      $('#lap-deal-ot').value = 0;
+      $('#lap-deal-luar').value = 0;
+      $('#lap-tmw-cfd').checked = false;
+      $('#lap-tmw-type').value = 'TMW';
+      $('#lap-tmw-waktu').value = 'Pagi';
+      $('#lap-tmw-lokasi').value = '';
+      $('#lap-tmw-maps').value = '';
+      $('#lap-deal-tmw').value = 0;
+      $('#lap-catatan').value = '';
+      addLocationCard();
+      addKompetitorRow('', '');
+    }
+
+    $('#wrap-tmw-section').classList.toggle('hidden', !$('#lap-tmw-cfd').checked);
     updateLaporanPreview();
+  }
+
+  function initLaporanForm() {
+    applyReportDraftToForm();
     renderLaporanHistory();
   }
 
   function updateLaporanPreview() {
-    const tgl = formatDateID($('#lap-tanggal').value || todayISO());
-    const keg = ($('#lap-kegiatan').value || '').trim();
-    const djpOdp = Number($('#lap-djp-odp').value) || 0;
-    const prospekHp = Number($('#lap-prospek').value) || 0;
-    const brosur = Number($('#lap-brosur').value) || 0;
-    const dealOt = Number($('#lap-deal-ot').value) || 0;
-    const dealLuar = Number($('#lap-deal-luar').value) || 0;
-    const isTmw = $('#lap-tmw-cfd').checked;
-    const tmwLoc = ($('#lap-tmw-lokasi').value || '').trim();
-    const totalDeal = dealOt + dealLuar;
-    const lokasi = extractCleanMapsLink($('#lap-lokasi').value || '');
-    const catatan = ($('#lap-catatan').value || '').trim();
-    const wilayahs = $$('#lap-wilayah-list input').map((i) => i.value.trim()).filter(Boolean);
+    const d = collectReportFormData();
+    const isOnlyTmw = d.kegiatan === 'Khusus TMW / CFD / Open Table';
+    const lines = [`LAPORAN KEGIATAN & DEAL`, `Tanggal: ${formatDateID(d.date)}`];
 
-    const comps = $$('#lap-kompetitor-list .dyn-row').map((row) => {
-      const n = (row.querySelector('.comp-name') && row.querySelector('.comp-name').value || '').trim();
-      const p = (row.querySelector('.comp-price') && row.querySelector('.comp-price').value || '').trim();
-      if (!n && !p) return '';
-      return p ? `${n || 'Kompetitor'}: ${p}/bulan` : n;
-    }).filter(Boolean);
+    if (!isOnlyTmw) {
+      lines.push(`Kegiatan Utama: ${d.kegiatan}`);
+      lines.push(`DJP ODP: ${d.djpOdp} | Prospek Homepass: ${d.prospekHomepass}`);
+      lines.push(`Deal OT / D2D: ${d.dealOt} | Deal di luar OT / D2D: ${d.dealLuar}`);
 
-    const lines = [`LAPORAN KEGIATAN & DEAL`, `Tanggal: ${tgl}`];
-    if (keg) lines.push(`Kegiatan: ${keg}`);
-    if (isTmw) lines.push(`Aktivitas Khusus: TMW / CFD${tmwLoc ? ` — Lokasi: ${tmwLoc}` : ''}`);
-    lines.push(
-      '',
-      `DJP ODP: ${djpOdp} | Prospek Homepass: ${prospekHp} | Brosur: ${brosur}`,
-      `Deal OT / D2D: ${dealOt} | Deal di luar OT / D2D: ${dealLuar} (Total Deal: ${totalDeal})`
-    );
-    if (wilayahs.length) lines.push('', 'Wilayah Kunjungan:', ...wilayahs.map((w, i) => `${i + 1}. ${w}`));
+      const validLocs = d.locations.filter((l) => l.name || l.maps || l.hp > 0);
+      if (validLocs.length) {
+        lines.push('', 'Wilayah Kunjungan:');
+        validLocs.forEach((l, i) => {
+          const hpPart = l.hp > 0 ? ` (${l.hp} Homepass)` : '';
+          lines.push(`${i + 1}. ${l.name || 'Lokasi ' + (i + 1)}${hpPart}`);
+          if (l.maps) lines.push(`   Lokasi: ${l.maps}`);
+        });
+      }
+    }
+
+    if (d.isTmwCfd) {
+      lines.push(
+        '',
+        `Aktivitas Khusus: ${d.tmwType} (${d.tmwWaktu})`,
+        `Lokasi Acara: ${d.tmwLocation || '-'}`,
+        `Deal ${d.tmwType}: ${d.dealTmw}`
+      );
+      if (d.tmwMaps) lines.push(`Pin Lokasi: ${d.tmwMaps}`);
+    }
+
+    lines.push('', `Total Deal Hari Ini: ${d.deal}`);
+
+    const comps = d.competitors.filter((c) => c.name || c.price).map((c) => c.price ? `${c.name || 'Kompetitor'}: ${c.price}/bulan` : c.name);
     if (comps.length) lines.push('', 'Info Kompetitor:', ...comps.map((c, i) => `${i + 1}. ${c}`));
-    if (lokasi) lines.push('', `Lokasi: ${lokasi}`);
-    if (catatan) lines.push('', `Catatan: ${catatan}`);
+    if (d.catatan) lines.push('', `Catatan: ${d.catatan}`);
+
     $('#lap-preview').value = lines.join('\n');
   }
 
@@ -1422,7 +1698,7 @@
     if (!state.reports.length) { el.innerHTML = '<div class="text-muted">Belum ada riwayat.</div>'; return; }
     el.innerHTML = state.reports.slice(0, 8).map((r) => `
       <div class="order-note" style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div><strong>${formatDateID(r.date)}</strong> • DJP ${r.djpOdp || 0} | Homepass ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${r.isTmwCfd ? ` • <span class="badge badge-purple">TMW/CFD: ${escHtml(r.tmwLocation || '-')}</span>` : ''}</div>
+        <div><strong>${formatDateID(r.date)}</strong> • ${escHtml(r.kegiatan || 'OT')} • DJP ${r.djpOdp || 0} | HP ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${r.isTmwCfd ? ` • <span class="badge badge-purple">${escHtml(r.tmwType || 'TMW')}: ${escHtml(r.tmwLocation || '-')}</span>` : ''}</div>
         <button type="button" class="btn btn-xs btn-tg" data-resend-report="${r.id}">✈️ Kirim</button>
       </div>
     `).join('');
@@ -1444,6 +1720,7 @@
     $('#set-group-kolaborasi').value = s.groups.kolaborasi || '';
     $('#c-abbas-name').value = getContactName('abbas');
     $('#c-bayu-name').value = getContactName('bayu');
+    $('#c-niam-name').value = getContactName('niam');
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) $(`#c-${k}`).value = s.contacts[k] || ''; });
     $('#odp-count-badge').textContent = `${state.odps.length} ODP`;
   }
@@ -1465,6 +1742,7 @@
     s.contactNames = s.contactNames || Object.assign({}, DEFAULT_CONTACT_NAMES);
     s.contactNames.abbas = $('#c-abbas-name').value.trim() || DEFAULT_CONTACT_NAMES.abbas;
     s.contactNames.bayu = $('#c-bayu-name').value.trim() || DEFAULT_CONTACT_NAMES.bayu;
+    s.contactNames.niam = $('#c-niam-name').value.trim() || DEFAULT_CONTACT_NAMES.niam;
     Object.keys(s.contacts).forEach((k) => { if ($(`#c-${k}`)) s.contacts[k] = $(`#c-${k}`).value.trim(); });
     saveSettings();
     refreshAll('Pengaturan tersimpan & disinkronkan ke Cloud.');
@@ -1578,7 +1856,6 @@
     $('#f-kendalaType').value = o.kendalaType || '';
     $('#f-izinStatus').value = o.izinStatus || 'Belum Clear';
     $('#f-tiangPlanted').checked = Boolean(o.tiangPlanted);
-    $('#f-kendalaDone').checked = Boolean(o.kendalaDone);
     $('#f-psDate').value = o.psDate || '';
     $('#f-kendalaNote').value = o.kendalaNote || '';
     $('#f-cancelReason').value = o.cancelReason || '';
@@ -1586,6 +1863,7 @@
     $('#f-cancelDone').checked = Boolean(o.cancelDone);
     $('#f-isDownline').checked = Boolean(o.isDownline);
     $('#f-downlineName').value = o.downlineName || '';
+    $('#f-downlinePhone').value = o.downlinePhone || '';
     $('#f-commissionDownline').value = o.commissionDownline || 0;
     $('#f-catatan').value = o.catatan || '';
 
@@ -1598,6 +1876,10 @@
     $('#wrap-alamat').classList.toggle('hidden', isProspek);
     $('#f-alamat').required = !isProspek;
     $('#wrap-aoi-order').classList.toggle('hidden', isProspek);
+
+    // Blok Downline: tampil di Tambah Inputan & Radar/PS, detailnya tersembunyi jika belum dicentang
+    $('#box-downline-fields').classList.toggle('hidden', isProspek);
+    $('#wrap-downline-details').classList.toggle('hidden', !$('#f-isDownline').checked);
 
     $('#box-radar-fields').classList.toggle('hidden', !isRadarOrPs);
     $('#wrap-kendala-only').classList.toggle('hidden', st !== 'kendala');
@@ -1678,7 +1960,11 @@
       const jb = e.target.closest('[data-jump-tab]');
       if (jb) switchTab(jb.getAttribute('data-jump-tab'));
       const dlp = e.target.closest('[data-dl-preset]');
-      if (dlp) { $('#f-isDownline').checked = true; $('#f-commissionDownline').value = dlp.getAttribute('data-dl-preset'); }
+      if (dlp) {
+        $('#f-isDownline').checked = true;
+        $('#wrap-downline-details').classList.remove('hidden');
+        $('#f-commissionDownline').value = dlp.getAttribute('data-dl-preset');
+      }
     });
 
     $$('#main-nav .nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
@@ -1694,7 +1980,7 @@
     });
 
     ['#btn-load-demo', '#btn-load-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => {
-      if (global.RK18_DEMO) { pushUndoSnapshot('Muat Data Demo'); global.RK18_DEMO.loadDemoData(); loadAllStorage(); scheduleCloudPush(); }
+      if (global.RK18_DEMO) { pushUndoSnapshot('Muat 30 Data Demo'); global.RK18_DEMO.loadDemoData(); loadAllStorage(); scheduleCloudPush(); }
     }));
     ['#btn-clear-demo', '#btn-clear-demo-atur'].forEach((s) => $(s) && $(s).addEventListener('click', () => {
       if (global.RK18_DEMO) { pushUndoSnapshot('Hapus Data Demo'); global.RK18_DEMO.clearDemoData(); loadAllStorage(); scheduleCloudPush(); }
@@ -1704,7 +1990,6 @@
     $('#btn-add-prospek').addEventListener('click', () => openOrderModal(null, 'prospek'));
     $('#btn-quick-inputan').addEventListener('click', () => openOrderModal(null, 'siap_digipos'));
     $('#btn-add-inputan').addEventListener('click', () => openOrderModal(null, 'siap_digipos'));
-    $('#btn-add-wo-radar').addEventListener('click', () => openOrderModal(null, 'belum_visit'));
 
     $('#btn-step-zoom').addEventListener('click', () => window.open(state.settings.links.zoomPagi || OFFICIAL_LINKS.zoomPagi, '_blank', 'noopener'));
     $('#btn-step-absen').addEventListener('click', () => window.open(state.settings.links.absenZoom || OFFICIAL_LINKS.absenZoom, '_blank', 'noopener'));
@@ -1730,7 +2015,6 @@
     $('#gaji-month-picker').addEventListener('change', renderKawalTab);
     $('#downline-filter-status').addEventListener('change', renderKawalTab);
 
-    // Kirim Rekap KPI langsung ke Martian (tanpa sapaan)
     $('#btn-send-kpi-martian').addEventListener('click', () => {
       const ym = $('#gaji-month-picker').value || currentYM();
       sendTelegramWithCopy(state.settings.contacts.martian, buildMartianKpiMessage(ym), 'Martian');
@@ -1738,7 +2022,7 @@
 
     $('#btn-radar-grup-offline').addEventListener('click', () => {
       const bvBjr = state.orders.filter((o) => o.stage === 'belum_visit' && isBanjarnegaraOrder(o));
-      const txt = bvBjr.length ? bvBjr.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Mohon bantu kawal WO Banjarnegara aktif.';
+      const txt = bvBjr.length ? bvBjr.map((o) => buildGrupOfflineMessage(o)).join('\n\n---\n\n') : 'Moban kawal WO Banjarnegara.';
       sendTelegramWithCopy(state.settings.groups.offline, txt, 'Grup Offline');
     });
     $('#btn-radar-laporan-input').addEventListener('click', () => {
@@ -1747,11 +2031,10 @@
       sendTelegramWithCopy(state.settings.groups.laporanInputTg, txt, 'Laporan Input');
     });
     $('#btn-radar-grup-tiang').addEventListener('click', () => {
-      const tiang = state.orders.filter((o) => o.stage === 'kendala' && isBanjarnegaraOrder(o) && o.kendalaType === 'Tanam Tiang' && !o.tiangPlanted && !o.kendalaDone);
+      const tiang = state.orders.filter((o) => o.stage === 'kendala' && isBanjarnegaraOrder(o) && o.kendalaType === 'Tanam Tiang' && !o.tiangPlanted);
       const txt = tiang.length ? tiang.map((o) => buildTanamTiangMessage(o)).join('\n\n---\n\n') : 'Mohon izin follow up tanam tiang Banjarnegara.';
       sendTelegramWithCopy(state.settings.groups.tanamTiang, txt, 'Grup Tanam Tiang');
     });
-    // Khusus Cek Grup Kolaborasi (TANPA salin pesan laporan!)
     $('#btn-radar-grup-kolaborasi').addEventListener('click', () => {
       openTelegramLinkOnly(state.settings.groups.kolaborasi, 'Link Grup Kolaborasi belum diisi di Tab Atur.');
     });
@@ -1771,7 +2054,7 @@
       sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama}, izin bantu cancel AO.`, nama);
     });
 
-    // Tombol CTB 2 Folder
+    // CTB 2 Folder
     $('#btn-send-ctb-rin').addEventListener('click', () => sendTelegramWithCopy(state.settings.contacts.rin, $('#ctb-preview-text').value, 'Rin'));
     $('#btn-copy-ctb-bjr').addEventListener('click', () => {
       const nums = state.orders.filter((o) => (o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId)) && detectCtbRegion(o) === 'Banjarnegara' && o.ctbStatus !== 'Sudah Dikirim').map((o) => o.oldInternetId).filter(Boolean);
@@ -1808,6 +2091,13 @@
       else if (act === 'wa-mentok') openWhatsApp(o.hp, buildMentokWaMessage(o));
       else if (act === 'wa-ps-pay') openWhatsApp(o.hp, buildPsPayWaMessage(o));
       else if (act === 'wa-ps-thanks') openWhatsApp(o.hp, buildPsThanksReviewWaMessage(o));
+      else if (act === 'wa-downline') openWhatsApp(o.downlinePhone || '', buildDownlineWaMessage(o));
+      else if (act === 'tg-teknisi-ps') sendTelegramWithCopy('', buildTeknisiPsTelegramMessage(o), o.teknisiName || 'Pilih Teknisi');
+      else if (act === 'toggle-teknisi-paid') {
+        pushUndoSnapshot(`Status Fee Teknisi (${o.nama})`);
+        o.teknisiFeePaid = !o.teknisiFeePaid; saveOrders();
+        refreshAll(o.teknisiFeePaid ? 'Fee Teknisi ditandai Paid. Tombol TG siap kirim pesan bukti TF.' : 'Status fee teknisi dikembalikan.', true);
+      }
       else if (act === 'push-wo') {
         const tk = btn.getAttribute('data-target');
         sendTelegramWithCopy(state.settings.contacts[tk], buildPushRegionalMessage(o, tk), getContactName(tk));
@@ -1832,19 +2122,15 @@
         pushUndoSnapshot(`Tandai Kendala (${o.nama})`);
         o.stage = 'kendala'; saveOrders(); refreshAll('Ditandai Kendala.', true); openOrderModal(o);
       }
-      else if (act === 'toggle-kendala-done') {
-        pushUndoSnapshot(`Kendala Done (${o.nama})`);
-        o.kendalaDone = !o.kendalaDone; saveOrders();
-        refreshAll(o.kendalaDone ? 'Kendala Done (keluar dari Zoom Pagi).' : 'Kendala aktif kembali.', true);
-      }
       else if (act === 'toggle-tiang-planted') {
         pushUndoSnapshot(`Tiang Ditanam (${o.nama})`);
         o.tiangPlanted = !o.tiangPlanted; saveOrders();
-        refreshAll(o.tiangPlanted ? 'Tiang Sudah Ditanam → FU Lanjut PSB (keluar dari Zoom).' : 'Status tiang dikembalikan.', true);
+        refreshAll(o.tiangPlanted ? 'Tiang Sudah Ditanam → FU Lanjut PSB (keluar dari Zoom).' : 'Status tiang dikembalikan ke Belum Ditanam.', true);
       }
       else if (act === 'to-cancel') {
         pushUndoSnapshot(`Cancel AO (${o.nama})`);
-        o.stage = 'cancel_ao'; saveOrders(); refreshAll('Masuk Arsip Cancel AO.', true);
+        o.stage = 'cancel_ao'; saveOrders(); refreshAll('Masuk Arsip Cancel AO. Isi alasan batal jika perlu.', true);
+        openOrderModal(o);
       }
       else if (act === 'toggle-cancel-done') {
         pushUndoSnapshot(`Cancel Done (${o.nama})`);
@@ -1875,7 +2161,8 @@
       }
       else if (act === 'toggle-dl-paid') {
         pushUndoSnapshot(`Status Downline (${o.nama})`);
-        o.downlinePaid = !o.downlinePaid; saveOrders(); refreshAll('Status komisi downline diperbarui.', true);
+        o.downlinePaid = !o.downlinePaid; saveOrders();
+        refreshAll(o.downlinePaid ? 'Komisi downline ditandai Sudah Dibayar. Tombol WA siap kirim pesan bukti TF.' : 'Status komisi downline dikembalikan.', true);
       }
     });
 
@@ -1891,7 +2178,9 @@
     $('#f-kendalaType').addEventListener('change', updateKendalaModalVisibility);
     $('#f-paketSelect').addEventListener('change', () => updatePackageInfoHint(true));
     $('#f-isDownline').addEventListener('change', () => {
-      if ($('#f-isDownline').checked && Number($('#f-commissionDownline').value) === 0) {
+      const on = $('#f-isDownline').checked;
+      $('#wrap-downline-details').classList.toggle('hidden', !on);
+      if (on && Number($('#f-commissionDownline').value) === 0) {
         const p = getSelectedPackageObj(); if (p) $('#f-commissionDownline').value = p.feeDownline;
       }
     });
@@ -1911,37 +2200,29 @@
 
     $('#btn-copy-coords').addEventListener('click', () => {
       const val = ($('#f-coordsDisplay').value || '').trim();
-      if (!val) { showToast('Belum ada koordinat. Klik ⚡ Baca dulu.'); return; }
+      if (!val) { showToast('Belum ada koordinat. Klik ⚡ Baca atau 📍 Ambil Lokasi dulu.'); return; }
       copyText(val, `Koordinat disalin: ${val}`);
     });
 
     $('#btn-parse-maps').addEventListener('click', async () => {
-      const statusEl = $('#f-maps-status');
-      const res = await resolveMapsCoordsOnly($('#f-mapsLink').value, statusEl);
+      const res = await resolveMapsCoordsOnly($('#f-mapsLink').value, $('#f-maps-status'));
       if (!res) return;
-      $('#f-mapsLink').value = res.link;
-      $('#f-lat').value = res.latStr; $('#f-lng').value = res.lngStr;
-      $('#f-coordsDisplay').value = `${res.latStr},${res.lngStr}`;
+      await detectModalOdpsForCoords(res.lat, res.lng, res.latStr, res.lngStr, res.link);
+    });
 
-      statusEl.textContent = 'Menghitung jarak menyusuri jalan/gang ke semua ODP sekitar...';
-      const found = await findNearbyOdpsByRoad(res.lat, res.lng, 250);
-      if (found.within.length) {
-        state.modalOdpCandidates = found.within;
-        const preferred = found.within.find((x) => x.odp.av === null || x.odp.av === undefined || x.odp.av === '' || Number(x.odp.av) > 0) || found.within[0];
-        applySelectedOdpCandidate(preferred);
-        $('#f-dist-warning').classList.add('hidden');
-        statusEl.textContent = `Terdeteksi ${found.within.length} ODP dalam jarak jalan ≤ 250 m. Klik salah satu untuk memilih.`;
-      } else {
-        state.modalOdpCandidates = found.closestFallback;
-        if (found.closestFallback.length) {
-          applySelectedOdpCandidate(found.closestFallback[0]);
-          statusEl.textContent = `Tidak ada ODP ≤ 250 m. Menampilkan ${found.closestFallback.length} ODP terdekat.`;
-        } else {
-          $('#f-odp-candidates').innerHTML = '';
-          statusEl.textContent = `Koordinat ${res.latStr}, ${res.lngStr} terbaca. Import file KML/XML ODP di Tab Atur.`;
-        }
-        $('#f-dist-warning').classList.remove('hidden');
-      }
+    // Tombol Ambil Lokasi (GPS) langsung di Form Prospek & Tambah Inputan
+    $('#btn-modal-gps').addEventListener('click', () => {
+      const statusEl = $('#f-maps-status');
+      if (!navigator.geolocation) { statusEl.textContent = 'Browser tidak mendukung GPS.'; return; }
+      statusEl.textContent = 'Mengambil posisi GPS Anda...';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude, lng = pos.coords.longitude;
+        const latStr = lat.toFixed(6), lngStr = lng.toFixed(6);
+        const link = `https://maps.google.com/?q=${latStr},${lngStr}`;
+        await detectModalOdpsForCoords(lat, lng, latStr, lngStr, link);
+      }, () => {
+        statusEl.textContent = 'GPS gagal/ditolak. Pastikan izin lokasi aktif atau tempel link Maps.';
+      });
     });
 
     $('#order-form').addEventListener('submit', (e) => {
@@ -1971,6 +2252,7 @@
         paket: pkg ? pkg.name : $('#f-paketSelect').value,
         speed: pkg ? pkg.speed : '',
         harga: pkg ? pkg.monthlyPrice : 0,
+        installFee: pkg ? pkg.installFee : (existing ? existing.installFee : 55500),
         commissionSales: pkg ? pkg.feeSales : (existing ? existing.commissionSales : 0),
         alamat: $('#f-alamat').value.trim(),
         mapsLink: extractCleanMapsLink($('#f-mapsLink').value),
@@ -1983,7 +2265,6 @@
         kendalaType: kType,
         izinStatus: $('#f-izinStatus').value || 'Belum Clear',
         tiangPlanted: $('#f-tiangPlanted').checked,
-        kendalaDone: $('#f-kendalaDone').checked,
         mentokDate: kType === 'Mentok' ? ((existing && existing.mentokDate) || todayISO()) : '',
         psDate: $('#f-psDate').value,
         kendalaNote: $('#f-kendalaNote').value.trim(),
@@ -1991,8 +2272,9 @@
         workfallDone: $('#f-workfallDone').checked,
         cancelDone: $('#f-cancelDone').checked,
         isDownline: isDl,
-        downlineName: $('#f-downlineName').value.trim(),
-        commissionDownline: dlFee,
+        downlineName: isDl ? $('#f-downlineName').value.trim() : '',
+        downlinePhone: isDl ? $('#f-downlinePhone').value.trim() : '',
+        commissionDownline: isDl ? dlFee : 0,
         catatan: $('#f-catatan').value.trim()
       });
       if (existing) state.orders[state.orders.findIndex((o) => o.id === id)] = rec;
@@ -2009,87 +2291,97 @@
       saveOrders(); closeOrderModal(); refreshAll('Data dihapus.', true);
     });
 
-    // Laporan Sore events (Wajib isi Lokasi jika TMW/CFD dicentang)
-    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-brosur', '#lap-deal-ot', '#lap-deal-luar', '#lap-tmw-lokasi', '#lap-lokasi', '#lap-catatan'].forEach((s) => $(s).addEventListener('input', updateLaporanPreview));
+    // Laporan Sore events (+ Auto-Save Draft)
+    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-deal-ot', '#lap-deal-luar', '#lap-tmw-type', '#lap-tmw-waktu', '#lap-tmw-lokasi', '#lap-tmw-maps', '#lap-deal-tmw', '#lap-catatan']
+      .forEach((s) => $(s).addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); }));
+
+    $('#lap-kegiatan').addEventListener('change', () => {
+      if ($('#lap-kegiatan').value === 'Khusus TMW / CFD / Open Table') {
+        $('#lap-tmw-cfd').checked = true;
+        $('#wrap-tmw-section').classList.remove('hidden');
+      }
+      updateLaporanPreview(); saveReportDraft();
+    });
+
     $('#lap-tmw-cfd').addEventListener('change', () => {
       const on = $('#lap-tmw-cfd').checked;
-      $('#wrap-tmw-lokasi').classList.toggle('hidden', !on);
+      $('#wrap-tmw-section').classList.toggle('hidden', !on);
       if (on) setTimeout(() => $('#lap-tmw-lokasi').focus(), 50);
-      updateLaporanPreview();
-    });
-    $('#btn-add-wilayah').addEventListener('click', () => addDynamicRow('#lap-wilayah-list', 'Wilayah...', '', '', '', false));
-    $('#btn-add-kompetitor').addEventListener('click', () => addDynamicRow('#lap-kompetitor-list', 'Kompetitor', 'Harga / bulan', '', '', true));
-
-    $('#btn-lap-parse-maps').addEventListener('click', async () => {
-      const res = await resolveMapsCoordsOnly($('#lap-lokasi').value, $('#lap-gps-status'));
-      if (!res) return;
-      $('#lap-lokasi').value = res.link;
-      const areaTxt = await reverseGeocodeArea(res.latStr, res.lngStr);
-      if (areaTxt) { const first = $('#lap-wilayah-list input'); if (first && !first.value.trim()) first.value = areaTxt; }
-      $('#lap-gps-status').textContent = `Titik terbaca (${res.latStr}, ${res.lngStr}).`;
-      updateLaporanPreview();
+      updateLaporanPreview(); saveReportDraft();
     });
 
-    $('#btn-lap-gps').addEventListener('click', () => {
-      if (!navigator.geolocation) return;
-      $('#lap-gps-status').textContent = 'Mengambil GPS...';
+    $('#btn-add-wilayah').addEventListener('click', () => { addLocationCard(); updateLaporanPreview(); saveReportDraft(); });
+    $('#btn-add-kompetitor').addEventListener('click', () => { addKompetitorRow('', ''); updateLaporanPreview(); saveReportDraft(); });
+
+    // GPS khusus Blok TMW / CFD / Open Table
+    $('#btn-lap-tmw-gps').addEventListener('click', () => {
+      const st = $('#lap-tmw-gps-status');
+      if (!navigator.geolocation) { st.textContent = 'Browser tidak mendukung GPS.'; return; }
+      st.textContent = 'Mengambil GPS lokasi acara...';
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
-        $('#lap-lokasi').value = `https://maps.google.com/?q=${lat},${lng}`;
+        $('#lap-tmw-maps').value = `https://maps.google.com/?q=${lat},${lng}`;
         const areaTxt = await reverseGeocodeArea(lat, lng);
-        if (areaTxt) { const first = $('#lap-wilayah-list input'); if (first && !first.value.trim()) first.value = areaTxt; }
-        $('#lap-gps-status').textContent = `GPS terbaca (${lat}, ${lng}).`;
-        updateLaporanPreview();
-      }, () => { $('#lap-gps-status').textContent = 'GPS gagal/ditolak. Tempel link Maps manual.'; });
+        if (areaTxt && !$('#lap-tmw-lokasi').value.trim()) $('#lap-tmw-lokasi').value = areaTxt;
+        st.textContent = `GPS acara terbaca (${lat}, ${lng}).`;
+        updateLaporanPreview(); saveReportDraft();
+      }, () => { st.textContent = 'GPS gagal/ditolak. Tempel link Maps manual.'; });
     });
 
-    $('#btn-lap-open-maps').addEventListener('click', () => {
-      const l = extractCleanMapsLink($('#lap-lokasi').value);
-      if (l) window.open(l, '_blank', 'noopener'); else showToast('Belum ada link Maps.');
+    $('#btn-lap-tmw-parse').addEventListener('click', async () => {
+      const res = await resolveMapsCoordsOnly($('#lap-tmw-maps').value, $('#lap-tmw-gps-status'));
+      if (!res) return;
+      $('#lap-tmw-maps').value = res.link;
+      const areaTxt = await reverseGeocodeArea(res.latStr, res.lngStr);
+      if (areaTxt && !$('#lap-tmw-lokasi').value.trim()) $('#lap-tmw-lokasi').value = areaTxt;
+      $('#lap-tmw-gps-status').textContent = `Titik acara terbaca (${res.latStr}, ${res.lngStr}).`;
+      updateLaporanPreview(); saveReportDraft();
     });
+
+    $('#btn-lap-tmw-open').addEventListener('click', () => {
+      const l = extractCleanMapsLink($('#lap-tmw-maps').value);
+      if (l) window.open(l, '_blank', 'noopener'); else showToast('Belum ada link Maps TMW/CFD.');
+    });
+
+    function validateTmwBeforeSubmit() {
+      if (!$('#lap-tmw-cfd').checked) return true;
+      if (!$('#lap-tmw-lokasi').value.trim()) {
+        showToast('Wajib isi Nama Lokasi / Acara TMW / CFD / Open Table dulu!');
+        $('#lap-tmw-lokasi').focus(); return false;
+      }
+      if (!$('#lap-tmw-maps').value.trim()) {
+        showToast('Wajib klik Ambil GPS / isi Pin Lokasi TMW / CFD / Open Table dulu!');
+        $('#lap-tmw-maps').focus(); return false;
+      }
+      return true;
+    }
 
     $('#btn-lap-tg-group').addEventListener('click', () => {
-      if ($('#lap-tmw-cfd').checked && !$('#lap-tmw-lokasi').value.trim()) {
-        showToast('Isi Nama Lokasi TMW / CFD dulu ya, Mas!');
-        $('#lap-tmw-lokasi').focus(); return;
-      }
+      if (!validateTmwBeforeSubmit()) return;
       sendTelegramWithCopy(state.settings.groups.reportTg, $('#lap-preview').value, 'Grup Laporan');
     });
 
     $('#btn-lap-save').addEventListener('click', () => {
-      const isTmw = $('#lap-tmw-cfd').checked;
-      const tmwLocation = ($('#lap-tmw-lokasi').value || '').trim();
-      if (isTmw && !tmwLocation) {
-        showToast('Wajib isi Nama Lokasi TMW / CFD dulu sebelum simpan!');
-        $('#lap-tmw-lokasi').focus(); return;
-      }
-      const djpOdp = Number($('#lap-djp-odp').value) || 0;
-      const prospekHomepass = Number($('#lap-prospek').value) || 0;
-      const dealOt = Number($('#lap-deal-ot').value) || 0;
-      const dealLuar = Number($('#lap-deal-luar').value) || 0;
-      state.reports.unshift({
-        id: `rep-${Date.now()}`,
-        date: $('#lap-tanggal').value || todayISO(),
-        djpOdp, prospekHomepass,
-        brosur: Number($('#lap-brosur').value) || 0,
-        dealOt, dealLuar, deal: dealOt + dealLuar,
-        isTmwCfd: isTmw, tmwLocation,
-        text: $('#lap-preview').value
-      });
+      if (!validateTmwBeforeSubmit()) return;
+      const d = collectReportFormData();
+      state.reports.unshift(Object.assign({ id: `rep-${Date.now()}`, text: $('#lap-preview').value }, d));
       saveReports();
-      state.checklist.items.laporan_sore = true; saveChecklist();
-      renderBeranda(); renderKawalTab(); renderLaporanHistory();
-      showToast('Riwayat & KPI bulanan tersimpan ke Cloud.');
+      state.reportDraft = null;
+      localStorage.removeItem(KEYS.reportDraft);
+      state.checklist.items.laporan_sore = true;
+      saveChecklist();
+      applyReportDraftToForm();
+      renderBeranda(); renderZoomTab(); renderKawalTab(); renderLaporanHistory();
+      showToast('Laporan tersimpan ke Riwayat & KPI bulanan (+Draft dibersihkan).');
     });
 
     $('#btn-reset-laporan').addEventListener('click', () => {
-      $('#lap-tanggal').value = todayISO(); $('#lap-kegiatan').value = '';
-      $('#lap-djp-odp').value = 0; $('#lap-prospek').value = 0; $('#lap-brosur').value = 0;
-      $('#lap-deal-ot').value = 0; $('#lap-deal-luar').value = 0;
-      $('#lap-tmw-cfd').checked = false; $('#lap-tmw-lokasi').value = '';
-      $('#lap-lokasi').value = ''; $('#lap-catatan').value = '';
-      $('#lap-wilayah-list').innerHTML = ''; $('#lap-kompetitor-list').innerHTML = '';
-      initLaporanForm();
+      if (!confirm('Reset form & hapus draft Laporan Sore saat ini?')) return;
+      state.reportDraft = null;
+      localStorage.removeItem(KEYS.reportDraft);
+      scheduleCloudPush();
+      applyReportDraftToForm();
+      showToast('Form Laporan Sore direset.');
     });
 
     $('#lap-history-list').addEventListener('click', (e) => {
@@ -2167,7 +2459,7 @@
     });
 
     $('#btn-download-backup').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ orders: state.orders, odps: state.odps, settings: state.settings, checklist: state.checklist, reports: state.reports, briefingDates: state.briefingDates }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ orders: state.orders, odps: state.odps, settings: state.settings, checklist: state.checklist, reports: state.reports, reportDraft: state.reportDraft, briefingDates: state.briefingDates }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = `ruang-kerja-18plus-backup-${todayISO()}.json`; a.click(); URL.revokeObjectURL(url);
     });
@@ -2184,8 +2476,10 @@
           if (d.settings) writeJSON(KEYS.settings, d.settings);
           if (d.checklist) writeJSON(KEYS.checklist, d.checklist);
           if (Array.isArray(d.reports)) writeJSON(KEYS.reports, d.reports);
+          if (d.reportDraft !== undefined) writeJSON(KEYS.reportDraft, d.reportDraft);
           if (Array.isArray(d.briefingDates)) writeJSON(KEYS.briefings, d.briefingDates);
           refreshAll('Backup dipulihkan.', true);
+          applyReportDraftToForm();
           pushMainToCloud();
           if (Array.isArray(d.odps) && d.odps.length) pushOdpsToCloud(false);
         } catch (_) { showToast('File JSON tidak valid.'); }
@@ -2199,6 +2493,7 @@
       pushUndoSnapshot('Hapus Semua Data');
       Object.values(KEYS).forEach((k) => { if (k !== KEYS.pinUnlocked && k !== KEYS.theme) localStorage.removeItem(k); });
       refreshAll('Data direset.', true);
+      applyReportDraftToForm();
       pushMainToCloud();
       pushOdpsToCloud(false);
     });
