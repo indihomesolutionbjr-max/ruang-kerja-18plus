@@ -39,6 +39,7 @@
     .brand-logo-img { height: 22px; width: auto; max-width: 115px; object-fit: contain; display: block; }
     .brand-logo-img.tsel { height: 24px; max-width: 96px; }
     .brand-logo-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.28); }
+    .logo-fallback { font-size: 12px; font-weight: 800; color: #fff; letter-spacing: 0.3px; }
     .brand-title { margin: 0; font-size: 15.5px; font-weight: 800; line-height: 1.2; }
     .brand-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
     .header-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -243,13 +244,15 @@
 </head>
 <body>
 
-  <!-- LAYAR KUNCI PIN (LOGO PUTIH INDIHOME & TELKOMSEL) -->
+  <!-- LAYAR KUNCI PIN (LOGO PUTIH INDIHOME & TELKOMSEL + CADANGAN TEKS) -->
   <div id="pin-overlay" class="pin-overlay hidden" role="dialog" aria-modal="true">
     <div class="pin-card">
       <div class="pin-logos">
-        <img src="logo-indihome.png" alt="IndiHome by Telkomsel" onerror="this.style.display='none'" />
+        <img src="logo-indihome.png" alt="IndiHome by Telkomsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="logo-fallback" style="display:none;">IndiHome</span>
         <span class="brand-logo-sep"></span>
-        <img src="logo-telkomsel.webp" alt="Telkomsel" onerror="this.style.display='none'" />
+        <img src="logo-telkomsel.webp" alt="Telkomsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+        <span class="logo-fallback" style="display:none;">Telkomsel</span>
       </div>
       <h2>Ruang Kerja 18+</h2>
       <p>Masukkan PIN untuk membuka &amp; menyinkronkan data Tab ↔ HP</p>
@@ -267,9 +270,11 @@
       <div class="brand-row">
         <div class="brand-left">
           <div class="brand-logos" title="IndiHome by Telkomsel">
-            <img src="logo-indihome.png" alt="IndiHome by Telkomsel" class="brand-logo-img" onerror="this.style.display='none'" />
+            <img src="logo-indihome.png" alt="IndiHome by Telkomsel" class="brand-logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+            <span class="logo-fallback" style="display:none;">IndiHome</span>
             <span class="brand-logo-sep"></span>
-            <img src="logo-telkomsel.webp" alt="Telkomsel" class="brand-logo-img tsel" onerror="this.style.display='none'" />
+            <img src="logo-telkomsel.webp" alt="Telkomsel" class="brand-logo-img tsel" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+            <span class="logo-fallback" style="display:none;">Telkomsel</span>
           </div>
           <div>
             <h1 class="brand-title">Ruang Kerja 18+</h1>
@@ -433,7 +438,7 @@
       </div>
 
       <div id="subtab-order-siap" class="subtab-panel active">
-        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Klik <strong>↗ Buka Digipos</strong> &amp; <strong>💬 WA Pelanggan</strong> saat input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input (otomatis terhitung RE di KPI).</div>
+        <div class="banner banner-blue"><strong>Order / Tambah Inputan:</strong> Klik <strong>↗ Buka Digipos</strong> &amp; <strong>💬 WA Pelanggan</strong> saat input, lalu klik <strong>📡 Masuk Radar WO</strong> setelah selesai input (masuk sebagai <strong>H+0</strong> &amp; otomatis terhitung RE di KPI).</div>
         <div id="list-siap-digipos" class="order-list cols-2"></div>
       </div>
 
@@ -443,7 +448,7 @@
       </div>
     </section>
 
-    <!-- 4. RADAR WO (TANPA TOMBOL TAMBAH WO LANGSUNG — SATU JALUR LEWAT TAMBAH INPUTAN) -->
+    <!-- 4. RADAR WO -->
     <section id="tab-radar" class="tab-panel">
       <div class="section-head">
         <h2>Radar WO Lapangan</h2>
@@ -477,9 +482,9 @@
       <div id="subtab-radar-belum_visit" class="subtab-panel active">
         <div class="card" style="padding:12px;">
           <div class="btn-row">
-            <span class="text-muted"><strong>Grup Telegram:</strong></span>
-            <button type="button" class="btn btn-sm btn-tg" id="btn-radar-grup-offline">✈️ Grup Offline (BJR)</button>
-            <button type="button" class="btn btn-sm btn-navy" id="btn-radar-laporan-input">✈️ Laporan Input (Semua Wilayah)</button>
+            <span class="text-muted"><strong>Kirim Massal H+0:</strong></span>
+            <button type="button" class="btn btn-sm btn-tg" id="btn-radar-grup-offline">✈️ Grup Offline (H+0 BJR)</button>
+            <button type="button" class="btn btn-sm btn-navy" id="btn-radar-laporan-input">✈️ Laporan Input (H+0 Semua Wilayah)</button>
           </div>
         </div>
         <div id="list-belum-visit" class="order-list cols-2"></div>
@@ -506,20 +511,20 @@
       </div>
     </section>
 
-    <!-- 5. KAWAL, SUDAH PS, KPI, GAJI & CTB -->
+    <!-- 5. KAWAL, SUDAH PS, KPI, GAJI, DOWNLINE, TEKNISI & CTB -->
     <section id="tab-kawal" class="tab-panel">
       <div class="section-head"><h2>Sudah PS, Kawal Bill 1–2, KPI &amp; CTB</h2></div>
 
       <div class="subtabs">
         <button type="button" class="subtab-btn active" data-subtab-group="kawal" data-subtab="sudah_ps">✅ Sudah PS <span class="badge badge-green" id="count-sudah-ps">0</span></button>
         <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="branch">🛡️ Kawal Bill 1–2 <span class="badge badge-red" id="count-ps-all">0</span></button>
-        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="gaji">📊 KPI, Gaji &amp; Downline</button>
+        <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="gaji">📊 KPI, Gaji &amp; Fee</button>
         <button type="button" class="subtab-btn" data-subtab-group="kawal" data-subtab="ctb">📄 Daftar Pengajuan CTB <span class="badge badge-purple" id="count-ctb-all">0</span></button>
       </div>
 
-      <!-- SUBTAB SUDAH PS -->
+      <!-- SUBTAB SUDAH PS (BERSIH KHUSUS FOLLOW UP PELANGGAN) -->
       <div id="subtab-kawal-sudah_ps" class="subtab-panel active">
-        <div class="banner banner-green"><strong>Folder Sudah PS:</strong> 1) Follow up bayar biaya pasang via <strong>QRIS / VA Bank</strong> → 2) Kirim <strong>WA Terima Kasih &amp; Ulasan</strong> → 3) Pintasan <strong>✈️ Japri Teknisi (Telegram)</strong> &amp; <strong>💬 WA Downline</strong> langsung tersedia di kartu.</div>
+        <div class="banner banner-green"><strong>Folder Sudah PS (Khusus Pelanggan):</strong> 1) Follow up bayar biaya pasang via <strong>QRIS / VA Bank</strong> → 2) Tandai <strong>Sudah Bayar</strong> → 3) Kirim <strong>WA Terima Kasih &amp; Ulasan</strong>. <em>(Urusan fee teknisi &amp; downline ada di tab KPI, Gaji &amp; Fee.)</em></div>
         <div class="filter-bar">
           <input type="text" id="ps-search" class="search-input" placeholder="Cari nama pelanggan PS..." />
           <select id="ps-filter-area">
@@ -532,10 +537,11 @@
         <div id="list-sudah-ps" class="order-list cols-2"></div>
       </div>
 
-      <!-- SUBTAB KAWAL BILL 1-2 -->
+      <!-- SUBTAB KAWAL BILL 1-2 (PASCABAYAR INDIHOME) -->
       <div id="subtab-kawal-branch" class="subtab-panel">
+        <div class="banner banner-blue"><strong>Sistem Pascabayar IndiHome:</strong> PS bulan ini <strong>belum masuk Bill 1</strong> (pelanggan baru bayar biaya pasang). <strong>Bill 1 (Prorata)</strong> muncul bulan depan mulai tgl 4 (maks. bayar tgl 20), dan <strong>Bill 2 (Tagihan Full)</strong> muncul 2 bulan setelah PS (tgl 4–20).</div>
         <div class="grid-2" style="margin-bottom:14px;">
-          <div class="kpi-card red"><div class="kpi-label">Zona Rawan Bill 1–2</div><div class="kpi-val" id="bill-count-rawan">0</div><div class="kpi-sub">Prioritas ingatkan bayar WA</div></div>
+          <div class="kpi-card red"><div class="kpi-label">Zona Rawan Bill 1–2</div><div class="kpi-val" id="bill-count-rawan">0</div><div class="kpi-sub">Bill 1 (Prorata) &amp; Bill 2 (Full) — tgl 4 s/d 20</div></div>
           <div class="kpi-card green"><div class="kpi-label">Sudah PS (Total)</div><div class="kpi-val" id="bill-count-ps">0</div><div class="kpi-sub">Data tersimpan permanen lintas bulan</div></div>
         </div>
         <div class="filter-bar">
@@ -549,7 +555,7 @@
         <div id="list-kawal-bill" class="order-list cols-2"></div>
       </div>
 
-      <!-- SUBTAB KPI, GAJI & DOWNLINE -->
+      <!-- SUBTAB KPI, GAJI, DOWNLINE & FEE TEKNISI -->
       <div id="subtab-kawal-gaji" class="subtab-panel">
         <div class="card">
           <div class="card-head">
@@ -602,6 +608,21 @@
             </select>
           </div>
           <div id="list-downline" class="order-list cols-2"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">🔧 Pelacakan Fee Teknisi (Sudah PS)</h3>
+              <p class="card-desc">Tahap 1: TG <strong>"Jon, ..."</strong> Minta Rekening → Tandai Sudah Dibayar → Tahap 2: TG Kirim Bukti Transfer &amp; Terima Kasih.</p>
+            </div>
+            <select id="teknisi-filter-status" style="padding:7px 10px; border:1px solid var(--input-border); border-radius:8px; background:var(--input-bg); color:var(--text);">
+              <option value="">Semua Status</option>
+              <option value="unpaid">Belum Dibayar</option>
+              <option value="paid">Sudah Dibayar</option>
+            </select>
+          </div>
+          <div id="list-teknisi-fee" class="order-list cols-2"></div>
         </div>
       </div>
 
