@@ -1,9 +1,10 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.9 FINAL
- * - Tampilan kartu ODP diringkas: Nama ODP, Jarak Udara & Jarak Rute (m), dan status AVAI saja.
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.10 FINAL
+ * - Target KPI PS diperbarui ke 35 PS/bulan.
+ * - Tambahan kolom Pemasangan Rontek (Non-KPI) di Laporan Sore (draft, preview, riwayat & Zoom Pagi).
+ * - Tampilan kartu ODP ringkas: Nama ODP, Jarak Udara & Jarak Rute (m), dan status AVAI.
  * - Pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
  * - Default TL Sales WSB: Mas Muslim (@MuslimNurWidodo) + auto-migrasi dari data lama Mas Bayu.
- * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
  */
 
 (function (global) {
@@ -723,7 +724,7 @@
       { label: 'DJP ODP', weight: 20, actual: djpOdp, target: 100, unit: ' ODP' },
       { label: 'Prospek Homepass', weight: 10, actual: prospekHp, target: 600, unit: '' },
       { label: 'RE (Inputan)', weight: 10, actual: reCount, target: 30, unit: ' WO' },
-      { label: 'PS (Pasang Selesai)', weight: 30, actual: psCount, target: 25, unit: ' PS' },
+      { label: 'PS (Pasang Selesai)', weight: 30, actual: psCount, target: 35, unit: ' PS' },
       { label: 'Aktivitas TMW / CFD / Open Table', weight: 10, actual: tmwCfd, target: 2, unit: 'x' },
       { label: 'Sales Fee (Khusus PS)', weight: 10, actual: salesFeePs, target: 4500000, isMoney: true }
     ];
@@ -1060,8 +1061,9 @@
     const lastRep = (state.reports || []).find((r) => r.date && r.date < today) || (state.reports || [])[0];
     lines.push('LAPORAN KEGIATAN KEMARIN / TERAKHIR:');
     if (lastRep) {
+      const rontekPart = Number(lastRep.rontek) > 0 ? ` | Rontek: ${lastRep.rontek}` : '';
       lines.push(`Tanggal: ${formatDateID(lastRep.date)} | Kegiatan: ${lastRep.kegiatan || 'OT / D2D'}`);
-      lines.push(`DJP ODP: ${lastRep.djpOdp || 0} | Prospek Homepass: ${lastRep.prospekHomepass != null ? lastRep.prospekHomepass : (lastRep.prospek || 0)} | Total Deal: ${lastRep.deal || 0}`);
+      lines.push(`DJP ODP: ${lastRep.djpOdp || 0} | Prospek Homepass: ${lastRep.prospekHomepass != null ? lastRep.prospekHomepass : (lastRep.prospek || 0)} | Total Deal: ${lastRep.deal || 0}${rontekPart}`);
       if (Array.isArray(lastRep.locations) && lastRep.locations.length) {
         const wilStr = lastRep.locations.map((l) => l.name ? `${l.name}${l.hp ? ` (${l.hp} HP)` : ''}` : '').filter(Boolean).join('; ');
         if (wilStr) lines.push(`Wilayah: ${wilStr}`);
@@ -1757,13 +1759,14 @@
     const dealOt = Number($('#lap-deal-ot').value) || 0;
     const dealLuar = Number($('#lap-deal-luar').value) || 0;
     const dealTmw = isTmw ? (Number($('#lap-deal-tmw').value) || 0) : 0;
+    const rontek = Number(($('#lap-rontek') && $('#lap-rontek').value) || 0);
 
     return {
       date: $('#lap-tanggal').value || todayISO(),
       kegiatan: $('#lap-kegiatan').value || 'OT',
       djpOdp: Number($('#lap-djp-odp').value) || 0,
       prospekHomepass: Number($('#lap-prospek').value) || 0,
-      dealOt, dealLuar, dealTmw,
+      dealOt, dealLuar, dealTmw, rontek,
       deal: dealOt + dealLuar + dealTmw,
       locations,
       isTmwCfd: isTmw,
@@ -1798,6 +1801,7 @@
       $('#lap-prospek').value = Number(d.prospekHomepass) || 0;
       $('#lap-deal-ot').value = Number(d.dealOt) || 0;
       $('#lap-deal-luar').value = Number(d.dealLuar) || 0;
+      if ($('#lap-rontek')) $('#lap-rontek').value = Number(d.rontek) || 0;
       $('#lap-tmw-cfd').checked = Boolean(d.isTmwCfd);
       $('#lap-tmw-type').value = d.tmwType || 'TMW';
       $('#lap-tmw-waktu').value = d.tmwWaktu || 'Pagi';
@@ -1818,6 +1822,7 @@
       $('#lap-prospek').value = 0;
       $('#lap-deal-ot').value = 0;
       $('#lap-deal-luar').value = 0;
+      if ($('#lap-rontek')) $('#lap-rontek').value = 0;
       $('#lap-tmw-cfd').checked = false;
       $('#lap-tmw-type').value = 'TMW';
       $('#lap-tmw-waktu').value = 'Pagi';
@@ -1847,6 +1852,7 @@
       lines.push(`Kegiatan Utama: ${d.kegiatan}`);
       lines.push(`DJP ODP: ${d.djpOdp} | Prospek Homepass: ${d.prospekHomepass}`);
       lines.push(`Deal OT / D2D: ${d.dealOt} | Deal di luar OT / D2D: ${d.dealLuar}`);
+      if (d.rontek > 0) lines.push(`Pemasangan Rontek: ${d.rontek}`);
 
       const validLocs = d.locations.filter((l) => l.name || l.maps || l.hp > 0);
       if (validLocs.length) {
@@ -1883,7 +1889,7 @@
     if (!state.reports.length) { el.innerHTML = '<div class="text-muted">Belum ada riwayat.</div>'; return; }
     el.innerHTML = state.reports.slice(0, 8).map((r) => `
       <div class="order-note" style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div><strong>${formatDateID(r.date)}</strong> • ${escHtml(r.kegiatan || 'OT')} • DJP ${r.djpOdp || 0} | HP ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${r.isTmwCfd ? ` • <span class="badge badge-purple">${escHtml(r.tmwType || 'TMW')}: ${escHtml(r.tmwLocation || '-')}</span>` : ''}</div>
+        <div><strong>${formatDateID(r.date)}</strong> • ${escHtml(r.kegiatan || 'OT')} • DJP ${r.djpOdp || 0} | HP ${r.prospekHomepass != null ? r.prospekHomepass : (r.prospek || 0)} | Deal ${r.deal || 0}${Number(r.rontek) > 0 ? ` | Rontek ${r.rontek}` : ''}${r.isTmwCfd ? ` • <span class="badge badge-purple">${escHtml(r.tmwType || 'TMW')}: ${escHtml(r.tmwLocation || '-')}</span>` : ''}</div>
         <button type="button" class="btn btn-xs btn-tg" data-resend-report="${r.id}">✈️ Kirim</button>
       </div>
     `).join('');
@@ -2481,8 +2487,8 @@
       saveOrders(); closeOrderModal(); refreshAll('Data dihapus.', true);
     });
 
-    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-deal-ot', '#lap-deal-luar', '#lap-tmw-type', '#lap-tmw-waktu', '#lap-tmw-lokasi', '#lap-tmw-maps', '#lap-deal-tmw', '#lap-catatan']
-      .forEach((s) => $(s).addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); }));
+    ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-deal-ot', '#lap-deal-luar', '#lap-rontek', '#lap-tmw-type', '#lap-tmw-waktu', '#lap-tmw-lokasi', '#lap-tmw-maps', '#lap-deal-tmw', '#lap-catatan']
+      .forEach((s) => $(s) && $(s).addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); }));
 
     $('#lap-kegiatan').addEventListener('change', () => {
       if ($('#lap-kegiatan').value === 'Khusus TMW / CFD / Open Table') {
