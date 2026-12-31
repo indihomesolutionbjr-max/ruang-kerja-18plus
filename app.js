@@ -1,6 +1,7 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.5 FINAL
- * - Default TL Sales WSB diperbarui ke Mas Muslim.
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.7 FINAL
+ * - Tambahan pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
+ * - Default TL Sales WSB: Mas Muslim (@MuslimNurWidodo) + auto-migrasi dari data lama Mas Bayu.
  * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
  * - Termasuk semua fitur (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
  */
@@ -38,6 +39,8 @@
     digipos: 'https://play.google.com/store/apps/details?id=com.telkomsel.digipos.dsirevamp.fmc',
     newIndiana: 'https://indiana-web.com/login',
     finpay: 'https://tsel.id/bayartagihanindihome',
+    webMasRudi: 'https://indihome-masrudi.netlify.app',
+    googleBisnis: 'https://business.google.com',
     zoomPagi: 'https://telkomsel.zoom.us/j/6746850475',
     absenZoom: 'https://docs.google.com/forms/d/e/1FAIpQLSdZ16N41JH1aK8BEszKhOO0XYSMNGdd4tJHZsPSpnZzhindjQ/viewform'
   };
@@ -53,7 +56,7 @@
   const DEFAULT_CONTACTS = {
     teguh: '@TeguhTrioko',
     abbas: '@Oppung_naburju',
-    bayu: '',
+    bayu: '@MuslimNurWidodo',
     sulis: '@mblisss',
     zaki: '@ahmadzakky89',
     niam: '@ulin_niam',
@@ -635,6 +638,14 @@
       contacts: mergeNonEmpty(def.contacts, s.contacts),
       contactNames: mergeNonEmpty(def.contactNames, s.contactNames)
     } : def;
+
+    // Auto-migrasi TL Sales WSB: Mas Bayu -> Mas Muslim (@MuslimNurWidodo)
+    if (String(state.settings.contacts.bayu || '').trim().toLowerCase() === '@bayu050396') {
+      state.settings.contacts.bayu = '@MuslimNurWidodo';
+    }
+    if (String(state.settings.contactNames.bayu || '').trim().toLowerCase() === 'mas bayu') {
+      state.settings.contactNames.bayu = 'Mas Muslim';
+    }
 
     const today = todayISO();
     const chk = readJSON(KEYS.checklist, null);
@@ -1886,6 +1897,8 @@
     $('#set-link-finpay').value = s.links.finpay || '';
     $('#set-link-zoomPagi').value = s.links.zoomPagi || '';
     $('#set-link-absenZoom').value = s.links.absenZoom || '';
+    $('#set-link-webMasRudi').value = s.links.webMasRudi || '';
+    $('#set-link-googleBisnis').value = s.links.googleBisnis || '';
     $('#set-report-tg').value = s.groups.reportTg || '';
     $('#set-laporan-input-tg').value = s.groups.laporanInputTg || '';
     $('#set-group-offline').value = s.groups.offline || '';
@@ -1907,6 +1920,8 @@
     s.links.finpay = $('#set-link-finpay').value.trim();
     s.links.zoomPagi = $('#set-link-zoomPagi').value.trim();
     s.links.absenZoom = $('#set-link-absenZoom').value.trim();
+    s.links.webMasRudi = $('#set-link-webMasRudi').value.trim();
+    s.links.googleBisnis = $('#set-link-googleBisnis').value.trim();
     s.groups.reportTg = $('#set-report-tg').value.trim();
     s.groups.laporanInputTg = $('#set-laporan-input-tg').value.trim();
     s.groups.offline = $('#set-group-offline').value.trim();
