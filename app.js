@@ -1,17 +1,7 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.2 FINAL
- * - Firebase Cloud Sync Real-time (Tab <-> HP) + PIN 080696 + Undo 15 langkah.
- * - Checklist Harian 4 poin (tanpa Update Google Bisnis).
- * - Zoom Pagi: Otomatis tampilkan Laporan Sore terakhir/kemarin + WO Belum Visit & Kendala Aktif.
- * - Paket otomatis sesuai Wilayah: Banjarnegara/Purbalingga (25 paket) & Wonosobo (21 paket).
- * - Order / Tambah Inputan: Tanpa tombol Digipos (cukup WA Pelanggan); Ambil Lokasi GPS otomatis isi Alamat Lengkap (Desa, Kecamatan, Kabupaten) + Deteksi ODP <= 250m.
- * - Blok Downline tampil bersih di Tambah Inputan (tersembunyi jika tidak dicentang) + No. HP/WA.
- * - Belum Visit: Masuk Radar WO otomatis H+0; Grup Offline & Laporan Input hanya di H+0; mulai H+1+ hilang otomatis & muncul Cek Kolaborasi (Salin AOI) untuk BJR, PBG & WSB.
- * - Kendala Lapangan: Tanpa tombol Grup Offline & tanpa tombol Done; Cek Kolaborasi (Salin AOI) aktif untuk semua 3 wilayah; Sudah PS di urutan paling belakang.
- * - Folder Sudah PS: Bersih khusus follow up pelanggan (WA QRIS/VA, Sudah Bayar, WA Ulasan, Edit).
- * - Kawal Bill 1-2 (Pascabayar): PS bulan ini tidak masuk Bill 1; Bill 1 (Prorata) = +1 bulan kalender; Bill 2 (Full) = +2 bulan kalender (tgl 4-20).
- * - Tab KPI, Gaji & Fee: Pusat pelacakan Komisi Downline (WA 2 tahap) & Fee Teknisi (TG "Jon, ..." 2 tahap).
- * - Laporan Sore: 2 Blok fleksibel + Multi-Lokasi GPS lengkap (Desa, Kecamatan, Kabupaten) via Dual-Engine + Auto-Save Draft.
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.3 FINAL
+ * - Prioritas Desa/Kelurahan dari Nominatim (Bantarwaru, dll.) + Kecamatan & Kabupaten dari BigDataCloud.
+ * - Termasuk semua fitur v8.2 (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
  */
 
 (function (global) {
@@ -87,7 +77,6 @@
     martian: 'Martian'
   };
 
-  // Format: [namaRapi, speedDasar, monthlyPriceNet, installFee, feeSales, feeDownline]
   const RAW_PACKAGES_BJR_PBG = [
     ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
     ["Internet 50 Mbps (Booster 75 Mbps)", "50 Mbps", 262800, 55500, 176295, 50000],
@@ -116,7 +105,6 @@
     ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 590250, 55500, 523136, 125000]
   ];
 
-  // 21 Paket Resmi Area Wonosobo
   const RAW_PACKAGES_WONOSOBO = [
     ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
     ["Internet 20 Mbps (EZnet)", "20 Mbps", 207300, 99000, 91214, 30000],
@@ -265,8 +253,6 @@
     return Math.max(0, Math.floor((today - new Date(p[0], p[1] - 1, p[2])) / 86400000));
   }
 
-  // Sistem Pascabayar IndiHome: selisih bulan kalender dari bulan PS
-  // 0 = bulan PS (belum ada tagihan bulanan), 1 = Bill 1 (Prorata), 2 = Bill 2 (Full)
   function calcBillNumber(psIso) {
     if (!psIso) return 0;
     const p = psIso.split('-').map(Number);
@@ -307,7 +293,6 @@
     window.open(`https://t.me/share/url?url=${encodeURIComponent(' ')}&text=${encodeURIComponent(text || '')}`, '_blank', 'noopener');
   }
 
-  /* ===== SISTEM UNDO ===== */
   function updateUndoHeaderBtn() {
     const btn = $('#btn-header-undo');
     if (!btn) return;
@@ -367,7 +352,6 @@
   function readJSON(k, fb) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
 
-  /* ===== MODE SIANG / MALAM / OTOMATIS ===== */
   function resolveTheme(mode) {
     if (mode === 'light' || mode === 'dark') return mode;
     const hr = new Date().getHours();
@@ -394,7 +378,6 @@
     showToast(next === 'auto' ? 'Tema: Otomatis (ikuti jam siang/malam)' : (next === 'light' ? 'Tema: Mode Siang' : 'Tema: Mode Malam'));
   }
 
-  /* ===== PIN KEAMANAN ===== */
   function getActivePin() { return (state.settings && state.settings.pin && String(state.settings.pin).trim()) || DEFAULT_PIN; }
   function checkPinGate() {
     const unlocked = localStorage.getItem(KEYS.pinUnlocked) === 'yes';
@@ -405,7 +388,6 @@
     }
   }
 
-  /* ===== FIREBASE CLOUD SYNC ===== */
   function setSyncPill(text, isOffline) {
     const pill = $('#sync-status-pill'), detail = $('#cloud-sync-detail');
     if (pill) { pill.textContent = text; pill.classList.toggle('offline', Boolean(isOffline)); }
@@ -560,7 +542,6 @@
     saveBriefings();
   }
 
-  /* ===== HELPER STATUS KENDALA, WILAYAH & CTB ===== */
   function isPastMonthMentok(o) {
     if (o.stage !== 'kendala' || o.kendalaType !== 'Mentok') return false;
     const refDate = o.mentokDate || o.orderDate || '';
@@ -585,7 +566,6 @@
     return 'Banjarnegara';
   }
 
-  /* ===== HITUNGAN KPI BULANAN (100% BOBOT) & REKAP MARTIAN ===== */
   function calculateMonthlyKPI(ym) {
     const briefingCount = (state.briefingDates || []).filter((d) => String(d).startsWith(ym)).length;
     const monthReports = (state.reports || []).filter((r) => (r.date || '').startsWith(ym));
@@ -655,7 +635,6 @@
     return lines.join('\n');
   }
 
-  /* ===== MAPS PARSER & ODP (OSRM FOOT <= 250M) ===== */
   function extractCleanMapsLink(raw) {
     const m = String(raw || '').match(/https?:\/\/(?:www\.|maps\.)?(?:google\.[^\s/]+\/maps[^\s]*|maps\.app\.goo\.gl\/[^\s]+|goo\.gl\/maps\/[^\s]+)/i);
     return m ? m[0].replace(/[),.;]+$/, '') : String(raw || '').trim();
@@ -781,7 +760,6 @@
     return { lat: coords.lat, lng: coords.lng, latStr, lngStr, link: finalLink };
   }
 
-  // Dual-Engine Reverse Geocode (BigDataCloud + Nominatim) untuk akurat membaca: Desa, Kecamatan, Kabupaten
   function cleanAdminLabel(s) {
     return String(s || '').replace(/^(?:Desa|Kelurahan|Kel\.|Kecamatan|Kec\.|Kabupaten|Kab\.)\s+/i, '').trim();
   }
@@ -789,12 +767,19 @@
   async function reverseGeocodeArea(lat, lng) {
     let desa = '', kec = '', kab = '';
 
-    const [bdcRes, nomRes] = await Promise.allSettled([
-      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=id`).then((r) => (r.ok ? r.json() : null)),
-      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&zoom=18&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null))
+    const [nomRes, bdcRes] = await Promise.allSettled([
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=id&zoom=18&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=id`).then((r) => (r.ok ? r.json() : null))
     ]);
 
-    // 1. Parse BigDataCloud (sangat akurat untuk level Kecamatan & Desa di Indonesia)
+    if (nomRes.status === 'fulfilled' && nomRes.value) {
+      const json = nomRes.value;
+      const a = json.address || {};
+      desa = cleanAdminLabel(a.village || a.suburb || a.hamlet || a.neighbourhood || '');
+      kec = cleanAdminLabel(a.municipality || a.city_district || a.subdistrict || a.district || a.town || '');
+      kab = cleanAdminLabel(a.county || a.regency || a.city || '');
+    }
+
     if (bdcRes.status === 'fulfilled' && bdcRes.value) {
       const bdc = bdcRes.value;
       const admins = ((bdc.localityInfo && bdc.localityInfo.administrative) || [])
@@ -805,46 +790,37 @@
         const nm = cleanAdminLabel(x.name);
         if (!nm) return false;
         if (/^(?:indonesia|jawa|java|jawa tengah|central java|daerah istimewa yogyakarta)$/i.test(nm)) return false;
-        if ((x.adminLevel && x.adminLevel <= 4)) return false;
+        if (x.adminLevel && x.adminLevel <= 4) return false;
         return true;
       });
 
+      let bdcKab = '', bdcKec = '', bdcDesa = '';
       belowProv.forEach((x) => {
         const rawName = String(x.name || '');
         const desc = String(x.description || '').toLowerCase();
         const nm = cleanAdminLabel(rawName);
         if (/^kabupaten\b|^kota\b/i.test(rawName) || desc.includes('regency') || desc.includes('kabupaten')) {
-          if (!kab) kab = nm;
+          if (!bdcKab) bdcKab = nm;
         } else if (/^kecamatan\b/i.test(rawName) || desc.includes('district of') || desc.includes('kecamatan') || desc.includes('subdistrict')) {
-          if (!kec) kec = nm;
+          if (!bdcKec) bdcKec = nm;
         } else if (/^desa\b|^kelurahan\b/i.test(rawName) || desc.includes('village') || desc.includes('desa') || desc.includes('kelurahan')) {
-          if (!desa) desa = nm;
+          if (!bdcDesa) bdcDesa = nm;
         }
       });
 
-      // Fallback berdasarkan urutan hierarki resmi setelah Provinsi: [Kabupaten, Kecamatan, Desa]
-      if (!kab && belowProv[0]) kab = cleanAdminLabel(belowProv[0].name);
-      if (!kec && belowProv[1]) {
+      if (!bdcKab && belowProv[0]) bdcKab = cleanAdminLabel(belowProv[0].name);
+      if (!bdcKec && belowProv[1]) {
         const c = cleanAdminLabel(belowProv[1].name);
-        if (c.toLowerCase() !== kab.toLowerCase()) kec = c;
+        if (c.toLowerCase() !== bdcKab.toLowerCase()) bdcKec = c;
       }
-      if (!desa && belowProv[2]) {
-        const c = cleanAdminLabel(belowProv[2].name);
-        if (c.toLowerCase() !== kec.toLowerCase() && c.toLowerCase() !== kab.toLowerCase()) desa = c;
-      }
-      if (!desa && bdc.locality) {
+      if (!bdcDesa && bdc.locality) {
         const loc = cleanAdminLabel(bdc.locality);
-        if (loc && loc.toLowerCase() !== kec.toLowerCase() && loc.toLowerCase() !== kab.toLowerCase()) desa = loc;
+        if (loc && loc.toLowerCase() !== bdcKec.toLowerCase() && loc.toLowerCase() !== bdcKab.toLowerCase()) bdcDesa = loc;
       }
-    }
 
-    // 2. Lengkapi dari Nominatim jika ada bagian yang masih kosong
-    if (nomRes.status === 'fulfilled' && nomRes.value) {
-      const json = nomRes.value;
-      const a = json.address || {};
-      if (!desa) desa = cleanAdminLabel(a.village || a.suburb || a.hamlet || a.neighbourhood || '');
-      if (!kec) kec = cleanAdminLabel(a.municipality || a.city_district || a.subdistrict || a.district || a.town || '');
-      if (!kab) kab = cleanAdminLabel(a.county || a.regency || a.city || '');
+      if (!kab) kab = bdcKab;
+      if (!kec) kec = bdcKec;
+      if (!desa) desa = bdcDesa;
     }
 
     const parts = [];
@@ -892,7 +868,6 @@
     }
   }
 
-  /* ===== HEADER & BERANDA ===== */
   function renderHeader() {
     $('#header-today').textContent = formatLongToday();
     $('#demo-indicator').classList.toggle('active', Boolean(global.RK18_DEMO && global.RK18_DEMO.hasDemoData()));
@@ -943,7 +918,6 @@
     $('#checklist-progress-bar').style.width = `${Math.round((done / DAILY_CHECKLIST_ITEMS.length) * 100)}%`;
   }
 
-  /* ===== ZOOM PAGI ===== */
   function buildZoomScript() {
     const bv = state.orders.filter((o) => o.stage === 'belum_visit');
     const kd = state.orders.filter(isActiveKendalaForZoom);
@@ -1002,7 +976,6 @@
     `).join('');
   }
 
-  /* ===== ORDER (PROSPEK & TAMBAH INPUTAN — TANPA TOMBOL DIGIPOS) ===== */
   function renderOrderTab() {
     const q = ($('#order-search').value || '').toLowerCase().trim();
     const area = $('#order-filter-area').value;
@@ -1057,7 +1030,6 @@
     `).join('') : '<div class="empty-state">Tidak ada Prospek.</div>';
   }
 
-  /* ===== FORMAT PESAN RADAR WO, TEKNISI, DOWNLINE & WA ===== */
   function buildTeknisiMessage(o) {
     const type = (o.orderType || 'PSB').toUpperCase();
     const meta = lookupPackageMeta(o);
@@ -1240,7 +1212,6 @@
     $('#count-kendala').textContent = kdAll.filter((o) => o.kendalaType !== 'Mentok').length;
     $('#count-cancel').textContent = cnAll.filter((o) => !o.cancelDone).length;
 
-    // Belum Visit: H+0 = Grup Offline (BJR) & Laporan Input; H+1+ = hilang keduanya, muncul Cek Kolaborasi (Salin AOI) untuk BJR, PBG, WSB
     const bvList = bvAll.filter(match).sort((a, b) => calcDaysDiff(b.orderDate) - calcDaysDiff(a.orderDate));
     $('#list-belum-visit').innerHTML = bvList.length ? bvList.map((o) => {
       const age = calcDaysDiff(o.orderDate);
@@ -1272,7 +1243,6 @@
       `;
     }).join('') : '<div class="empty-state">Tidak ada WO Belum Visit.</div>';
 
-    // Kendala Lapangan: Cek Kolaborasi (Salin AOI) selalu ada untuk semua 3 wilayah selama aktif (bukan Mentok); tanpa Grup Offline & tanpa Done; Sudah PS paling akhir
     const kdList = kdAll.filter((o) => match(o) && (!kType || o.kendalaType === kType));
     $('#list-kendala').innerHTML = kdList.length ? kdList.map((o) => {
       const isBjr = isBanjarnegaraOrder(o);
@@ -1344,12 +1314,10 @@
     }).join('') : '<div class="empty-state">Arsip Cancel AO kosong.</div>';
   }
 
-  /* ===== KAWAL: SUDAH PS (KHUSUS PELANGGAN), BILL 1-2 (PASCABAYAR), KPI/GAJI/FEE, CTB ===== */
   function renderKawalTab() {
     const psAll = state.orders.filter((o) => o.stage === 'ps').sort((a, b) => (b.psDate || b.orderDate || '').localeCompare(a.psDate || a.orderDate || ''));
     const ctbAll = state.orders.filter((o) => o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId));
 
-    // 1. Folder Sudah PS — BERSIH KHUSUS FOLLOW UP PELANGGAN SAJA
     $('#count-sudah-ps').textContent = psAll.length;
     const psQ = ($('#ps-search').value || '').toLowerCase().trim();
     const psArea = $('#ps-filter-area').value;
@@ -1374,7 +1342,6 @@
       </article>
     `).join('') : '<div class="empty-state">Belum ada data di folder Sudah PS.</div>';
 
-    // 2. Kawal Bill 1-2 (Pascabayar: PS bulan ini TIDAK masuk; Bill 1 = +1 bulan kalender, Bill 2 = +2 bulan kalender)
     const area = $('#bill-filter-area').value;
     const bill12 = psAll.filter((o) => {
       const b = calcBillNumber(o.psDate || o.orderDate);
@@ -1407,7 +1374,6 @@
       `;
     }).join('') : '<div class="empty-state">Belum ada pelanggan di periode Bill 1–2 bulan ini (PS bulan ini baru bayar biaya pasang).</div>';
 
-    // 3. KPI Bulanan, Gaji, Downline & Fee Teknisi
     const mp = $('#gaji-month-picker');
     if (!mp.value) mp.value = currentYM();
     const sel = mp.value;
@@ -1471,7 +1437,6 @@
       </article>
     `).join('') : '<div class="empty-state">Belum ada order downline.</div>';
 
-    // Pelacakan Fee Teknisi (Sudah PS)
     const tekFilter = ($('#teknisi-filter-status') && $('#teknisi-filter-status').value) || '';
     const tekShown = psAll.filter((o) => tekFilter === 'unpaid' ? !o.teknisiFeePaid : (tekFilter === 'paid' ? o.teknisiFeePaid : true));
     $('#list-teknisi-fee').innerHTML = tekShown.length ? tekShown.map((o) => `
@@ -1491,7 +1456,6 @@
       </article>
     `).join('') : '<div class="empty-state">Belum ada data PS untuk fee teknisi.</div>';
 
-    // 4. CTB — DIPISAH 2 FOLDER (BANJARNEGARA vs PURBALINGGA & WONOSOBO) — HANYA NO. INTERNET LAMA
     const now = new Date();
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const monthName = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
@@ -1557,7 +1521,6 @@
     }).join('') : '<div class="empty-state">Belum ada data CTB Purbalingga / Wonosobo.</div>';
   }
 
-  /* ===== LAPORAN SORE: 2 BLOK FLEKSIBEL + MULTI-LOKASI GPS + AUTO-SAVE DRAFT ===== */
   function renumberLocationCards() {
     $$('#lap-wilayah-list .loc-card').forEach((card, idx) => {
       const title = card.querySelector('.loc-card-title');
@@ -1793,7 +1756,6 @@
     `).join('');
   }
 
-  /* ===== ATUR & MODAL ===== */
   function renderAturTab() {
     const s = state.settings;
     $('#set-pin-code').value = getActivePin();
@@ -1981,7 +1943,6 @@
       ? `ODP tersimpan: ${o.odp}${o.odpDistance ? ` (${o.odpDistance} m)` : ''}`
       : 'Otomatis mengisi Alamat (Desa, Kecamatan, Kabupaten) + mendeteksi ODP terdekat ≤ 250 m.';
 
-    // Bersih tanpa tombol Digipos di Form Order/Tambah Inputan
     const qa = $('#modal-quick-actions');
     if (st === 'prospek') qa.innerHTML = `<button type="button" class="btn btn-sm btn-wa" id="m-wa-prospek">💬 Follow Up WA</button>`;
     else if (st === 'siap_digipos') qa.innerHTML = `<button type="button" class="btn btn-sm btn-wa" id="m-wa-pelanggan">💬 WA Pelanggan</button>`;
@@ -2110,7 +2071,6 @@
       sendTelegramWithCopy(state.settings.contacts.martian, buildMartianKpiMessage(ym), 'Martian');
     });
 
-    // Tombol Massal H+0 di Radar WO
     $('#btn-radar-grup-offline').addEventListener('click', () => {
       const bvH0Bjr = state.orders.filter((o) => o.stage === 'belum_visit' && isBanjarnegaraOrder(o) && calcDaysDiff(o.orderDate) === 0);
       if (!bvH0Bjr.length) { showToast('Tidak ada WO H+0 Banjarnegara untuk dikirim ke Grup Offline.'); return; }
@@ -2145,7 +2105,6 @@
       sendTelegramWithCopy(state.settings.contacts[k], `Moban ${nama}, izin bantu cancel AO.`, nama);
     });
 
-    // CTB 2 Folder
     $('#btn-send-ctb-rin').addEventListener('click', () => sendTelegramWithCopy(state.settings.contacts.rin, $('#ctb-preview-text').value, 'Rin'));
     $('#btn-copy-ctb-bjr').addEventListener('click', () => {
       const nums = state.orders.filter((o) => (o.isCtb || (o.orderType === 'CULOK' && o.oldInternetId)) && detectCtbRegion(o) === 'Banjarnegara' && o.ctbStatus !== 'Sudah Dikirim').map((o) => o.oldInternetId).filter(Boolean);
@@ -2163,7 +2122,6 @@
       copyText(nums.join('\n'), `${nums.length} No. Internet CTB Wonosobo disalin.`);
     });
 
-    // Delegasi aksi kartu
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-act]');
       if (!btn) return;
@@ -2192,7 +2150,6 @@
         const tk = btn.getAttribute('data-target');
         sendTelegramWithCopy(state.settings.contacts[tk], buildPushRegionalMessage(o, tk), getContactName(tk));
       }
-      // Cek Kolaborasi: Salin Nomor AOI saja lalu buka Grup Kolaborasi (semua 3 wilayah)
       else if (act === 'cek-kolaborasi') {
         const grp = (state.settings.groups.kolaborasi || '').trim();
         const aoiStr = (o.aoi || '').trim();
@@ -2266,7 +2223,6 @@
       }
     });
 
-    // Modal events
     $('#btn-close-modal').addEventListener('click', closeOrderModal);
     $('#btn-cancel-modal').addEventListener('click', closeOrderModal);
     $('#f-orderType').addEventListener('change', () => {
@@ -2389,7 +2345,6 @@
       saveOrders(); closeOrderModal(); refreshAll('Data dihapus.', true);
     });
 
-    // Laporan Sore events (+ Auto-Save Draft)
     ['#lap-tanggal', '#lap-kegiatan', '#lap-djp-odp', '#lap-prospek', '#lap-deal-ot', '#lap-deal-luar', '#lap-tmw-type', '#lap-tmw-waktu', '#lap-tmw-lokasi', '#lap-tmw-maps', '#lap-deal-tmw', '#lap-catatan']
       .forEach((s) => $(s).addEventListener('input', () => { updateLaporanPreview(); saveReportDraft(); }));
 
@@ -2411,7 +2366,6 @@
     $('#btn-add-wilayah').addEventListener('click', () => { addLocationCard(); updateLaporanPreview(); saveReportDraft(); });
     $('#btn-add-kompetitor').addEventListener('click', () => { addKompetitorRow('', ''); updateLaporanPreview(); saveReportDraft(); });
 
-    // GPS khusus Blok TMW / CFD / Open Table (Desa, Kecamatan, Kabupaten)
     $('#btn-lap-tmw-gps').addEventListener('click', () => {
       const st = $('#lap-tmw-gps-status');
       if (!navigator.geolocation) { st.textContent = 'Browser tidak mendukung GPS.'; return; }
@@ -2494,7 +2448,6 @@
       if (r) sendTelegramWithCopy(state.settings.groups.reportTg, r.text, 'Grup Laporan');
     });
 
-    // Atur & Import ODP + Simpan Cloud
     $('#btn-save-settings').addEventListener('click', collectAndSaveSettings);
     $('#btn-save-settings-top').addEventListener('click', collectAndSaveSettings);
     $('#btn-reset-official-links').addEventListener('click', () => {
