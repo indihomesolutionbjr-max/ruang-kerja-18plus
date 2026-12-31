@@ -615,7 +615,7 @@
 
           <div class="kpi-grid">
             <div class="kpi-card blue"><div class="kpi-label">RE (Input Bulan Ini)</div><div class="kpi-val" id="gaji-valid-count">0</div><div class="kpi-sub">Target 30/bln</div></div>
-            <div class="kpi-card green"><div class="kpi-label">PS (Bulan Ini)</div><div class="kpi-val" id="gaji-ps-count">0</div><div class="kpi-sub">Target 25/bln</div></div>
+            <div class="kpi-card green"><div class="kpi-label">PS (Bulan Ini)</div><div class="kpi-val" id="gaji-ps-count">0</div><div class="kpi-sub">Target 35/bln</div></div>
             <div class="kpi-card amber"><div class="kpi-label">Downline Belum Dibayar</div><div class="kpi-val" id="gaji-dl-unpaid" style="font-size:18px;">Rp 0</div><div class="kpi-sub" id="gaji-dl-unpaid-cnt">0 order</div></div>
             <div class="kpi-card purple"><div class="kpi-label">Downline Sudah Dibayar</div><div class="kpi-val" id="gaji-dl-paid" style="font-size:18px;">Rp 0</div><div class="kpi-sub" id="gaji-dl-paid-cnt">0 order</div></div>
             <div class="kpi-card"><div class="kpi-label">Briefing &amp; TMW/CFD</div><div class="kpi-val" id="gaji-activity-summary" style="font-size:18px;">0 / 0</div><div class="kpi-sub">Briefing / TMW-CFD</div></div>
@@ -723,6 +723,7 @@
                 <select id="lap-kegiatan">
                   <option value="OT">OT</option>
                   <option value="D2D">D2D</option>
+                  <option value="Pemasangan Rontek">Pemasangan Rontek</option>
                   <option value="Khusus TMW / CFD / Open Table">Khusus TMW / CFD / Open Table (Tanpa OT/D2D)</option>
                 </select>
               </div>
@@ -740,9 +741,10 @@
               </div>
             </div>
 
-            <div class="form-grid cols-2" style="margin-bottom:10px;">
+            <div class="form-grid cols-3" style="margin-bottom:10px;">
               <div class="field"><label for="lap-deal-ot">Deal OT / D2D</label><input type="number" id="lap-deal-ot" min="0" value="0" /></div>
               <div class="field"><label for="lap-deal-luar">Deal di luar OT / D2D</label><input type="number" id="lap-deal-luar" min="0" value="0" /></div>
+              <div class="field"><label for="lap-rontek">Pemasangan Rontek (Non-KPI)</label><input type="number" id="lap-rontek" min="0" value="0" /></div>
             </div>
 
             <div style="margin-top:8px;">
