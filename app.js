@@ -1,7 +1,8 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.4 FINAL
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.5 FINAL
+ * - Default TL Sales WSB diperbarui ke Mas Muslim.
  * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
- * - Termasuk semua fitur v8.3 (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
+ * - Termasuk semua fitur (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
  */
 
 (function (global) {
@@ -52,7 +53,7 @@
   const DEFAULT_CONTACTS = {
     teguh: '@TeguhTrioko',
     abbas: '@Oppung_naburju',
-    bayu: '@bayu050396',
+    bayu: '',
     sulis: '@mblisss',
     zaki: '@ahmadzakky89',
     niam: '@ulin_niam',
@@ -66,7 +67,7 @@
   const DEFAULT_CONTACT_NAMES = {
     teguh: 'Mas Teguh',
     abbas: 'Mas Abbas',
-    bayu: 'Mas Bayu',
+    bayu: 'Mas Muslim',
     sulis: 'Mbak Sulis',
     zaki: 'Mas Zaki',
     niam: "Mas Ni'am",
