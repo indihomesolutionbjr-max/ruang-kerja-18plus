@@ -1,7 +1,7 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.3 FINAL
- * - Prioritas Desa/Kelurahan dari Nominatim (Bantarwaru, dll.) + Kecamatan & Kabupaten dari BigDataCloud.
- * - Termasuk semua fitur v8.2 (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.4 FINAL
+ * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
+ * - Termasuk semua fitur v8.3 (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
  */
 
 (function (global) {
@@ -75,6 +75,122 @@
     meylin: 'Mbak Meylin',
     eka: 'Mbak Eka',
     martian: 'Martian'
+  };
+
+  // Kamus cadangan Desa/Kelurahan -> Kecamatan (Banjarnegara, Purbalingga, Wonosobo)
+  const KEC_FALLBACK = {
+    // Banjarnegara
+    'bantarwaru': 'Madukara',
+    'madukara': 'Madukara',
+    'kenteng': 'Madukara',
+    'rejasa': 'Madukara',
+    'kutayasa': 'Madukara',
+    'pangebatan': 'Madukara',
+    'blitar': 'Madukara',
+    'kutabanjarnegara': 'Banjarnegara',
+    'krandegan': 'Banjarnegara',
+    'parakancanggah': 'Banjarnegara',
+    'semampir': 'Banjarnegara',
+    'wangon': 'Banjarnegara',
+    'sokanandi': 'Banjarnegara',
+    'argasoka': 'Banjarnegara',
+    'karangtengah': 'Banjarnegara',
+    'semarang': 'Banjarnegara',
+    'ampelsari': 'Banjarnegara',
+    'purwareja': 'Purwareja Klampok',
+    'klampok': 'Purwareja Klampok',
+    'purwareja klampok': 'Purwareja Klampok',
+    'kalimandi': 'Purwareja Klampok',
+    'mandiraja kulon': 'Mandiraja',
+    'mandiraja wetan': 'Mandiraja',
+    'purwasaba': 'Mandiraja',
+    'simbang': 'Mandiraja',
+    'bawang': 'Bawang',
+    'pucang': 'Bawang',
+    'mantrianom': 'Bawang',
+    'blambangan': 'Bawang',
+    'masaran': 'Bawang',
+    'gemuruh': 'Bawang',
+    'banding': 'Sigaluh',
+    'sigaluh': 'Sigaluh',
+    'gembongan': 'Sigaluh',
+    'prigi': 'Sigaluh',
+    'tapen': 'Wanadadi',
+    'wanadadi': 'Wanadadi',
+    'karangjambe': 'Wanadadi',
+    'kasalib': 'Wanadadi',
+    'gumiwang': 'Purwanegara',
+    'purwanegara': 'Purwanegara',
+    'merden': 'Purwanegara',
+    'parakan': 'Purwanegara',
+    'susukan': 'Susukan',
+    'derik': 'Susukan',
+    'rakit': 'Rakit',
+    'adipasir': 'Rakit',
+    'punggelan': 'Punggelan',
+    'wanayasa': 'Wanayasa',
+    'karangkobar': 'Karangkobar',
+    'kalibening': 'Kalibening',
+    'pejawaran': 'Pejawaran',
+    'batur': 'Batur',
+    'dieng kulon': 'Batur',
+    'pandanarum': 'Pandanarum',
+    // Purbalingga
+    'purbalingga lor': 'Purbalingga',
+    'purbalingga wetan': 'Purbalingga',
+    'purbalingga kidul': 'Purbalingga',
+    'purbalingga kulon': 'Purbalingga',
+    'bancarkembar': 'Purbalingga',
+    'kandanggampang': 'Purbalingga',
+    'kalimanah wetan': 'Kalimanah',
+    'kalimanah kulon': 'Kalimanah',
+    'blater': 'Kalimanah',
+    'selabaya': 'Kalimanah',
+    'padamara': 'Padamara',
+    'bojanegara': 'Padamara',
+    'bukateja': 'Bukateja',
+    'bajong': 'Bukateja',
+    'kedungjati': 'Bukateja',
+    'bobotsari': 'Bobotsari',
+    'gandasuli': 'Bobotsari',
+    'kemangkon': 'Kemangkon',
+    'kutasari': 'Kutasari',
+    'bojongsari': 'Bojongsari',
+    'mrebet': 'Mrebet',
+    'karanganyar': 'Karanganyar',
+    'karangmoncol': 'Karangmoncol',
+    'rembang': 'Rembang',
+    'pengadegan': 'Pengadegan',
+    'kejobong': 'Kejobong',
+    'kaligondang': 'Kaligondang',
+    // Wonosobo
+    'jaraksari': 'Wonosobo',
+    'wonosobo barat': 'Wonosobo',
+    'wonosobo timur': 'Wonosobo',
+    'kramatan': 'Wonosobo',
+    'pagerkukuh': 'Wonosobo',
+    'sambek': 'Wonosobo',
+    'kejiwan': 'Wonosobo',
+    'rojoimo': 'Wonosobo',
+    'krasak': 'Mojotengah',
+    'mojotengah': 'Mojotengah',
+    'kalibeber': 'Mojotengah',
+    'andongsili': 'Mojotengah',
+    'selomerto': 'Selomerto',
+    'kalierang': 'Selomerto',
+    'kertek': 'Kertek',
+    'bojasari': 'Kertek',
+    'garung': 'Garung',
+    'kejajar': 'Kejajar',
+    'dieng': 'Kejajar',
+    'leksono': 'Leksono',
+    'sukoharjo': 'Sukoharjo',
+    'watumalang': 'Watumalang',
+    'kalikajar': 'Kalikajar',
+    'sapuran': 'Sapuran',
+    'kepil': 'Kepil',
+    'kaliwiro': 'Kaliwiro',
+    'wadaslintang': 'Wadaslintang'
   };
 
   const RAW_PACKAGES_BJR_PBG = [
@@ -773,8 +889,7 @@
     ]);
 
     if (nomRes.status === 'fulfilled' && nomRes.value) {
-      const json = nomRes.value;
-      const a = json.address || {};
+      const a = nomRes.value.address || {};
       desa = cleanAdminLabel(a.village || a.suburb || a.hamlet || a.neighbourhood || '');
       kec = cleanAdminLabel(a.municipality || a.city_district || a.subdistrict || a.district || a.town || '');
       kab = cleanAdminLabel(a.county || a.regency || a.city || '');
@@ -821,6 +936,12 @@
       if (!kab) kab = bdcKab;
       if (!kec) kec = bdcKec;
       if (!desa) desa = bdcDesa;
+    }
+
+    // Lengkapi kecamatan dari kamus cadangan jika API tidak mengembalikannya
+    const desaKey = desa.toLowerCase();
+    if (!kec && desaKey && KEC_FALLBACK[desaKey]) {
+      kec = KEC_FALLBACK[desaKey];
     }
 
     const parts = [];
