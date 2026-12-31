@@ -1,6 +1,6 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.8 FINAL
- * - Deteksi ODP menampilkan Jarak Udara & Jarak Rute sekaligus (gaya CAKR4).
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.9 FINAL
+ * - Tampilan kartu ODP diringkas: Nama ODP, Jarak Udara & Jarak Rute (m), dan status AVAI saja.
  * - Pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
  * - Default TL Sales WSB: Mas Muslim (@MuslimNurWidodo) + auto-migrasi dari data lama Mas Bayu.
  * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
@@ -1981,17 +1981,15 @@
       const o = item.odp;
       const isSel = o.name === selectedName;
       const isFull = o.av !== undefined && o.av !== null && o.av !== '' && Number(o.av) <= 0;
-      const airText = Number.isFinite(item.straight) ? `Udara: ${item.straight} m • ` : '';
-      const ruteLabel = item.isRoadExact ? 'Rute' : 'Est. Rute';
-      const locInfo = [o.kel, o.kec].filter(Boolean).join(', ');
+      const airText = Number.isFinite(item.straight) ? `Jarak Udara: ${item.straight} m • ` : '';
+      const ruteLabel = item.isRoadExact ? 'Jarak Rute' : 'Est. Rute';
       return `
         <button type="button" class="odp-detected-item ${isSel ? 'selected' : ''} ${isFull ? 'full' : ''}" data-pick-odp="${idx}">
           <div class="odp-detected-left">
             <span class="odp-detected-name">${escHtml(o.name)} ${isSel ? '✓' : ''}</span>
-            <span class="odp-detected-meta">STO ${escHtml(o.sto || '-')} • ${airText}${ruteLabel}: ${item.distance} m${locInfo ? ' • ' + escHtml(locInfo) : ''}</span>
+            <span class="odp-detected-meta">${airText}${ruteLabel}: ${item.distance} m</span>
           </div>
           <div class="odp-detected-badges">
-            <span class="badge ${item.within250 ? 'badge-blue' : 'badge-amber'}">${item.distance} m</span>
             ${formatAvBadge(o.av)}
           </div>
         </button>
