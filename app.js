@@ -1,9 +1,9 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.7 FINAL
- * - Tambahan pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.8 FINAL
+ * - Deteksi ODP menampilkan Jarak Udara & Jarak Rute sekaligus (gaya CAKR4).
+ * - Pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
  * - Default TL Sales WSB: Mas Muslim (@MuslimNurWidodo) + auto-migrasi dari data lama Mas Bayu.
  * - Dual-Engine GPS (Prioritas Desa Nominatim + Kecamatan/Kabupaten BigDataCloud) + Kamus Kecamatan BJR/PBG/WSB.
- * - Termasuk semua fitur (Firebase Cloud Sync, PIN, Undo, KPI, Kawal Bill 1-2, Cek Kolaborasi).
  */
 
 (function (global) {
@@ -832,7 +832,7 @@
       return {
         within: [],
         closestFallback: straightList.slice(0, 3).map((c) => ({
-          odp: c.odp, distance: Math.round(c.straight * 1.25), isRoadExact: false, within250: false
+          odp: c.odp, straight: c.straight, distance: Math.round(c.straight * 1.25), isRoadExact: false, within250: false
         }))
       };
     }
@@ -853,7 +853,7 @@
     const enriched = candidates.map((c, idx) => {
       const rd = roadDistances && Number.isFinite(roadDistances[idx]) ? Math.round(roadDistances[idx]) : null;
       const dist = rd !== null ? Math.max(rd, Math.round(c.straight)) : Math.round(c.straight * 1.2);
-      return { odp: c.odp, distance: dist, isRoadExact: rd !== null, within250: dist <= limit };
+      return { odp: c.odp, straight: c.straight, distance: dist, isRoadExact: rd !== null, within250: dist <= limit };
     }).sort((a, b) => a.distance - b.distance);
 
     return { within: enriched.filter((x) => x.within250), closestFallback: enriched.slice(0, 3) };
@@ -1981,13 +1981,14 @@
       const o = item.odp;
       const isSel = o.name === selectedName;
       const isFull = o.av !== undefined && o.av !== null && o.av !== '' && Number(o.av) <= 0;
-      const roadLabel = item.isRoadExact ? 'jalur jalan/gang' : 'estimasi jalan';
+      const airText = Number.isFinite(item.straight) ? `Udara: ${item.straight} m • ` : '';
+      const ruteLabel = item.isRoadExact ? 'Rute' : 'Est. Rute';
       const locInfo = [o.kel, o.kec].filter(Boolean).join(', ');
       return `
         <button type="button" class="odp-detected-item ${isSel ? 'selected' : ''} ${isFull ? 'full' : ''}" data-pick-odp="${idx}">
           <div class="odp-detected-left">
             <span class="odp-detected-name">${escHtml(o.name)} ${isSel ? '✓' : ''}</span>
-            <span class="odp-detected-meta">STO ${escHtml(o.sto || '-')} • ${item.distance} m (${roadLabel})${locInfo ? ' • ' + escHtml(locInfo) : ''}</span>
+            <span class="odp-detected-meta">STO ${escHtml(o.sto || '-')} • ${airText}${ruteLabel}: ${item.distance} m${locInfo ? ' • ' + escHtml(locInfo) : ''}</span>
           </div>
           <div class="odp-detected-badges">
             <span class="badge ${item.within250 ? 'badge-blue' : 'badge-amber'}">${item.distance} m</span>
