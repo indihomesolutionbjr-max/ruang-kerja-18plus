@@ -89,6 +89,20 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+function parseProspect(rawText) {
+  const cleaned = rawText.replace(/^\/prospek\s*/i, '').trim();
+  const phoneMatch = cleaned.match(/(?:\+?62|0)8\d{7,13}/);
+  if (!phoneMatch) return null;
+  const hp = phoneMatch[0];
+  const nama = cleaned
+    .replace(hp, '')
+    .replace(/[|,\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!nama) return null;
+  return { nama, hp };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(200).send('Bot Asisten Mas Rudi aktif!');
@@ -144,27 +158,40 @@ export default async function handler(req, res) {
       const { latitude, longitude } = msg.location;
       await tg('sendMessage', { chat_id: chatId, text: '🔎 Mencari ODP terdekat dari titik lokasi...' });
 
-      const listRes = await fetch(`${FS_BASE}/rk18_odp_chunks?pageSize=50`);
+      const listRes = await fetch(`${FS_BASE}/rk18_odp_chunks?pageSize=100`);
       const listData = await listRes.json();
       const docs = listData.documents || [];
       const nearest = [];
 
       for (const doc of docs) {
-        const rows = fromFsVal(doc.fields?.rows || doc.fields?.data || doc.fields?.items) || [];
+        const f = doc.fields || {};
+        let rows = null;
+        for (const key of ['json', 'data', 'rows', 'items', 'chunk', 'odps']) {
+          if (f[key]) {
+            const val = fromFsVal(f[key]);
+            if (typeof val === 'string') {
+              try { rows = JSON.parse(val); } catch (e) {}
+            } else if (Array.isArray(val)) {
+              rows = val;
+            }
+            if (Array.isArray(rows)) break;
+          }
+        }
+        if (!Array.isArray(rows)) continue;
+
         for (const r of rows) {
-          const lat = Number(r[2]);
-          const lng = Number(r[3]);
+          const isArr = Array.isArray(r);
+          const lat = Number(isArr ? r[2] : r.lat);
+          const lng = Number(isArr ? r[3] : r.lng);
           if (!lat || !lng) continue;
           const dist = haversineMeters(latitude, longitude, lat, lng);
           if (dist <= 2000) {
             nearest.push({
-              name: r[0] || '-',
-              sto: r[1] || '-',
+              name: (isArr ? r[0] : r.name) || '-',
+              sto: (isArr ? r[1] : r.sto) || '-',
               dist,
               route: Math.round(dist * 1.28),
-              av: r[4],
-              kec: r[5] || '',
-              kel: r[6] || ''
+              av: isArr ? r[4] : r.av
             });
           }
         }
@@ -204,7 +231,7 @@ export default async function handler(req, res) {
           `• /wo — Cek WO H+2/H+3+ & Kendala\n` +
           `• /bill — Cek pelanggan Bill 1–2 belum lunas\n` +
           `• /rekap — Cek progres PS vs target 35\n` +
-          `• \`/prospek Nama | No HP | Paket\` — Simpan prospek ke aplikasi\n` +
+          `• 📝 *Ketik langsung* \`Nama NoHP\` (contoh: \`Budi 08123456789\`) — Otomatis simpan Prospek\n` +
           `• 📍 *Kirim Sharelok* — Cek 5 ODP terdekat + AVAI`,
         parse_mode: 'Markdown'
       });
@@ -220,14 +247,18 @@ export default async function handler(req, res) {
         return st.includes('wo') || st.includes('kendala') || st.includes('input') || st.includes('progres');
       });
 
-      const aged = activeWo.filter((o) => daysSince(o.date || o.createdAt || o.tglInput) >= 2 || String(o.status || '').toLowerCase().includes('kendala'));
+      const aged = activeWo.filter(
+        (o) =>
+          daysSince(o.date || o.createdAt || o.tglInput) >= 2 ||
+          String(o.status || '').toLowerCase().includes('kendala')
+      );
 
       if (!aged.length) {
         await tg('sendMessage', { chat_id: chatId, text: '✅ Aman, Mas! Tidak ada WO usia H+2/H+3+ atau kendala aktif.' });
       } else {
         const lines = aged.slice(0, 15).map((o, i) => {
           const d = daysSince(o.date || o.createdAt || o.tglInput);
-          return `${i + 1}. *${o.name || o.nama || '-'}* (H+${d})\n   Status: ${o.status || '-'} | ${o.paket || o.package || '-'}`;
+          return `${i + 1}. *${o.name || o.nama || '-'}* (H+${d})\n   Status: ${o.status || '-'}`;
         });
         await tg('sendMessage', {
           chat_id: chatId,
@@ -252,7 +283,9 @@ export default async function handler(req, res) {
       } else {
         const top = psList.slice(0, 10);
         const lines = top.map((o, i) => `${i + 1}. *${o.name || o.nama || '-'}* (${o.phone || o.hp || '-'})`);
-        const buttons = top.map((o) => [{ text: `✅ Tandai Lunas: ${o.name || o.nama || 'Pelanggan'}`, callback_data: `lunas:${o.id}` }]);
+        const buttons = top.map((o) => [
+          { text: `✅ Tandai Lunas: ${o.name || o.nama || 'Pelanggan'}`, callback_data: `lunas:${o.id}` }
+        ]);
         await tg('sendMessage', {
           chat_id: chatId,
           text: `💳 *Pengingat Bill 1–2 Belum Lunas (${psList.length})*\n\n${lines.join('\n')}\n\nKetuk tombol di bawah jika sudah bayar:`,
@@ -263,44 +296,7 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
-    // 6. Lempar Prospek Cepat
-    if (text.toLowerCase().startsWith('/prospek')) {
-      const raw = text.replace(/^\/prospek\s*/i, '');
-      const parts = raw.split('|').map((s) => s.trim());
-      if (parts.length < 2 || !parts[0]) {
-        await tg('sendMessage', {
-          chat_id: chatId,
-          text: 'Format salah, Mas. Pakai:\n`/prospek Nama | No HP | Paket`',
-          parse_mode: 'Markdown'
-        });
-        return res.status(200).end();
-      }
-      const [nama, hp, paket = 'IndiHome'] = parts;
-      const state = await getMainState();
-      const orders = Array.isArray(state.orders) ? state.orders : [];
-      const newItem = {
-        id: 'tg_' + Date.now(),
-        name: nama,
-        nama,
-        phone: hp,
-        hp,
-        paket,
-        status: 'Prospek',
-        date: new Date().toISOString().slice(0, 10),
-        createdAt: Date.now(),
-        source: 'Telegram Bot'
-      };
-      orders.unshift(newItem);
-      await saveOrders(orders);
-      await tg('sendMessage', {
-        chat_id: chatId,
-        text: `✅ Prospek *${nama}* (${hp} - ${paket}) berhasil masuk ke *Ruang Kerja 18+*!`,
-        parse_mode: 'Markdown'
-      });
-      return res.status(200).end();
-    }
-
-    // 7. Rekap PS Bulanan
+    // 6. Rekap PS Bulanan
     if (text === '/rekap') {
       const state = await getMainState();
       const orders = Array.isArray(state.orders) ? state.orders : [];
@@ -320,9 +316,35 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
+    // 7. Lempar Prospek Cepat (cukup Nama + No HP, dengan atau tanpa /prospek)
+    const prospect = parseProspect(text);
+    if (prospect && (!text.startsWith('/') || text.toLowerCase().startsWith('/prospek'))) {
+      const state = await getMainState();
+      const orders = Array.isArray(state.orders) ? state.orders : [];
+      const newItem = {
+        id: 'tg_' + Date.now(),
+        name: prospect.nama,
+        nama: prospect.nama,
+        phone: prospect.hp,
+        hp: prospect.hp,
+        status: 'Prospek',
+        date: new Date().toISOString().slice(0, 10),
+        createdAt: Date.now(),
+        source: 'Telegram Bot'
+      };
+      orders.unshift(newItem);
+      await saveOrders(orders);
+      await tg('sendMessage', {
+        chat_id: chatId,
+        text: `✅ Prospek *${prospect.nama}* (${prospect.hp}) berhasil masuk ke *Ruang Kerja 18+*!`,
+        parse_mode: 'Markdown'
+      });
+      return res.status(200).end();
+    }
+
     await tg('sendMessage', {
       chat_id: chatId,
-      text: 'Ketik /menu untuk lihat daftar perintah, atau kirim *Sharelok* untuk cek ODP terdekat.',
+      text: 'Ketik /menu untuk lihat perintah, kirim `Nama NoHP` untuk simpan prospek, atau kirim *Sharelok* untuk cek ODP.',
       parse_mode: 'Markdown'
     });
     return res.status(200).end();
