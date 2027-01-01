@@ -89,6 +89,120 @@ function haversineMeters(lat1, lon1, lat2, lon2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
+function parseCoordsFromString(str) {
+  if (!str) return null;
+  const patterns = [
+    /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/,
+    /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    /[?&](?:q|ll|query)=(-?\d{1,2}\.\d+)[,+]\+?(-?\d{1,3}\.\d+)/,
+    /\/search\/(-?\d{1,2}\.\d+),\+?(-?\d{1,3}\.\d+)/,
+    /(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/
+  ];
+  for (const re of patterns) {
+    const m = str.match(re);
+    if (m) {
+      const lat = Number(m[1]);
+      const lng = Number(m[2]);
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        return { lat, lng };
+      }
+    }
+  }
+  return null;
+}
+
+async function extractCoordsFromText(text) {
+  // 1. Cek kalau langsung ada koordinat di teks
+  const direct = parseCoordsFromString(text);
+  if (direct) return direct;
+
+  // 2. Cek kalau ada link Google Maps
+  const urlMatch = text.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.com\/maps|maps\.google\.com)\S*/i);
+  if (!urlMatch) return null;
+
+  try {
+    const res = await fetch(urlMatch[0], {
+      method: 'GET',
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+    const fromFinalUrl = parseCoordsFromString(decodeURIComponent(res.url || ''));
+    if (fromFinalUrl) return fromFinalUrl;
+
+    const html = await res.text();
+    const fromHtml = parseCoordsFromString(html);
+    if (fromHtml) return fromHtml;
+  } catch (e) {
+    console.error('Gagal baca link Maps:', e);
+  }
+  return null;
+}
+
+async function handleOdpLookup(chatId, latitude, longitude) {
+  await tg('sendMessage', { chat_id: chatId, text: '🔎 Mencari ODP terdekat dari titik lokasi...' });
+
+  const listRes = await fetch(`${FS_BASE}/rk18_odp_chunks?pageSize=100`);
+  const listData = await listRes.json();
+  const docs = listData.documents || [];
+  const nearest = [];
+
+  for (const doc of docs) {
+    const f = doc.fields || {};
+    let rows = null;
+    for (const key of ['json', 'data', 'rows', 'items', 'chunk', 'odps']) {
+      if (f[key]) {
+        const val = fromFsVal(f[key]);
+        if (typeof val === 'string') {
+          try { rows = JSON.parse(val); } catch (e) {}
+        } else if (Array.isArray(val)) {
+          rows = val;
+        }
+        if (Array.isArray(rows)) break;
+      }
+    }
+    if (!Array.isArray(rows)) continue;
+
+    for (const r of rows) {
+      const isArr = Array.isArray(r);
+      const lat = Number(isArr ? r[2] : r.lat);
+      const lng = Number(isArr ? r[3] : r.lng);
+      if (!lat || !lng) continue;
+      const dist = haversineMeters(latitude, longitude, lat, lng);
+      if (dist <= 2000) {
+        nearest.push({
+          name: (isArr ? r[0] : r.name) || '-',
+          sto: (isArr ? r[1] : r.sto) || '-',
+          dist,
+          route: Math.round(dist * 1.28),
+          av: isArr ? r[4] : r.av
+        });
+      }
+    }
+  }
+
+  nearest.sort((a, b) => a.dist - b.dist);
+  const top5 = nearest.slice(0, 5);
+
+  if (!top5.length) {
+    await tg('sendMessage', {
+      chat_id: chatId,
+      text: '⚠️ Tidak ada ODP dalam radius 2 km dari titik tersebut (atau data ODP belum di-sync ke Cloud).'
+    });
+  } else {
+    const lines = top5.map((o, idx) => {
+      const avText = o.av === null || o.av === undefined ? '?' : o.av;
+      return `${idx + 1}. *${o.name}* (${o.sto})\n   📏 Udara: ${o.dist}m | Rute: ~${o.route}m | AVAI: *${avText}*`;
+    });
+    await tg('sendMessage', {
+      chat_id: chatId,
+      text: `📡 *5 ODP Terdekat*\n📍 \`${latitude.toFixed(6)}, ${longitude.toFixed(6)}\`\n\n${lines.join('\n\n')}`,
+      parse_mode: 'Markdown'
+    });
+  }
+}
+
 function parseProspect(rawText) {
   const cleaned = rawText.replace(/^\/prospek\s*/i, '').trim();
   const phoneMatch = cleaned.match(/(?:\+?62|0)8\d{7,13}/);
@@ -153,69 +267,9 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
-    // 2. Handle Sharelok -> Cek ODP Terdekat
+    // 2. Handle Sharelok bawaan Telegram -> Cek ODP Terdekat
     if (msg.location) {
-      const { latitude, longitude } = msg.location;
-      await tg('sendMessage', { chat_id: chatId, text: '🔎 Mencari ODP terdekat dari titik lokasi...' });
-
-      const listRes = await fetch(`${FS_BASE}/rk18_odp_chunks?pageSize=100`);
-      const listData = await listRes.json();
-      const docs = listData.documents || [];
-      const nearest = [];
-
-      for (const doc of docs) {
-        const f = doc.fields || {};
-        let rows = null;
-        for (const key of ['json', 'data', 'rows', 'items', 'chunk', 'odps']) {
-          if (f[key]) {
-            const val = fromFsVal(f[key]);
-            if (typeof val === 'string') {
-              try { rows = JSON.parse(val); } catch (e) {}
-            } else if (Array.isArray(val)) {
-              rows = val;
-            }
-            if (Array.isArray(rows)) break;
-          }
-        }
-        if (!Array.isArray(rows)) continue;
-
-        for (const r of rows) {
-          const isArr = Array.isArray(r);
-          const lat = Number(isArr ? r[2] : r.lat);
-          const lng = Number(isArr ? r[3] : r.lng);
-          if (!lat || !lng) continue;
-          const dist = haversineMeters(latitude, longitude, lat, lng);
-          if (dist <= 2000) {
-            nearest.push({
-              name: (isArr ? r[0] : r.name) || '-',
-              sto: (isArr ? r[1] : r.sto) || '-',
-              dist,
-              route: Math.round(dist * 1.28),
-              av: isArr ? r[4] : r.av
-            });
-          }
-        }
-      }
-
-      nearest.sort((a, b) => a.dist - b.dist);
-      const top5 = nearest.slice(0, 5);
-
-      if (!top5.length) {
-        await tg('sendMessage', {
-          chat_id: chatId,
-          text: '⚠️ Tidak ada ODP dalam radius 2 km dari titik tersebut (atau data ODP belum di-sync ke Cloud).'
-        });
-      } else {
-        const lines = top5.map((o, idx) => {
-          const avText = o.av === null || o.av === undefined ? '?' : o.av;
-          return `${idx + 1}. *${o.name}* (${o.sto})\n   📏 Udara: ${o.dist}m | Rute: ~${o.route}m | AVAI: *${avText}*`;
-        });
-        await tg('sendMessage', {
-          chat_id: chatId,
-          text: `📡 *5 ODP Terdekat*\n\n${lines.join('\n\n')}`,
-          parse_mode: 'Markdown'
-        });
-      }
+      await handleOdpLookup(chatId, msg.location.latitude, msg.location.longitude);
       return res.status(200).end();
     }
 
@@ -232,7 +286,7 @@ export default async function handler(req, res) {
           `• /bill — Cek pelanggan Bill 1–2 belum lunas\n` +
           `• /rekap — Cek progres PS vs target 35\n` +
           `• 📝 *Ketik langsung* \`Nama NoHP\` (contoh: \`Budi 08123456789\`) — Otomatis simpan Prospek\n` +
-          `• 📍 *Kirim Sharelok* — Cek 5 ODP terdekat + AVAI`,
+          `• 📍 *Kirim Sharelok / Link Google Maps / Koordinat* — Cek 5 ODP terdekat + AVAI`,
         parse_mode: 'Markdown'
       });
       return res.status(200).end();
@@ -315,7 +369,14 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
-    // 7. Lempar Prospek Cepat (cukup Nama + No HP)
+    // 7. Handle Link Google Maps atau Koordinat Mentah -> Cek ODP Terdekat
+    const coords = await extractCoordsFromText(text);
+    if (coords) {
+      await handleOdpLookup(chatId, coords.lat, coords.lng);
+      return res.status(200).end();
+    }
+
+    // 8. Lempar Prospek Cepat (cukup Nama + No HP)
     const prospect = parseProspect(text);
     if (prospect && (!text.startsWith('/') || text.toLowerCase().startsWith('/prospek'))) {
       const state = await getMainState();
@@ -343,7 +404,7 @@ export default async function handler(req, res) {
 
     await tg('sendMessage', {
       chat_id: chatId,
-      text: 'Ketik /menu untuk lihat perintah, kirim `Nama NoHP` untuk simpan prospek, atau kirim *Sharelok* untuk cek ODP.',
+      text: 'Ketik /menu untuk lihat perintah, kirim `Nama NoHP` untuk simpan prospek, atau kirim *Sharelok / Link Google Maps* untuk cek ODP.',
       parse_mode: 'Markdown'
     });
     return res.status(200).end();
