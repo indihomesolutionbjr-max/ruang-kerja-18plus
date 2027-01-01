@@ -1,10 +1,11 @@
 /**
- * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.10 FINAL
+ * Ruang Kerja 18+ — Logika Utama Aplikasi (app.js) v8.11 FINAL
  * - Target KPI PS diperbarui ke 35 PS/bulan.
  * - Tambahan kolom Pemasangan Rontek (Non-KPI) di Laporan Sore (draft, preview, riwayat & Zoom Pagi).
  * - Tampilan kartu ODP ringkas: Nama ODP, Jarak Udara & Jarak Rute (m), dan status AVAI.
  * - Pintasan atas: Web Mas Rudi & Google Bisnis (bisa diedit di Tab Atur).
  * - Default TL Sales WSB: Mas Muslim (@MuslimNurWidodo) + auto-migrasi dari data lama Mas Bayu.
+ * - Pemisahan daftar paket per wilayah: Banjarnegara, Purbalingga (termasuk Promo 161.950), dan Wonosobo.
  */
 
 (function (global) {
@@ -198,14 +199,17 @@
     'wadaslintang': 'Wadaslintang'
   };
 
-  const RAW_PACKAGES_BJR_PBG = [
+  const RAW_PACKAGES_BANJARNEGARA = [
     ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
+    ["EZnet Promo 20 Mbps", "20 Mbps", 131950, 99000, 51563, 25000],
+    ["Internet 20 Mbps (EZnet)", "20 Mbps", 196200, 99000, 86146, 30000],
     ["Internet 50 Mbps (Booster 75 Mbps)", "50 Mbps", 262800, 55500, 176295, 50000],
     ["Internet 75 Mbps (Booster 200 Mbps)", "75 Mbps", 273900, 55500, 183960, 50000],
     ["Internet 100 Mbps (Booster 300 Mbps)", "100 Mbps", 307200, 55500, 206955, 65000],
     ["Internet 150 Mbps (Booster 500 Mbps)", "150 Mbps", 340500, 55500, 229950, 75000],
-    ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 396000, 55500, 295103, 100000],
-    ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 562500, 55500, 498225, 125000],
+    ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 368250, 55500, 295103, 100000],
+    ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 534750, 55500, 498225, 125000],
+    ["IndiHome 2P Internet + TV 75 Mbps (Booster 200 Mbps)", "75 Mbps", 434850, 0, 295103, 75000],
     ["One Dynamic 20 Mbps + 30GB", "20 Mbps", 229500, 99000, 153300, 40000],
     ["One Dynamic 30 Mbps + 30GB", "30 Mbps", 246150, 99000, 164798, 55000],
     ["One Dynamic 50 Mbps + 30GB (Booster 150 Mbps)", "50 Mbps", 296100, 55500, 199290, 65000],
@@ -226,6 +230,11 @@
     ["One Dynamic 300 Mbps + 50GB (Booster 500 Mbps)", "300 Mbps", 590250, 55500, 523136, 125000]
   ];
 
+  const RAW_PACKAGES_PURBALINGGA = [
+    ["One Dynamic Promo 20 Mbps + 30GB (Khusus PBG)", "20 Mbps", 161950, 99000, 63992, 30000],
+    ...RAW_PACKAGES_BANJARNEGARA
+  ];
+
   const RAW_PACKAGES_WONOSOBO = [
     ["One Dynamic Promo 20 Mbps + 30GB", "20 Mbps", 171950, 99000, 68136, 30000],
     ["Internet 20 Mbps (EZnet)", "20 Mbps", 207300, 99000, 91214, 30000],
@@ -235,6 +244,7 @@
     ["Internet 150 Mbps (Booster 300 Mbps)", "150 Mbps", 351600, 55500, 229950, 75000],
     ["Internet 200 Mbps (Booster 500 Mbps)", "200 Mbps", 396000, 55500, 295103, 100000],
     ["Internet 300 Mbps (Booster 500 Mbps)", "300 Mbps", 562500, 55500, 498225, 125000],
+    ["IndiHome 2P Internet + TV 75 Mbps (Booster 150 Mbps)", "75 Mbps", 445950, 0, 302768, 75000],
     ["One Dynamic 20 Mbps + 30GB", "20 Mbps", 240600, 99000, 153300, 40000],
     ["One Dynamic 50 Mbps + 15GB (Booster 75 Mbps)", "50 Mbps", 318300, 99000, 206955, 50000],
     ["One Dynamic 50 Mbps + 30GB (Booster 75 Mbps)", "50 Mbps", 346050, 99000, 226118, 65000],
@@ -257,12 +267,16 @@
   }
 
   const PACKAGES_BY_AREA = {
-    bjrPbg: mapPackages(RAW_PACKAGES_BJR_PBG),
+    banjarnegara: mapPackages(RAW_PACKAGES_BANJARNEGARA),
+    purbalingga: mapPackages(RAW_PACKAGES_PURBALINGGA),
+    bjrPbg: mapPackages(RAW_PACKAGES_BANJARNEGARA),
     wonosobo: mapPackages(RAW_PACKAGES_WONOSOBO)
   };
 
   function getPackagesForArea(area) {
-    return area === 'Wonosobo' ? PACKAGES_BY_AREA.wonosobo : PACKAGES_BY_AREA.bjrPbg;
+    if (area === 'Wonosobo') return PACKAGES_BY_AREA.wonosobo;
+    if (area === 'Purbalingga') return PACKAGES_BY_AREA.purbalingga;
+    return PACKAGES_BY_AREA.banjarnegara;
   }
 
   function lookupPackageMeta(o) {
@@ -1954,7 +1968,11 @@
     const area = $('#f-area').value || 'Banjarnegara';
     const list = getPackagesForArea(area);
     const badge = $('#f-paket-area-badge');
-    if (badge) badge.textContent = area === 'Wonosobo' ? `Area Wonosobo (${list.length} Paket)` : `Area BJR & PBG (${list.length} Paket)`;
+    if (badge) {
+      if (area === 'Wonosobo') badge.textContent = `Area Wonosobo (${list.length} Paket)`;
+      else if (area === 'Purbalingga') badge.textContent = `Area Purbalingga (${list.length} Paket)`;
+      else badge.textContent = `Area Banjarnegara (${list.length} Paket)`;
+    }
 
     const sel = $('#f-paketSelect');
     sel.innerHTML = list.map((p, idx) => `<option value="${escHtml(p.name)}" data-idx="${idx}">${escHtml(p.name)} — ${formatRupiah(p.monthlyPrice)}/bln</option>`).join('');
