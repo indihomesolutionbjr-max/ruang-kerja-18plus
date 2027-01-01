@@ -243,22 +243,21 @@ export default async function handler(req, res) {
       const state = await getMainState();
       const orders = Array.isArray(state.orders) ? state.orders : [];
       const activeWo = orders.filter((o) => {
-        const st = String(o.status || '').toLowerCase();
-        return st.includes('wo') || st.includes('kendala') || st.includes('input') || st.includes('progres');
+        const st = String(o.stage || o.status || '').toLowerCase();
+        return st && st !== 'prospek' && st !== 'siap_digipos' && st !== 'ps' && !st.includes('batal') && !st.includes('cancel');
       });
 
-      const aged = activeWo.filter(
-        (o) =>
-          daysSince(o.date || o.createdAt || o.tglInput) >= 2 ||
-          String(o.status || '').toLowerCase().includes('kendala')
-      );
+      const aged = activeWo.filter((o) => {
+        const st = String(o.stage || o.status || '').toLowerCase();
+        return daysSince(o.orderDate || o.date || o.createdAt) >= 2 || st.includes('kendala');
+      });
 
       if (!aged.length) {
         await tg('sendMessage', { chat_id: chatId, text: '✅ Aman, Mas! Tidak ada WO usia H+2/H+3+ atau kendala aktif.' });
       } else {
         const lines = aged.slice(0, 15).map((o, i) => {
-          const d = daysSince(o.date || o.createdAt || o.tglInput);
-          return `${i + 1}. *${o.name || o.nama || '-'}* (H+${d})\n   Status: ${o.status || '-'}`;
+          const d = daysSince(o.orderDate || o.date || o.createdAt);
+          return `${i + 1}. *${o.name || o.nama || '-'}* (H+${d})\n   Stage: ${o.stage || o.status || '-'}`;
         });
         await tg('sendMessage', {
           chat_id: chatId,
@@ -274,8 +273,8 @@ export default async function handler(req, res) {
       const state = await getMainState();
       const orders = Array.isArray(state.orders) ? state.orders : [];
       const psList = orders.filter((o) => {
-        const st = String(o.status || '').toLowerCase();
-        return (st === 'ps' || st.includes('aktif')) && !o.billPaid;
+        const st = String(o.stage || o.status || '').toLowerCase();
+        return st === 'ps' && !o.billPaid;
       });
 
       if (!psList.length) {
@@ -302,8 +301,8 @@ export default async function handler(req, res) {
       const orders = Array.isArray(state.orders) ? state.orders : [];
       const nowMonth = new Date().toISOString().slice(0, 7);
       const psCount = orders.filter((o) => {
-        const st = String(o.status || '').toLowerCase();
-        const dt = String(o.psDate || o.date || '').slice(0, 7);
+        const st = String(o.stage || o.status || '').toLowerCase();
+        const dt = String(o.psDate || o.orderDate || o.date || '').slice(0, 7);
         return st === 'ps' && dt === nowMonth;
       }).length;
       const target = 35;
@@ -316,27 +315,27 @@ export default async function handler(req, res) {
       return res.status(200).end();
     }
 
-    // 7. Lempar Prospek Cepat (cukup Nama + No HP, dengan atau tanpa /prospek)
+    // 7. Lempar Prospek Cepat (cukup Nama + No HP)
     const prospect = parseProspect(text);
     if (prospect && (!text.startsWith('/') || text.toLowerCase().startsWith('/prospek'))) {
       const state = await getMainState();
       const orders = Array.isArray(state.orders) ? state.orders : [];
+      const today = new Date().toISOString().slice(0, 10);
       const newItem = {
         id: 'tg_' + Date.now(),
         name: prospect.nama,
-        nama: prospect.nama,
         phone: prospect.hp,
-        hp: prospect.hp,
-        status: 'Prospek',
-        date: new Date().toISOString().slice(0, 10),
+        stage: 'prospek',
+        area: 'Banjarnegara',
+        orderDate: today,
         createdAt: Date.now(),
-        source: 'Telegram Bot'
+        notes: 'Input cepat via Telegram Bot'
       };
       orders.unshift(newItem);
       await saveOrders(orders);
       await tg('sendMessage', {
         chat_id: chatId,
-        text: `✅ Prospek *${prospect.nama}* (${prospect.hp}) berhasil masuk ke *Ruang Kerja 18+*!`,
+        text: `✅ Prospek *${prospect.nama}* (${prospect.hp}) berhasil masuk ke tab *Prospek* Ruang Kerja 18+!`,
         parse_mode: 'Markdown'
       });
       return res.status(200).end();
