@@ -1,0 +1,39 @@
+name: Alarm Harian Asisten Mas Rudi
+
+on:
+  schedule:
+    # 08.30 WIB (Senin-Sabtu) = 01.30 UTC
+    - cron: '30 1 * * 1-6'
+    # 10.00 WIB (Tgl 4, 15, 20) = 03.00 UTC
+    - cron: '0 3 4,15,20 * *'
+    # 17.00 WIB (Senin-Sabtu) = 10.00 UTC
+    - cron: '0 10 * * 1-6'
+    # 19.00 WIB (Minggu) = 12.00 UTC
+    - cron: '0 12 * * 0'
+  workflow_dispatch:
+    inputs:
+      type:
+        description: 'Tes manual (pagi / bill / sore / minggu)'
+        required: false
+        default: 'pagi'
+
+jobs:
+  kirim-alarm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Panggil Endpoint Alarm Vercel
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TYPE="${{ github.event.inputs.type }}"
+          elif [ "${{ github.event.schedule }}" = "30 1 * * 1-6" ]; then
+            TYPE="pagi"
+          elif [ "${{ github.event.schedule }}" = "0 3 4,15,20 * *" ]; then
+            TYPE="bill"
+          elif [ "${{ github.event.schedule }}" = "0 10 * * 1-6" ]; then
+            TYPE="sore"
+          elif [ "${{ github.event.schedule }}" = "0 12 * * 0" ]; then
+            TYPE="minggu"
+          else
+            TYPE="pagi"
+          fi
+          curl -s "https://ruang-kerja-18plus.vercel.app/api/cron?type=$TYPE"
